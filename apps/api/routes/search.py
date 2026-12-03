@@ -1,0 +1,92 @@
+"""
+Code search endpoint (Phase 7 remainder).
+
+Exposes the already-built BM25 repository index (packages.code_intelligence
+RepoIndex) over HTTP. The index is built lazily on the first request from
+``settings.code_index_root`` and cached on ``app.state`` for the life of the
+process. Files containing detected secrets are never indexed (RepoIndex
+guarantees this), so search results cannot leak them into a response.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import structlog
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel
+
+from apps.api.core.config import settings
+
+if TYPE_CHECKING:
+    from packages.code_intelligence import RepoIndex
+
+router = APIRouter(prefix="/v1", tags=["search"])
+log = structlog.get_logger(__name__)
+
+
+class SearchHitResponse(BaseModel):
+    path: str
+    start_line: int
+    end_line: int
+    score: float
+    text: str
+
+
+class SearchResponse(BaseModel):
+    query: str
+    root: str
+    files_indexed: int
+    chunks: int
+    hits: list[SearchHitResponse]
+
+
+def _get_index(request: Request) -> RepoIndex:
+    index = getattr(request.app.state, "code_index", None)
+    if index is not None:
+        return index
+
+    from packages.code_intelligence import RepoIndex
+
+    root = Path(settings.code_index_root)
+    if not root.is_dir():
+        raise HTTPException(
+            status_code=503,
+            detail=f"Code index root is not a directory: {root}",
+        )
+    index = RepoIndex.build(root)
+    request.app.state.code_index = index
+    log.info(
+        "code_index_built",
+        root=str(root),
+        files_indexed=index.stats.files_indexed,
+        chunks=index.stats.chunks,
+    )
+    return index
+
+
+@router.get("/search", response_model=SearchResponse)
+def search(
+    request: Request,
+    q: str = Query(..., min_length=1, max_length=500),
+    k: int = Query(5, ge=1, le=20),
+) -> SearchResponse:
+    index = _get_index(request)
+    hits = index.search(q, k=k)
+    return SearchResponse(
+        query=q,
+        root=settings.code_index_root,
+        files_indexed=index.stats.files_indexed,
+        chunks=index.stats.chunks,
+        hits=[
+            SearchHitResponse(
+                path=hit.chunk.path,
+                start_line=hit.chunk.start_line,
+                end_line=hit.chunk.end_line,
+                score=hit.score,
+                text=hit.chunk.text,
+            )
+            for hit in hits
+        ],
+    )

@@ -20,6 +20,15 @@ def _isolate_api_startup(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api_main, "_try_load_engine", lambda: None)
     monkeypatch.setattr(api_main, "build_external_backend", lambda _settings: None)
 
+    async def _no_db() -> None:
+        return None
+
+    async def _no_redis() -> None:
+        return None
+
+    monkeypatch.setattr(api_main, "_try_init_db", _no_db)
+    monkeypatch.setattr(api_main, "_try_init_redis", _no_redis)
+
 
 @pytest.fixture()
 def client() -> TestClient:

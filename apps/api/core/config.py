@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     # --- MLflow ---
     mlflow_tracking_uri: str = "http://localhost:5000"
 
+    # --- Code intelligence ---
+    # Root directory the /v1/search endpoint indexes with RepoIndex (BM25).
+    code_index_root: str = "."
+
     # --- Model ---
     model_checkpoint_dir: str = "training/checkpoints"
     tokenizer_vocab_size: int = 32000

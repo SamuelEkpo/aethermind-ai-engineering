@@ -3,7 +3,7 @@
 - **Source:** https://github.com/pallets/click
 - **Commit / snapshot:** 08b803cf32ceb2ae6a772c62d5da42757a897d44
 - **Collection method:** packages.data_pipeline.cli over a local checkout
-- **Created (UTC):** 2026-11-25
+- **Created (UTC):** 2026-12-03
 - **Output file:** datasets/processed/click.txt
 - **License(s):** BSD-3-Clause
 - **License evidence:** LICENSE.txt
@@ -43,7 +43,7 @@
 ## Secret scan
 
 - Scanner: built-in pattern rules (private keys, cloud/API tokens, credentials)
-- Policy on a hit: exclude
+- Policy on a hit: fail
 - Result: no flagged content in kept files
 
 ## Known limitations

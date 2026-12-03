@@ -14,7 +14,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml ./
+COPY pyproject.toml README.md ./
+COPY apps/__init__.py ./apps/__init__.py
 COPY apps/api ./apps/api
 COPY packages ./packages
 

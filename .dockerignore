@@ -1,0 +1,22 @@
+# Keep the Docker build context small and secret-free.
+# Without this, `docker compose build` sends the local .venv (~2 GB),
+# .git, caches and any real .env to the daemon on every build.
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+coverage.xml
+aethermind.egg-info
+.env
+.env.local
+datasets/processed
+datasets/raw
+training/checkpoints
+mlruns
+*.log
