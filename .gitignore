@@ -167,7 +167,9 @@ venv.bak/
 .ropeproject
 
 # mkdocs/Zensical documentation
-/site
+# NOTE: the template's `/site` ignore was removed on the production-prep
+# branch — `site/` here is the hand-written AetherMind launch page
+# (site/index.html), not generated docs output, and must be tracked.
 
 # mypy
 .mypy_cache/

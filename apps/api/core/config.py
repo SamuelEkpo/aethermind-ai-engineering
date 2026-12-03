@@ -9,6 +9,7 @@ os.environ directly elsewhere in the codebase — import `settings` from here.
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +18,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
     # --- Application ---
@@ -30,6 +32,34 @@ class Settings(BaseSettings):
     # --- Security ---
     secret_key: str = "change-me-before-any-real-deployment"
     access_token_expire_minutes: int = 60
+
+    # --- API protection (production) ---
+    # Per-customer API keys for the /v1/* routes. Only SHA-256 hashes of keys
+    # are configured — never the keys themselves — as a comma-separated list:
+    #   AETHERMIND_API_KEY_HASHES=<sha256-hex>,<sha256-hex>
+    # Generate a key + its hash with scripts/generate_api_key.py.
+    # When the list is empty, API-key auth is DISABLED (local development
+    # only): the app logs a loud startup warning and marks /v1 responses with
+    # an "X-AetherMind-Auth: disabled" header. It never silently pretends
+    # auth is on.
+    api_key_hashes: str = Field(
+        default="",
+        validation_alias=AliasChoices("AETHERMIND_API_KEY_HASHES", "API_KEY_HASHES"),
+    )
+
+    # In-memory rate limiting for /v1/* (per API key, per client IP when no
+    # key is presented). Single-instance only — see docs/production-readiness.md.
+    rate_limit_enabled: bool = True
+    rate_limit_requests: int = Field(default=100, ge=1)
+    rate_limit_window_seconds: int = Field(default=60, ge=1)
+
+    # Browser origins allowed to call the API (comma-separated). Empty means
+    # no cross-origin browser access. Credentials are never allowed: auth is
+    # via the X-API-Key header, not cookies, so a wildcard origin is refused.
+    cors_allowed_origins: str = Field(
+        default="",
+        validation_alias=AliasChoices("AETHERMIND_CORS_ALLOWED_ORIGINS", "CORS_ALLOWED_ORIGINS"),
+    )
 
     # --- Database ---
     database_url: str = "postgresql+asyncpg://aethermind:change-me@localhost:5432/aethermind"
@@ -62,6 +92,21 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def api_key_hash_set(self) -> frozenset[str]:
+        """Configured SHA-256 API-key hashes, normalised to lowercase hex."""
+        return frozenset(
+            part.strip().lower() for part in self.api_key_hashes.split(",") if part.strip()
+        )
+
+    @property
+    def api_auth_enabled(self) -> bool:
+        return bool(self.api_key_hash_set)
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [part.strip() for part in self.cors_allowed_origins.split(",") if part.strip()]
 
 
 @lru_cache

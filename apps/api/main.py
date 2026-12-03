@@ -16,10 +16,16 @@ from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from apps.api.core.config import settings
 from apps.api.core.logging import configure_logging
 from apps.api.core.routing import build_external_backend
+from apps.api.core.security import (
+    ApiKeyAuthMiddleware,
+    RateLimitMiddleware,
+    warn_if_auth_disabled,
+)
 from apps.api.routes.generate import router as generate_router
 from apps.api.routes.health import router as health_router
 from apps.api.routes.search import router as search_router
@@ -132,6 +138,33 @@ def create_app() -> FastAPI:
         debug=settings.app_debug,
         lifespan=lifespan,
     )
+
+    # API protection for /v1/* (see apps.api.core.security). Middleware runs
+    # in the reverse of the order added, so the effective request order is:
+    # CORS (outermost, so even 401/429 responses carry CORS headers) ->
+    # rate limit (throttles by key/IP before auth work) -> API-key auth.
+    app.add_middleware(ApiKeyAuthMiddleware, key_hashes=settings.api_key_hash_set)
+    app.add_middleware(
+        RateLimitMiddleware,
+        max_requests=settings.rate_limit_requests,
+        window_seconds=settings.rate_limit_window_seconds,
+        enabled=settings.rate_limit_enabled,
+    )
+    origins = settings.cors_origin_list
+    if "*" in origins:
+        # Wildcard origins are refused: with API keys in play an allow-list
+        # is the only safe configuration. Credentials are never enabled —
+        # auth travels in the X-API-Key header, not cookies.
+        log.warning("cors_wildcard_origin_refused")
+        origins = [origin for origin in origins if origin != "*"]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "X-API-Key"],
+    )
+    warn_if_auth_disabled(settings.api_auth_enabled)
 
     app.include_router(health_router)
     app.include_router(generate_router)

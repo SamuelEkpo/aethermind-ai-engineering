@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AetherMind — AI Software Engineering &amp; Programming Intelligence</title>
+<meta name="description" content="AetherMind is a hybrid AI software engineering platform: custom language-model research, code intelligence and BM25 repository search, and developer automation. Live demo available.">
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#111830; --card:#151d38; --line:#263157;
+    --text:#eef1ff; --muted:#a7b0d4; --accent:#7c9cff; --accent2:#b48cff;
+    --good:#4ade80; --warn:#fbbf24; --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;background:rgba(11,16,32,.92);backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px;flex-wrap:wrap}
+  .brand{font-weight:800;font-size:1.25rem;letter-spacing:.3px;color:var(--text);text-decoration:none}
+  .brand span{background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .nav nav{display:flex;gap:18px;flex-wrap:wrap}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.95rem}
+  .nav nav a:hover{color:var(--text)}
+  .hero{padding:84px 0 64px;text-align:center;
+    background:radial-gradient(720px 340px at 50% -60px,rgba(124,156,255,.22),transparent 70%)}
+  .badge{display:inline-block;border:1px solid var(--line);background:var(--bg2);
+    color:var(--muted);border-radius:999px;padding:4px 14px;font-size:.85rem;margin-bottom:20px}
+  .badge b{color:var(--good);font-weight:600}
+  h1{font-size:clamp(2.2rem,5.5vw,3.6rem);line-height:1.12;letter-spacing:-.5px}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{max-width:680px;margin:20px auto 0;color:var(--muted);font-size:1.13rem}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+  .btn{display:inline-block;padding:13px 26px;border-radius:10px;text-decoration:none;
+    font-weight:600;font-size:1rem;border:1px solid var(--line);color:var(--text);background:var(--bg2)}
+  .btn.primary{background:linear-gradient(90deg,#4f74e0,#8a5fe0);border:none;color:#fff}
+  .btn:hover{filter:brightness(1.12)}
+  section{padding:64px 0}
+  h2{font-size:1.9rem;letter-spacing:-.3px;margin-bottom:10px}
+  .sub{color:var(--muted);max-width:720px;margin-bottom:34px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+  .card h3{font-size:1.15rem;margin-bottom:8px}
+  .card p{color:var(--muted);font-size:.97rem}
+  .tag{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    border-radius:6px;padding:2px 8px;margin-bottom:12px}
+  .tag.live{background:rgba(74,222,128,.14);color:var(--good)}
+  .tag.soon{background:rgba(251,191,36,.14);color:var(--warn)}
+  table{width:100%;border-collapse:collapse;background:var(--card);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:.96rem}
+  th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-size:.82rem;text-transform:uppercase;letter-spacing:.6px}
+  tr:last-child td{border-bottom:none}
+  td code{color:var(--accent);font-size:.9em}
+  .ok{color:var(--good);font-weight:600;white-space:nowrap}
+  .phase{color:var(--warn);font-weight:600;white-space:nowrap}
+  .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  ul.checks{list-style:none}
+  ul.checks li{padding:7px 0 7px 28px;position:relative;color:var(--muted)}
+  ul.checks li::before{content:"—";position:absolute;left:4px;color:var(--accent)}
+  ul.checks li b{color:var(--text)}
+  .note{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--warn);
+    border-radius:10px;padding:18px 20px;color:var(--muted)}
+  .note b{color:var(--text)}
+  footer{border-top:1px solid var(--line);padding:34px 0 44px;color:var(--muted);font-size:.92rem}
+  footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">Aether<span>Mind</span></a>
+    <nav>
+      <a href="#platform">Platform</a>
+      <a href="#demo">Live demo</a>
+      <a href="#business">For businesses</a>
+      <a href="#status">Status</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="hero">
+    <div class="wrap">
+      <div class="badge"><b>● Live demo</b>&nbsp; running now on Render</div>
+      <h1>AI that understands<br><span class="grad">software engineering</span></h1>
+      <p>AetherMind is a hybrid AI platform for programming intelligence — combining
+         custom language-model research, code intelligence over real repositories,
+         and developer automation, behind one API.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://aethermind-nrys.onrender.com/docs">Try the live demo</a>
+        <a class="btn" href="https://aethermind-nrys.onrender.com/v1/search?q=RepoIndex">See code search in action</a>
+        <a class="btn" href="#business">AetherMind for business</a>
+      </div>
+    </div>
+  </div>
+
+  <section id="platform">
+    <div class="wrap">
+      <h2>The platform</h2>
+      <p class="sub">Three research and engineering tracks, one API. We label each
+         track with its real status — what you can use today, and what is in
+         active development.</p>
+      <div class="grid">
+        <div class="card">
+          <div class="tag live">Working today</div>
+          <h3>Code intelligence</h3>
+          <p>Repository indexing and BM25 retrieval over a codebase: point the API
+             at a repository tree and search it by meaning-bearing terms, with
+             file, line-range and relevance score for every hit. Files containing
+             detected secrets are never indexed. This is live in the demo now.</p>
+        </div>
+        <div class="card">
+          <div class="tag soon">Research track</div>
+          <h3>Custom language model</h3>
+          <p>A from-scratch Transformer language model and BPE tokenizer built for
+             programming corpora. The training pipeline has been proven end-to-end
+             on a reduced CPU run; a production-scale model is the next training
+             phase, not a finished product.</p>
+        </div>
+        <div class="card">
+          <div class="tag soon">In development</div>
+          <h3>Developer automation</h3>
+          <p>Planned agent workflows — multi-step task planning, sandboxed tool
+             execution and human-approval gates for sensitive operations. The
+             architecture is designed; the agent engine is not yet shipped, and
+             we won't pretend otherwise.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo" style="background:var(--bg2)">
+    <div class="wrap">
+      <h2>Live demo</h2>
+      <p class="sub">The demo runs the real AetherMind API — the same FastAPI
+         service, model router and code-intelligence packages as the repository.
+         It runs on a free tier, so the first request after a quiet spell can
+         take about a minute while it wakes.</p>
+      <table>
+        <tr><th>Endpoint</th><th>What it does</th><th>Status</th></tr>
+        <tr>
+          <td><code>GET /docs</code></td>
+          <td>Interactive API documentation — try every endpoint in your browser.</td>
+          <td class="ok">Live</td>
+        </tr>
+        <tr>
+          <td><code>GET /v1/search?q=…</code></td>
+          <td>BM25 code search over the indexed repository.
+              <a href="https://aethermind-nrys.onrender.com/v1/search?q=RepoIndex">Try a sample query →</a></td>
+          <td class="ok">Live</td>
+        </tr>
+        <tr>
+          <td><code>GET /health</code></td>
+          <td>Liveness and readiness reporting for the service and its dependencies.</td>
+          <td class="ok">Live</td>
+        </tr>
+        <tr>
+          <td><code>POST /v1/generate</code></td>
+          <td>Text generation through the model router (local AetherMind model or an
+              explicitly chosen external backend).</td>
+          <td class="phase">Production phase</td>
+        </tr>
+      </table>
+      <div class="cta" style="justify-content:flex-start">
+        <a class="btn primary" href="https://aethermind-nrys.onrender.com">Open the demo</a>
+        <a class="btn" href="https://aethermind-nrys.onrender.com/docs">API docs</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="business">
+    <div class="wrap">
+      <h2>For businesses</h2>
+      <p class="sub">AetherMind is being prepared as a business product: the same
+         API, run as an always-on production service with your repositories,
+         your access keys, and clear data-handling terms.</p>
+      <div class="split">
+        <div class="card">
+          <h3>What a production deployment offers</h3>
+          <ul class="checks">
+            <li><b>Code search over your own repositories</b> — your codebase,
+                indexed for your team only.</li>
+            <li><b>Per-customer API keys</b> with rate limits and usage records —
+                access you can issue and revoke.</li>
+            <li><b>Generation, your choice of backend</b> — the AetherMind model
+                on-box, or an external model you explicitly opt into. Your code
+                is never sent to an external model silently; that is enforced in
+                the routing code, not just promised.</li>
+            <li><b>Always-on hosting</b> with database and cache backing — no
+                free-tier sleep, production logging and health monitoring.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Talk to us</h3>
+          <p style="margin-bottom:14px">We are onboarding early business users
+             during the production phase. If you want code intelligence over your
+             repositories, or a pilot of the production service as it comes
+             online, get in touch and tell us about your codebase and what you'd
+             want it to do.</p>
+          <p><a class="btn primary" href="mailto:samueljackie157@gmail.com?subject=AetherMind%20for%20business">Contact Samuel Ekpo</a></p>
+          <p style="margin-top:14px;font-size:.9rem">Founder &amp; engineer: Samuel Ekpo —
+             software engineering, AI engineering, automation and cybersecurity.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="status" style="background:var(--bg2)">
+    <div class="wrap">
+      <h2>Honest status</h2>
+      <div class="note">
+        <b>Where things stand (December 2026):</b> the public demo is live and the
+        code-search API works today. Text generation and the full production
+        backend (customer API keys, database, always-on hosting) are the
+        production phase now in preparation — they are <b>not</b> live yet, and
+        nothing on this page should be read as claiming they are. The custom
+        language model is a research track with an end-to-end-proven training
+        pipeline, not a production model. We'll update this section as each
+        piece ships.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 AetherMind — built by Samuel Ekpo.</div>
+    <div><a href="https://aethermind-nrys.onrender.com">Live demo</a> ·
+         <a href="https://aethermind-nrys.onrender.com/docs">API docs</a></div>
+  </div>
+</footer>
+
+</body>
+</html>
