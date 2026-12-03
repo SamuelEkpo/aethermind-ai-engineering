@@ -11,6 +11,40 @@
 
 ---
 
+## Live demo (Render, free tier)
+
+This branch (`render-demo`) is the free Render version of AetherMind,
+switched from Hugging Face Spaces on 2026-12-03 because creating a Docker
+Space now requires a paid Hugging Face PRO plan ($9/month). Render's free
+web service needs no subscription and no card. It is defined by
+`render.yaml` + `Dockerfile.render` in this repo; Render assigns the port
+via `$PORT` at runtime. See `docs/render-demo.md` for the setup checklist.
+
+**What works in this demo:**
+
+- `GET /health` — liveness check
+- `GET /v1/models` and `GET /v1/model` — model information
+- `GET /v1/search?q=...` — BM25 code search over the repository code
+- Interactive API docs at `/docs`
+
+**Known demo limitations (honest, not hidden):**
+
+- `POST /v1/generate` returns **503** in this demo image: model checkpoints
+  are not shipped in the image and the heavy ML dependencies (torch / the
+  `[ml]` extra) are not installed. Generation needs a mounted checkpoint or
+  an external OpenAI-compatible backend — both are planned for the later
+  VPS production deployment, not this demo.
+- `GET /health/ready` reports **degraded**: the free demo runs no Postgres
+  or Redis.
+- The free service spins down after ~15 minutes without traffic; the first
+  request after that takes ~a minute to wake it.
+
+Discoverability: once the service is live, a free **Static** Hugging Face
+Space (static Spaces need no paid plan) can link to the Render URL, so the
+demo is still findable on Hugging Face.
+
+---
+
 ## 1. Overview
 
 **AetherMind** is an AI research and engineering project focused on developing an intelligent system for software engineering and programming.

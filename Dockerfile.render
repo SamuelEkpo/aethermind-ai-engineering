@@ -1,0 +1,40 @@
+# Render (free tier) image for the AetherMind demo.
+#
+# This is the Render counterpart of infrastructure/docker/api.Dockerfile.
+# Differences from the main image:
+#   - Render assigns the port at runtime via the $PORT environment
+#     variable, so the start command must read it (shell form CMD below)
+#     instead of hard-coding 8000. Local fallback is 10000, Render's
+#     default $PORT.
+#   - No Docker HEALTHCHECK: Render does its own health checks on
+#     `healthCheckPath: /health` (see render.yaml).
+# The main-branch deployment (docker-compose / VPS) keeps using
+# infrastructure/docker/api.Dockerfile on port 8000 — nothing there changes.
+
+# syntax=docker/dockerfile:1
+
+FROM python:3.11-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# System deps needed by common ML/runtime libs (kept minimal for the API image;
+# the training image is separate and heavier — see training/ for GPU workflows).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml README.md ./
+COPY apps/__init__.py ./apps/__init__.py
+COPY apps/api ./apps/api
+COPY packages ./packages
+
+RUN pip install --upgrade pip \
+    && pip install -e .
+
+EXPOSE 10000
+
+CMD uvicorn apps.api.main:app --host 0.0.0.0 --port ${PORT:-10000}

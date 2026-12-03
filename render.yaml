@@ -1,0 +1,32 @@
+# Render Blueprint for the AetherMind demo — free tier, no card required.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Samuel's step: in Render, choose "New > Blueprint", connect this GitHub
+# repo and pick the `render-demo` branch. Render reads this file, creates
+# the free web service below, and gives it a public
+# https://aethermind.onrender.com URL (name permitting).
+#
+# Free-tier behaviour to expect: the service spins down after ~15 minutes
+# without traffic and takes ~a minute to wake on the next visit.
+services:
+  - type: web
+    name: aethermind
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Render generates a real random value for this — never commit one.
+      - key: SECRET_KEY
+        generateValue: true
+      # Clean values on purpose: a bracketed-IPv6 no_proxy breaks httpx
+      # client construction (found in local testing, 2026-12-03 — httpx
+      # reads the lowercase form, so set both).
+      - key: NO_PROXY
+        value: localhost,127.0.0.1
+      - key: no_proxy
+        value: localhost,127.0.0.1
