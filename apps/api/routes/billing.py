@@ -1,0 +1,256 @@
+"""Billing endpoints (under /v1/auth/billing).
+
+Account operations authenticated by the customer's JWT, like the
+rest of /v1/auth/*. The two provider-facing exceptions are
+authenticated by the provider instead: the Paystack **webhook** by
+its HMAC signature, and the Paystack **callback** by server-side
+verification with the secret key — a browser redirect cannot carry
+our JWT, and neither path trusts anything the browser claims.
+
+Behaviour when unconfigured is honest, following the Skyline
+pattern: with no ``PAYSTACK_SECRET_KEY`` the checkout endpoint
+returns 503 ``payments_not_configured`` and no charge path exists;
+Google Pay reports its processor state in the plans response and its
+charge endpoint 503s until a processor is configured.
+"""
+
+from __future__ import annotations
+
+import structlog
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
+
+from apps.api.core import auth, payments
+from apps.api.core.config import settings
+
+router = APIRouter(prefix="/v1/auth/billing", tags=["billing"])
+log = structlog.get_logger(__name__)
+
+
+class PlanEntry(BaseModel):
+    plan: str
+    amount_minor: int
+    currency: str
+    purchasable: bool
+
+
+class GooglePayInfo(BaseModel):
+    available: bool
+    environment: str
+    merchant_name: str
+    processor: str | None = None
+    gateway_merchant_id: str | None = None  # Stripe publishable key, for tokenisation
+
+
+class PlansResponse(BaseModel):
+    plans: list[PlanEntry]
+    paystack_configured: bool
+    google_pay_via_paystack: bool  # channel enabled → offered inside Paystack checkout
+    google_pay: GooglePayInfo
+
+
+class CheckoutRequest(BaseModel):
+    plan: str = Field(..., max_length=16)
+
+
+class CheckoutResponse(BaseModel):
+    authorization_url: str
+    reference: str
+
+
+class GooglePayChargeRequest(BaseModel):
+    plan: str = Field(..., max_length=16)
+    payment_token: str = Field(..., min_length=4, max_length=512)
+
+
+class TransactionEntry(BaseModel):
+    reference: str
+    provider: str
+    plan: str
+    amount_minor: int
+    currency: str
+    status: str
+    created_at: str
+    paid_at: str | None = None
+
+
+class HistoryResponse(BaseModel):
+    transactions: list[TransactionEntry]
+
+
+def _google_pay_info() -> GooglePayInfo:
+    return GooglePayInfo(
+        available=settings.google_pay_available,
+        environment=settings.google_pay_environment,
+        merchant_name=settings.google_pay_merchant_name,
+        processor=settings.google_pay_processor or None,
+        gateway_merchant_id=(
+            settings.stripe_publishable_key if settings.google_pay_processor == "stripe" else None
+        ),
+    )
+
+
+@router.get("/plans", response_model=PlansResponse)
+def plans(request: Request) -> PlansResponse:
+    auth.get_current_user(request)
+    entries = [
+        PlanEntry(plan=name, amount_minor=amount, currency=currency, purchasable=True)
+        for name, (amount, currency) in payments.PLANS.items()
+    ]
+    entries.append(PlanEntry(plan="custom", amount_minor=0, currency="USD", purchasable=False))
+    return PlansResponse(
+        plans=entries,
+        paystack_configured=settings.paystack_configured,
+        google_pay_via_paystack=(
+            settings.paystack_configured and settings.paystack_google_pay_channel
+        ),
+        google_pay=_google_pay_info(),
+    )
+
+
+@router.post("/checkout", response_model=CheckoutResponse)
+def checkout(request: Request, body: CheckoutRequest) -> CheckoutResponse:
+    user = auth.get_current_user(request)
+    payments.plan_info(body.plan)  # 400 for unknown / non-purchasable plans
+    if not settings.paystack_configured:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "payments_not_configured",
+                "message": (
+                    "Online payments are not configured on this deployment yet "
+                    "(no Paystack key). See docs/payments-setup.md."
+                ),
+            },
+        )
+    record = payments.create_transaction(
+        request, user_id=user.id, provider="paystack", plan=body.plan
+    )
+    try:
+        url = payments.paystack_initialize(email=user.email, record=record)
+    except HTTPException:
+        payments.mark_failed(request, record.reference)
+        raise
+    return CheckoutResponse(authorization_url=url, reference=record.reference)
+
+
+@router.get("/paystack/callback")
+def paystack_callback(request: Request, reference: str = "") -> RedirectResponse:
+    """Browser return from Paystack checkout: verify, fulfil, redirect.
+
+    Nothing the browser says is trusted — the transaction state is
+    fetched from Paystack with the secret key, and amount/currency
+    must match the recorded plan price before any upgrade.
+    """
+    dashboard = f"{settings.site_public_base_url}/dashboard.html"
+    if not reference or not settings.paystack_configured:
+        return RedirectResponse(f"{dashboard}#payment=error", status_code=302)
+    record = auth.get_user_store(request).get_payment_transaction(reference)
+    if record is None:
+        return RedirectResponse(f"{dashboard}#payment=error", status_code=302)
+    try:
+        data = payments.paystack_verify(reference)
+    except HTTPException:
+        return RedirectResponse(f"{dashboard}#payment=error", status_code=302)
+    if data.get("status") == "success" and payments.check_amount(record, data):
+        payments.fulfil_paid_transaction(request, reference)
+        return RedirectResponse(f"{dashboard}#payment=success", status_code=302)
+    if data.get("status") == "success":
+        # Paid, but not for the recorded amount — never upgrade on a
+        # mismatch; log it loudly for operator review (Skyline pattern).
+        log.error("paystack_amount_mismatch", reference=reference)
+    payments.mark_failed(request, reference)
+    return RedirectResponse(f"{dashboard}#payment=failed", status_code=302)
+
+
+@router.post("/paystack/webhook")
+async def paystack_webhook(request: Request) -> dict[str, bool]:
+    """Paystack webhook: HMAC-verified, idempotent fulfilment.
+
+    Always 200s a well-signed event we recognise (including duplicates
+    — Paystack retries non-200s), 401s a bad signature, and ignores
+    event types we do not handle.
+    """
+    raw = await request.body()
+    if not settings.paystack_configured:
+        raise HTTPException(status_code=503, detail="Payments are not configured.")
+    if not payments.verify_paystack_signature(raw, request.headers.get("x-paystack-signature")):
+        log.warning("paystack_webhook_bad_signature")
+        raise HTTPException(status_code=401, detail="Invalid signature.")
+    import json as _json
+
+    try:
+        event = _json.loads(raw)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Malformed event.") from None
+    if event.get("event") != "charge.success":
+        return {"received": True}
+    data = event.get("data") or {}
+    reference = str(data.get("reference") or "")
+    record = auth.get_user_store(request).get_payment_transaction(reference)
+    if record is None:
+        log.warning("paystack_webhook_unknown_reference", reference=reference)
+        return {"received": True}
+    if not payments.check_amount(record, data):
+        log.error("paystack_webhook_amount_mismatch", reference=reference)
+        return {"received": True}
+    payments.fulfil_paid_transaction(request, reference)
+    return {"received": True}
+
+
+@router.post("/googlepay/charge")
+def googlepay_charge(request: Request, body: GooglePayChargeRequest) -> dict[str, str]:
+    """Charge a Google Pay token through the configured processor.
+
+    Exists only up to the processor boundary: with no processor
+    configured this 503s honestly and no charge is attempted. With
+    Stripe configured, the token is charged and fulfilment runs
+    through the same idempotent path as Paystack.
+    """
+    user = auth.get_current_user(request)
+    payments.plan_info(body.plan)
+    if not settings.google_pay_available:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "google_pay_not_configured",
+                "message": (
+                    "Google Pay is not active on this deployment: it needs a "
+                    "supporting processor (Stripe) configured by the operator. "
+                    "See docs/payments-setup.md."
+                ),
+            },
+        )
+    record = payments.create_transaction(
+        request, user_id=user.id, provider="googlepay_stripe", plan=body.plan
+    )
+    if payments.stripe_charge_google_pay_token(token_id=body.payment_token, record=record):
+        payments.fulfil_paid_transaction(request, record.reference)
+        return {"status": "paid", "reference": record.reference}
+    payments.mark_failed(request, record.reference)
+    raise HTTPException(status_code=502, detail="The Google Pay charge did not succeed.")
+
+
+@router.get("/history", response_model=HistoryResponse)
+def history(request: Request) -> HistoryResponse:
+    user = auth.get_current_user(request)
+    rows = auth.get_user_store(request).list_payment_transactions(user.id)
+    return HistoryResponse(
+        transactions=[
+            TransactionEntry(
+                reference=row.reference,
+                provider=row.provider,
+                plan=row.plan,
+                amount_minor=row.amount_minor,
+                currency=row.currency,
+                status=row.status,
+                created_at=row.created_at,
+                paid_at=row.paid_at,
+            )
+            for row in rows
+        ]
+    )
+
+
+__all__ = ["router"]
