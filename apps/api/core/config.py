@@ -224,7 +224,9 @@ class Settings(BaseSettings):
     # The agent plans a coding task against a customer's own ingested
     # repo, retrieves code with the repo's BM25 index, and proposes
     # unified-diff patches for human review. It never writes to the
-    # customer's repository and never executes code. Every LLM call it
+    # customer's repository, and it executes code only inside the
+    # sandbox boundary described in the build-step settings below.
+    # Every LLM call it
     # makes is charged 1:1 against the caller's monthly *generation*
     # quota (see apps/api/core/agent.py and docs/agent.md).
     # ECONOMY MATTERS: the production external provider is OpenRouter's
@@ -247,6 +249,39 @@ class Settings(BaseSettings):
     agent_build_enabled: bool = True
     agent_build_timeout_seconds: int = Field(default=120, ge=10, le=600)
     agent_build_install_timeout_seconds: int = Field(default=180, ge=10, le=900)
+
+    # --- Agent build sandbox (audit finding C-1) ---
+    # Customer build code is untrusted: it runs ONLY inside the sandbox
+    # provider selected here (apps/api/core/sandbox.py), never in the
+    # API process's own context. If the provider is unavailable the
+    # build reports "sandbox_unavailable" and nothing executes.
+    #   local   — namespaces + dedicated uid + rlimits on this host
+    #             (default; no account or extra service needed).
+    #   service — delegate to the dedicated build service
+    #             (apps/build_service), whose environment contains no
+    #             platform secrets at all. Needs the two settings below.
+    #   e2b     — E2B Firecracker microVMs. Needs E2B_API_KEY (Samuel's
+    #             E2B account) and the optional `e2b` SDK installed.
+    # See docs/sandboxed-builds.md for the comparison and residuals.
+    agent_build_sandbox: str = Field(
+        default="local",
+        pattern="^(local|service|e2b)$",
+        validation_alias=AliasChoices("AGENT_BUILD_SANDBOX"),
+    )
+    agent_build_service_url: str = Field(
+        default="", validation_alias=AliasChoices("AGENT_BUILD_SERVICE_URL")
+    )
+    agent_build_service_token: str = Field(
+        default="", validation_alias=AliasChoices("AGENT_BUILD_SERVICE_TOKEN")
+    )
+    e2b_api_key: str = Field(default="", validation_alias=AliasChoices("E2B_API_KEY"))
+    agent_build_e2b_template: str = Field(
+        default="base", validation_alias=AliasChoices("AGENT_BUILD_E2B_TEMPLATE")
+    )
+    # Local-sandbox resource limits (per build).
+    agent_build_max_processes: int = Field(default=256, ge=16, le=4096)
+    agent_build_max_file_size_mb: int = Field(default=64, ge=1, le=1024)
+    agent_build_memory_mb: int = Field(default=4096, ge=0, le=65536)
 
     # --- GitHub connection (repo access, distinct from social login) ---
     # "Connect GitHub" is an OAuth App flow with `repo` scope, separate

@@ -25,6 +25,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# E2B microVM sandbox provider for the agent build step (optional —
+# the default local sandbox needs nothing extra). See
+# docs/sandboxed-builds.md.
+sandbox = [
+    "e2b>=1.0,<3.0",
+]
 ml = [
     "torch>=2.4,<3.0",
     "numpy>=1.26,<2.0",

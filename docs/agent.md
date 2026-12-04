@@ -108,37 +108,57 @@ the stack, and runs the project's own commands:
 | Rust | `Cargo.toml` | `cargo build`, `cargo test` if tests exist |
 
 The response's `build` object reports `status`
-(`passed` / `failed` / `not_detected` / `not_run`), the stack, the
-command list's output **tail**, and whether a fix round ran. If the
-build fails, the agent gets the output tail and may attempt **one**
-bounded fix round (one more LLM call, one validated patch, one
-rebuild); the second result is final and is reported as-is.
+(`passed` / `failed` / `not_detected` / `not_run` /
+`sandbox_unavailable`), the stack, the command list's output
+**tail**, whether a fix round ran, and the **sandbox provider and
+isolation description** for the build. If the build fails, the agent
+gets the output tail and may attempt **one** bounded fix round (one
+more LLM call, one validated patch, one rebuild); the second result
+is final and is reported as-is.
 
 ### Sandboxing — stated honestly
 
-- **Isolation:** builds run in a one-off temp directory, deleted
-  afterwards, as the API service's own OS user. This is **not** a
-  hardened multi-tenant sandbox — there is no VM or container
-  boundary between the build and the API process. The commands are
-  the project's own build scripts, i.e. the customer's own code,
-  which is inherently arbitrary code execution. Operators who need
-  stronger isolation should run the API inside a container/VM and
-  treat the build step as untrusted-code execution within it, or set
-  `AGENT_BUILD_ENABLED=false`.
+Builds execute **only inside a sandbox boundary** — never in the API
+process's own context (this was audit finding C-1; the full
+architecture, option comparison and residual risks live in
+docs/sandboxed-builds.md):
+
+- **Isolation (default, local provider):** each command runs in
+  fresh user/mount/PID/IPC/UTS namespaces with an empty tmpfs
+  `/proc` (the API process is not visible in there at all), dropped
+  to a dedicated unprivileged uid that is different for every build,
+  under rlimits (CPU, address space, process count, file size). If
+  user namespaces are unavailable on the host, the fallback is the
+  same uid + rlimits without namespaces — the response's
+  `isolation` field always states which level actually ran. Two
+  stronger providers are built in: a **dedicated build service**
+  whose environment contains no platform secrets at all, and **E2B**
+  Firecracker microVMs (needs an E2B account key).
+- **Fail closed:** if the configured sandbox is unavailable or
+  misconfigured, the build reports `sandbox_unavailable` and **no
+  code executes** — there is no fallback to running builds in the
+  API process.
 - **Credentials:** the child environment is a whitelist (PATH, HOME,
   CI, locale, package-tool flags). No AetherMind secrets, no API
   keys, and **no customer GitHub token** are passed to build
   commands, and the workspace copy contains no `.git` — a build
   cannot push to the customer's GitHub because it holds no credential
-  and no remote.
-- **Network:** not blocked at the OS level in this implementation.
-  Install steps are expected to reach public package registries
-  (npm, PyPI, crates.io, the Go module proxy); that is the only
-  network access a normal build needs, and it is stated here rather
-  than pretended away.
-- **Limits:** hard per-command timeouts (process group killed on
-  expiry), captured output truncated to a tail, workspace limited to
-  the index snapshot (repos are size-capped at ingest).
+  and no remote. Platform secrets are additionally unreachable from
+  inside the boundary (not in `/proc`, not in any file the sandbox
+  uid can read) — a probe test in `tests/unit/test_sandbox.py`
+  verifies this on every run.
+- **Network:** egress is **not** blocked in the local and service
+  providers: install steps need the public package registries (npm,
+  PyPI, crates.io, the Go module proxy). There are no platform
+  secrets inside the boundary for egress to steal; the residual risk
+  (bounded abuse of the host as a network proxy, capped by timeouts
+  and resource limits) is stated in docs/sandboxed-builds.md. The
+  E2B provider supports egress allowlists.
+- **Limits:** hard per-command timeouts (whole process tree killed
+  on expiry), the rlimits above, captured output capped per command
+  and truncated to a tail for the response, workspace limited to the
+  index snapshot (repos are size-capped at ingest), one-off temp
+  directory deleted afterwards.
 
 ## 4. Safety model
 
