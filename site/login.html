@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in — AetherMind</title>
 <meta name="description" content="Sign in to your AetherMind account or start a free 14-day trial.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
   :root{
     --bg:#070912; --panel:#0d0f17; --panel2:#12141f;
@@ -211,6 +212,17 @@
   var mode = "login";
   var challengeToken = null;
 
+  // Plan intent from the pricing page: login.html?plan=starter#register
+  // (whitelisted values only). The intent is not a credential, so it is
+  // kept in localStorage where it survives the sign-in and OAuth round
+  // trips; the dashboard's Plan & billing section reads and applies it.
+  var planIntent = new URLSearchParams(location.search).get("plan");
+  if (planIntent !== "starter" && planIntent !== "pro") planIntent = null;
+  if (planIntent) {
+    try { localStorage.setItem("am_plan_intent", planIntent); } catch (e) {}
+  }
+  var PLAN_NAMES = { starter: "Starter", pro: "Pro" };
+
   var tabLogin = document.getElementById("tab-login");
   var tabRegister = document.getElementById("tab-register");
   var title = document.getElementById("form-title");
@@ -238,6 +250,12 @@
       submit.textContent = "Create account";
       passwordInput.autocomplete = "new-password";
       note.textContent = "Already have an account? Sign in instead. Passwords need at least 8 characters.";
+      if (planIntent) {
+        sub.textContent = "Create your account — 14 days free, no card required. You picked the " +
+          PLAN_NAMES[planIntent] + " plan: your account starts on the free trial, and your " +
+          "dashboard will keep your " + PLAN_NAMES[planIntent] +
+          " choice ready in Plan & billing.";
+      }
     }
     showMsg("", "");
   }

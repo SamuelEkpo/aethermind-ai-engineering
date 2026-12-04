@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AetherMind — AI Software Engineering &amp; Programming Intelligence</title>
 <meta name="description" content="AetherMind is a hybrid AI software engineering platform: code intelligence and BM25 repository search over your own code, plus opt-in AI generation, behind one API. Live now.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AetherMind">
+<meta property="og:title" content="AetherMind — AI Software Engineering &amp; Programming Intelligence">
+<meta property="og:description" content="AetherMind is a hybrid AI software engineering platform: code intelligence and BM25 repository search over your own code, plus opt-in AI generation, behind one API. Live now.">
+<meta property="og:url" content="https://aethermind-site.onrender.com/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AetherMind — AI Software Engineering &amp; Programming Intelligence">
+<meta name="twitter:description" content="Code intelligence and BM25 repository search over your own code, plus opt-in AI generation, behind one API. Live now.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script>document.documentElement.classList.add("js");</script>
 <style>
   :root{
@@ -19,7 +28,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth}
-  body{background:var(--bg);color:var(--text);
+  body{background:var(--bg);color:var(--text);overflow-x:clip;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     line-height:1.6;-webkit-font-smoothing:antialiased}
   a{color:var(--emerald2)}
@@ -80,6 +89,8 @@
   .btn.primary{background:linear-gradient(92deg,#2f3f9e,#3b5bdb 55%,#5b7cfa);
     border-color:transparent;color:#fff;box-shadow:0 10px 26px rgba(59,91,219,.35)}
   .btn:hover{filter:brightness(1.15);transform:translateY(-2px)}
+  .btn:active{transform:translateY(0);filter:brightness(1.22)}
+  .btn:focus-visible,.nav nav a:focus-visible{outline:2px solid var(--emerald2);outline-offset:2px}
   .term{background:rgba(9,11,23,.88);border:1px solid var(--line2);border-radius:var(--radius);
     font-family:var(--mono);font-size:.83rem;overflow:hidden;
     box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 44px rgba(59,91,219,.18)}
@@ -115,6 +126,10 @@
   th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
   th{background:var(--panel2);color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px}
   tr:last-child td{border-bottom:none}
+  /* Wide tables scroll inside their own box on narrow screens instead
+     of pushing the whole page sideways. */
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tscroll table{min-width:640px}
   td code, p code{font-family:var(--mono);color:var(--emerald2);font-size:.9em}
   .ok{color:var(--emerald2);font-weight:600;white-space:nowrap}
   ul.checks{list-style:none}
@@ -123,6 +138,11 @@
   ul.checks li b{color:var(--text)}
   .price{font-size:1.7rem;font-weight:800;margin:4px 0 12px}
   .price small{font-size:.9rem;color:var(--muted);font-weight:500}
+  /* Pricing cards: equal-height flex columns, CTA pinned to the bottom
+     and full-width so it is a real tap target at any screen size. */
+  #pricing .card{display:flex;flex-direction:column}
+  #pricing .card .cta-row{margin-top:auto;padding-top:14px}
+  #pricing .card .btn{display:block;text-align:center}
   .featured{border-color:var(--emerald);box-shadow:0 0 0 1px var(--emerald) inset,0 0 30px rgba(59,91,219,.16)}
   .note{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--emerald);
     border-radius:10px;padding:18px 20px;color:var(--muted)}
@@ -155,6 +175,15 @@
     .hero::before,.hero .orb,.hero-waves svg,h1 .grad{animation:none}
     html.js .rv{opacity:1;transform:none;transition:none}
     .btn,.card{transition:none}
+  }
+  /* ---------- phones ---------- */
+  @media (max-width:560px){
+    section{padding:44px 0}
+    .card{padding:20px}
+    .price{font-size:1.45rem}
+    .price small{display:block;margin-top:3px}
+    .cta .btn{flex:1 1 100%;text-align:center}
+    th,td{padding:11px 12px}
   }
 </style>
 </head>
@@ -317,6 +346,7 @@ curl -X POST <span class="str">…/v1/generate</span> \
       <p class="sub">The production service at
          <span class="mono">aethermind-api-5xm2.onrender.com</span>. Every
          <code>/v1</code> endpoint requires your API key.</p>
+      <div class="tscroll">
       <table>
         <tr><th>Endpoint</th><th>What it does</th><th>Status</th></tr>
         <tr><td><code>POST /v1/repos/ingest</code></td>
@@ -334,9 +364,9 @@ curl -X POST <span class="str">…/v1/generate</span> \
         <tr><td><code>POST /v1/auth/github/connect/start</code></td>
             <td>Connect GitHub (repo scope) so your own GitHub repos — including private ones — can be ingested for search and the agent.</td>
             <td class="ok">Live</td></tr>
-        <tr><td><code>POST /v1/auth/billing/checkout</code></td>
-            <td>Self-serve plan upgrades via Paystack hosted checkout (Google Pay inside checkout where available).</td>
-            <td class="ok">Live</td></tr>
+        <tr><td><code>POST /v1/auth/billing/paddle/checkout</code></td>
+            <td>Self-serve plan upgrades from the dashboard via Paddle checkout (Paddle is our merchant of record). Activates when the operator finishes payment setup.</td>
+            <td>Setup pending</td></tr>
         <tr><td><code>GET /v1/usage</code></td>
             <td>Your tier, current period, and used/remaining monthly allowances.</td>
             <td class="ok">Live</td></tr>
@@ -347,6 +377,7 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <td>Interactive API documentation — every endpoint, in your browser.</td>
             <td class="ok">Live</td></tr>
       </table>
+      </div>
     </div>
   </section>
 
@@ -370,7 +401,7 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <li><b>25</b> generation calls / month (external, opt-in)</li>
             <li>Email support</li>
           </ul>
-          <p style="margin-top:14px"><a class="btn primary" href="login.html#register">Start free trial</a></p>
+          <p class="cta-row"><a class="btn primary" href="login.html#register">Start free trial</a></p>
         </div>
         <div class="card">
           <h3>Starter</h3>
@@ -381,7 +412,7 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <li><b>200</b> generation calls / month (external, opt-in)</li>
             <li>Email support</li>
           </ul>
-          <p style="margin-top:14px"><a class="btn" href="login.html#register">Get Starter</a></p>
+          <p class="cta-row"><a class="btn" href="login.html?plan=starter#register">Get Starter</a></p>
         </div>
         <div class="card featured">
           <h3>Pro</h3>
@@ -392,7 +423,7 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <li><b>1,000</b> generation calls / month (external, opt-in)</li>
             <li>Priority email support</li>
           </ul>
-          <p style="margin-top:14px"><a class="btn primary" href="login.html#register">Get Pro</a></p>
+          <p class="cta-row"><a class="btn primary" href="login.html?plan=pro#register">Get Pro</a></p>
         </div>
         <div class="card">
           <h3>Custom</h3>
@@ -402,15 +433,17 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <li>Tailored rate limits</li>
             <li>Dedicated support channel</li>
           </ul>
-          <p style="margin-top:14px"><a class="btn primary" href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">Talk to support</a></p>
+          <p class="cta-row"><a class="btn primary" href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">Talk to support</a></p>
         </div>
       </div>
       <p style="margin-top:22px;color:var(--muted)">Getting a key is self-service:
          <a href="login.html#register">create your account</a>, sign in to your
          dashboard, and mint your first API key — it is shown once, so store it
-         safely. Tier upgrades run through the dashboard's Paystack checkout
-         (with Google Pay inside checkout where available) once online payments
-         are switched on; Custom is arranged with
+         safely. If you pick Starter or Pro here, we remember your choice and
+         show it in your dashboard's Plan &amp; billing section, where the
+         upgrade is completed. Online checkout (via Paddle, our merchant of
+         record) is being switched on; until it is live, upgrades — like
+         Custom — are arranged with
          <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">support</a>.</p>
     </div>
   </section>
