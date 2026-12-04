@@ -8,9 +8,38 @@ os.environ directly elsewhere in the codebase — import `settings` from here.
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_database_url(url: str) -> str:
+    """Rewrite a libpq-style Postgres URL so asyncpg accepts it.
+
+    Hosted providers (e.g. Neon) hand out connection strings with libpq
+    query parameters that asyncpg rejects as unexpected keyword arguments:
+
+    - ``sslmode`` is renamed to asyncpg's ``ssl`` parameter. libpq and
+      asyncpg accept the same mode values (disable/allow/prefer/require/
+      verify-ca/verify-full), so the value carries over unchanged.
+    - ``channel_binding`` has no asyncpg equivalent and is dropped.
+
+    URLs without those parameters — including non-Postgres URLs such as
+    the sqlite+aiosqlite URLs used in tests — are returned untouched.
+    """
+    parts = urlsplit(url)
+    if not parts.query or not parts.scheme.startswith(("postgres", "postgresql")):
+        return url
+    params = parse_qsl(parts.query, keep_blank_values=True)
+    if not any(name in ("sslmode", "channel_binding") for name, _ in params):
+        return url
+    rewritten: list[tuple[str, str]] = []
+    for name, value in params:
+        if name == "channel_binding":
+            continue
+        rewritten.append(("ssl" if name == "sslmode" else name, value))
+    return urlunsplit(parts._replace(query=urlencode(rewritten)))
 
 
 class Settings(BaseSettings):

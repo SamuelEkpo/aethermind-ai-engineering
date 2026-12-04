@@ -18,7 +18,7 @@ import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from apps.api.core.config import settings
+from apps.api.core.config import normalize_database_url, settings
 from apps.api.core.logging import configure_logging
 from apps.api.core.routing import build_external_backend
 from apps.api.core.security import (
@@ -61,6 +61,15 @@ def _try_load_engine() -> InferenceEngine | None:
     )
 
 
+# Hosted Postgres (Neon free tier) suspends its compute when idle, and a
+# cold wake plus TLS handshake can take well over a single short timeout —
+# so the initial connect is retried with growing per-attempt timeouts and
+# backoff (~45 s worst case) instead of giving up after one attempt and
+# running without a database for the life of the process.
+_DB_CONNECT_TIMEOUTS_S = (3.0, 5.0, 8.0, 8.0, 8.0)
+_DB_CONNECT_BACKOFF_S = (1.0, 2.0, 3.0, 5.0)
+
+
 async def _try_init_db() -> Any | None:
     """Create the async DB engine and verify connectivity; None when unavailable.
 
@@ -68,22 +77,42 @@ async def _try_init_db() -> Any | None:
     current dev stage, so a missing/unreachable database must never stop
     the API from starting — readiness reports it as degraded instead.
     """
-    engine: Any | None = None
     try:
         from sqlalchemy import text
         from sqlalchemy.ext.asyncio import create_async_engine
 
-        engine = create_async_engine(settings.database_url, pool_pre_ping=True)
-        async with asyncio.timeout(_INIT_TIMEOUT_S):
-            async with engine.connect() as conn:
-                await conn.execute(text("SELECT 1"))
-        return engine
-    except Exception as exc:  # connection refused, bad URL, timeout, ...
-        log.warning("db_unavailable", error=str(exc))
-        if engine is not None:
-            with suppress(Exception):
-                await engine.dispose()
+        # Provider URLs (e.g. Neon) carry libpq params asyncpg rejects;
+        # normalize before handing the URL to SQLAlchemy.
+        engine = create_async_engine(
+            normalize_database_url(settings.database_url), pool_pre_ping=True
+        )
+    except Exception as exc:  # bad URL, missing driver, ...
+        log.warning("db_unavailable", error=repr(exc))
         return None
+
+    last_exc: Exception | None = None
+    for attempt, timeout_s in enumerate(_DB_CONNECT_TIMEOUTS_S, start=1):
+        try:
+            async with asyncio.timeout(timeout_s):
+                async with engine.connect() as conn:
+                    await conn.execute(text("SELECT 1"))
+            return engine
+        except Exception as exc:  # connection refused, cold-start timeout, ...
+            last_exc = exc
+            if attempt < len(_DB_CONNECT_TIMEOUTS_S):
+                log.warning(
+                    "db_connect_retry",
+                    attempt=attempt,
+                    next_timeout_s=_DB_CONNECT_TIMEOUTS_S[attempt],
+                    error=repr(exc),
+                )
+                await asyncio.sleep(_DB_CONNECT_BACKOFF_S[attempt - 1])
+    # repr(), not str(): asyncio TimeoutError stringifies to "", which hid
+    # the cause of a live failure behind an empty error field.
+    log.warning("db_unavailable", error=repr(last_exc))
+    with suppress(Exception):
+        await engine.dispose()
+    return None
 
 
 async def _try_init_redis() -> Any | None:
@@ -101,7 +130,7 @@ async def _try_init_redis() -> Any | None:
             await client.ping()
         return client
     except Exception as exc:  # connection refused, timeout, ...
-        log.warning("redis_unavailable", error=str(exc))
+        log.warning("redis_unavailable", error=repr(exc))
         if client is not None:
             with suppress(Exception):
                 await client.aclose()

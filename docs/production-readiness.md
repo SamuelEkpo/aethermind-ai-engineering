@@ -137,9 +137,14 @@ What the code actually does today:
 
 - The lifespan (`apps/api/main.py`) tries to build an async SQLAlchemy
   engine from `settings.database_url` and a Redis client from
-  `settings.redis_url`, each with a 3 s timeout, and **degrades
-  gracefully** to `None` on failure. `/health/ready` then reports each
-  as `ok`/`unavailable`.
+  `settings.redis_url`, and **degrades gracefully** to `None` on
+  failure. `/health/ready` then reports each as `ok`/`unavailable`.
+  The DB connect is retried at startup (5 attempts, growing 3–8 s
+  timeouts with backoff, ~45 s worst case): Neon free-tier compute
+  suspends when idle, and a single 3 s attempt lost the race against a
+  cold wake in production, leaving the process without a DB until
+  restart. Failures are logged with `repr(exc)` — a bare `str()` hid
+  that timeout behind an empty error string.
 - **No route uses the database or Redis yet** (verified by search: no
   ORM models, no queries outside the health check, Alembic is a declared
   dependency with no migrations in the repo). So provisioning them today
@@ -151,6 +156,15 @@ What the code actually does today:
   `postgresql+asyncpg://…` for Postgres; `rediss://…` (TLS) works with
   `redis.asyncio.from_url` for hosted Redis. Hosted Postgres providers
   hand out `postgresql://…` URLs — the `+asyncpg` must be added.
+- Neon's connection string also carries libpq query parameters that
+  asyncpg rejects (`connect() got an unexpected keyword argument
+  'sslmode'` in the live startup logs, Dec 2026). Fixed:
+  `normalize_database_url` in `apps/api/core/config.py` rewrites the
+  URL before the engine is created — `sslmode` becomes asyncpg's `ssl`
+  (same mode values) and `channel_binding` is dropped; all other URLs,
+  including the sqlite URLs used in tests, pass through untouched.
+  Tests: `tests/unit/test_database_url.py`; startup retries are covered
+  by `tests/unit/test_db_init.py`.
 
 ### Options (prices checked against vendor pricing pages, Dec 2026)
 
