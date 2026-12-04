@@ -50,6 +50,15 @@
   .btn:hover{filter:brightness(1.13)}
   .btn[disabled]{opacity:.55;cursor:wait}
   .msg{display:none;border-radius:9px;padding:12px 14px;font-size:.92rem;margin-top:18px}
+  .social{display:none;margin-top:20px}
+  .social .divider{display:flex;align-items:center;gap:12px;color:var(--muted);
+    font-size:.82rem;margin-bottom:14px}
+  .social .divider::before,.social .divider::after{content:"";flex:1;height:1px;
+    background:var(--line)}
+  .sbtn{display:block;width:100%;margin-top:10px;padding:12px 24px;border-radius:9px;
+    font-weight:600;text-align:center;text-decoration:none;color:var(--text);
+    background:var(--panel);border:1px solid var(--line)}
+  .sbtn:hover{border-color:var(--emerald)}
   .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
   .msg.ok{display:block;background:var(--emerald-dim);border:1px solid var(--emerald);color:#a7f3d0}
   .fineprint{margin-top:20px;color:var(--faint);font-size:.85rem}
@@ -86,6 +95,10 @@
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button class="btn" id="submit" type="submit">Sign in</button>
       </form>
+      <div class="social" id="social">
+        <div class="divider">or continue with</div>
+        <div id="social-buttons"></div>
+      </div>
       <div class="msg" id="msg" role="alert"></div>
       <p class="fineprint" id="mode-note">New to AetherMind? Create an account — the free
         trial runs for 14 days, no card required.</p>
@@ -181,6 +194,32 @@
       submit.textContent = mode === "login" ? "Sign in" : "Create account";
     });
   });
+
+  // Social login: buttons render ONLY for providers the API reports as
+  // configured (GET /v1/auth/providers). Nothing configured -> no
+  // section, no dead buttons.
+  var PROVIDER_LABELS = { google: "Google", github: "GitHub", apple: "Apple" };
+  fetch(API + "/v1/auth/providers").then(function (res) { return res.json(); })
+    .then(function (data) {
+      var providers = (data && data.providers) || [];
+      if (!providers.length) return;
+      var box = document.getElementById("social-buttons");
+      providers.forEach(function (p) {
+        if (!PROVIDER_LABELS[p]) return;
+        var a = document.createElement("a");
+        a.className = "sbtn";
+        a.href = API + "/v1/auth/oauth/" + p + "/start";
+        a.textContent = "Continue with " + PROVIDER_LABELS[p];
+        box.appendChild(a);
+      });
+      if (box.children.length) document.getElementById("social").style.display = "block";
+    }).catch(function () { /* social section simply stays hidden */ });
+
+  // Returning from a failed OAuth flow: login.html#oauth_error=<code>
+  if (location.hash.indexOf("oauth_error=") === 1) {
+    showMsg("Social sign-in did not complete. Please try again, or sign in with your email and password.", "err");
+    history.replaceState(null, "", location.pathname);
+  }
 </script>
 
 </body>

@@ -120,6 +120,39 @@ class Settings(BaseSettings):
     # configured — see docs/customer-accounts.md); this is their lifetime.
     password_reset_token_expire_minutes: int = Field(default=60, ge=1)
 
+    # --- Social login (OAuth 2.0 / OIDC) ---
+    # A provider is enabled ONLY when its client id + secret are set —
+    # the login page asks GET /v1/auth/providers and renders buttons
+    # solely for enabled providers (no dead buttons). Credentials are
+    # created by Samuel in each provider's console; see
+    # docs/oauth-setup.md for the exact steps and redirect URIs.
+    google_client_id: str = Field(default="", validation_alias=AliasChoices("GOOGLE_CLIENT_ID"))
+    google_client_secret: str = Field(
+        default="", validation_alias=AliasChoices("GOOGLE_CLIENT_SECRET")
+    )
+    github_client_id: str = Field(default="", validation_alias=AliasChoices("GITHUB_CLIENT_ID"))
+    github_client_secret: str = Field(
+        default="", validation_alias=AliasChoices("GITHUB_CLIENT_SECRET")
+    )
+    # Apple: client id is the Services ID; the client secret is an ES256
+    # JWT the API signs per-request with the .p8 key (contents via env,
+    # never a file path — Render has no persistent disk for it).
+    apple_client_id: str = Field(default="", validation_alias=AliasChoices("APPLE_CLIENT_ID"))
+    apple_team_id: str = Field(default="", validation_alias=AliasChoices("APPLE_TEAM_ID"))
+    apple_key_id: str = Field(default="", validation_alias=AliasChoices("APPLE_KEY_ID"))
+    apple_private_key: str = Field(default="", validation_alias=AliasChoices("APPLE_PRIVATE_KEY"))
+    # Public base URLs used to build OAuth redirect URIs (must match
+    # what is registered in each provider console EXACTLY) and the
+    # post-login browser redirect back to the site.
+    api_public_base_url: str = Field(
+        default="https://aethermind-api-5xm2.onrender.com",
+        validation_alias=AliasChoices("API_PUBLIC_BASE_URL"),
+    )
+    site_public_base_url: str = Field(
+        default="https://aethermind-site.onrender.com",
+        validation_alias=AliasChoices("SITE_PUBLIC_BASE_URL"),
+    )
+
     # Browser origins allowed to call the API (comma-separated). Empty means
     # no cross-origin browser access. Credentials are never allowed: auth is
     # via the X-API-Key header, not cookies, so a wildcard origin is refused.
@@ -183,6 +216,23 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [part.strip() for part in self.cors_allowed_origins.split(",") if part.strip()]
+
+    @property
+    def oauth_enabled_providers(self) -> list[str]:
+        """Social-login providers with complete credentials configured."""
+        enabled: list[str] = []
+        if self.google_client_id and self.google_client_secret:
+            enabled.append("google")
+        if self.github_client_id and self.github_client_secret:
+            enabled.append("github")
+        if (
+            self.apple_client_id
+            and self.apple_team_id
+            and self.apple_key_id
+            and self.apple_private_key
+        ):
+            enabled.append("apple")
+        return enabled
 
     @property
     def api_key_tier_map(self) -> dict[str, str]:

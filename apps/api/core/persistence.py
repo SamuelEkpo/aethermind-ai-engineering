@@ -125,6 +125,19 @@ password_reset_tokens_table = Table(
     Column("created_at", String(40), nullable=False, default=""),
 )
 
+# Social-login identities: one row per (provider, provider-side subject)
+# linked to a user. Sign-in resolves identity -> user; first sign-in
+# links by verified email or creates the account (see core/oauth.py).
+oauth_identities_table = Table(
+    "oauth_identities",
+    _metadata,
+    Column("provider", String(16), primary_key=True),
+    Column("subject", String(255), primary_key=True),
+    Column("user_id", String(36), nullable=False),
+    Column("email", String(320), nullable=False, default=""),
+    Column("created_at", String(40), nullable=False, default=""),
+)
+
 
 @dataclass(frozen=True)
 class RepoRecord:
@@ -181,6 +194,7 @@ class InMemoryBackend:
         self._users: dict[str, UserRecord] = {}
         self._user_keys: dict[str, UserKeyRecord] = {}
         self._reset_tokens: dict[str, dict[str, str | None]] = {}
+        self._identities: dict[tuple[str, str], tuple[str, str, str]] = {}
         self._lock = threading.Lock()
 
     def save_repo(self, record: RepoRecord) -> None:
@@ -288,6 +302,31 @@ class InMemoryBackend:
                 return None
             row["used_at"] = _now_iso()
             return str(row["user_id"])
+
+    # -- social-login identities ------------------------------------------
+
+    def get_identity_user_id(self, provider: str, subject: str) -> str | None:
+        with self._lock:
+            row = self._identities.get((provider, subject))
+            return row[0] if row else None
+
+    def save_identity(self, provider: str, subject: str, user_id: str, email: str) -> None:
+        with self._lock:
+            self._identities[(provider, subject)] = (user_id, email, _now_iso())
+
+    def list_identities(self, user_id: str) -> list[tuple[str, str, str]]:
+        with self._lock:
+            return [
+                (provider, subject, email)
+                for (provider, subject), (uid, email, _created) in self._identities.items()
+                if uid == user_id
+            ]
+
+    def delete_identities_for_user(self, user_id: str) -> None:
+        with self._lock:
+            self._identities = {
+                key: value for key, value in self._identities.items() if value[0] != user_id
+            }
 
     def close(self) -> None:
         pass
@@ -622,6 +661,66 @@ class DatabaseBackend:
     def consume_reset_token(self, token_hash: str) -> str | None:
         return self._call(self._consume_reset_token(token_hash))
 
+    async def _get_identity_user_id(self, provider: str, subject: str) -> str | None:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(oauth_identities_table.c.user_id).where(
+                    oauth_identities_table.c.provider == provider,
+                    oauth_identities_table.c.subject == subject,
+                )
+            )
+            row = result.first()
+        return str(row[0]) if row else None
+
+    async def _save_identity(self, provider: str, subject: str, user_id: str, email: str) -> None:
+        from sqlalchemy.exc import IntegrityError
+
+        try:
+            async with self._engine.begin() as conn:
+                await conn.execute(
+                    oauth_identities_table.insert().values(
+                        provider=provider,
+                        subject=subject,
+                        user_id=user_id,
+                        email=email,
+                        created_at=_now_iso(),
+                    )
+                )
+        except IntegrityError:
+            pass  # already linked (concurrent first sign-in) — not an error
+
+    async def _list_identities(self, user_id: str) -> list[tuple[str, str, str]]:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(
+                    oauth_identities_table.c.provider,
+                    oauth_identities_table.c.subject,
+                    oauth_identities_table.c.email,
+                ).where(oauth_identities_table.c.user_id == user_id)
+            )
+            rows = result.all()
+        return [(str(r[0]), str(r[1]), str(r[2])) for r in rows]
+
+    async def _delete_identities_for_user(self, user_id: str) -> None:
+        from sqlalchemy import delete as sa_delete
+
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                sa_delete(oauth_identities_table).where(oauth_identities_table.c.user_id == user_id)
+            )
+
+    def get_identity_user_id(self, provider: str, subject: str) -> str | None:
+        return self._call(self._get_identity_user_id(provider, subject))
+
+    def save_identity(self, provider: str, subject: str, user_id: str, email: str) -> None:
+        self._call(self._save_identity(provider, subject, user_id, email))
+
+    def list_identities(self, user_id: str) -> list[tuple[str, str, str]]:
+        return self._call(self._list_identities(user_id))
+
+    def delete_identities_for_user(self, user_id: str) -> None:
+        self._call(self._delete_identities_for_user(user_id))
+
     # -- sync facade over the async implementation ----------------------
 
     def save_repo(self, record: RepoRecord) -> None:
@@ -746,6 +845,18 @@ class UserStoreFacade:
 
     def consume_reset_token(self, token_hash: str) -> str | None:
         return self.backend.consume_reset_token(token_hash)
+
+    def get_identity_user_id(self, provider: str, subject: str) -> str | None:
+        return self.backend.get_identity_user_id(provider, subject)
+
+    def save_identity(self, provider: str, subject: str, user_id: str, email: str) -> None:
+        self.backend.save_identity(provider, subject, user_id, email)
+
+    def list_identities(self, user_id: str) -> list[tuple[str, str, str]]:
+        return self.backend.list_identities(user_id)
+
+    def delete_identities_for_user(self, user_id: str) -> None:
+        self.backend.delete_identities_for_user(user_id)
 
     def close(self) -> None:
         with _suppress():

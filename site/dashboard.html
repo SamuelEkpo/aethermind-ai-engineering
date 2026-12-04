@@ -186,6 +186,12 @@
 
 <script>
   var API = "https://aethermind-api-5xm2.onrender.com";
+  // Returning from a social sign-in: the API redirects here with the
+  // session token in the URL fragment. Store it and scrub the fragment.
+  if (location.hash.indexOf("#am_token=") === 0) {
+    localStorage.setItem("am_token", decodeURIComponent(location.hash.slice(10)));
+    history.replaceState(null, "", location.pathname);
+  }
   var token = localStorage.getItem("am_token");
   if (!token) { location.replace("login.html"); }
 
