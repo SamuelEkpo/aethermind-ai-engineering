@@ -1,1 +1,37 @@
-IyBSZW5kZXIgQmx1ZXByaW50IGZvciB0aGUgQWV0aGVyTWluZCBkZW1vIOKAlCBmcmVlIHRpZXIsIG5vIGNhcmQgcmVxdWlyZWQuCiMgRG9jczogaHR0cHM6Ly9yZW5kZXIuY29tL2RvY3MvYmx1ZXByaW50LXNwZWMKIwojIFdBUk5JTkc6IHRoaXMgYmx1ZXByaW50IGRlZmluZXMgT05MWSB0aGUgZGVtbyBzZXJ2aWNlLiBUaGUgcHJvZHVjdGlvbgojIHNlcnZpY2VzIChhZXRoZXJtaW5kLWFwaSArIHRoZSBzdGF0aWMgc2l0ZSwgYnJhbmNoIGBtYXJrZXQtc2FsZWApIGFyZQojIG1hbmFnZWQgaW4gdGhlIFJlbmRlciBkYXNoYm9hcmQg4oCUIGFwcGx5aW5nIHRoaXMgYmx1ZXByaW50IGRvZXMgbm90CiMgY3JlYXRlIG9yIHVwZGF0ZSB0aGVtLiBQcm9kdWN0aW9uIGVudiBjaGVja2xpc3Q6IGRvY3MvZGVwbG95bWVudC5tZC4KIwojIFNhbXVlbCdzIHN0ZXA6IGluIFJlbmRlciwgY2hvb3NlICJOZXcgPiBCbHVlcHJpbnQiLCBjb25uZWN0IHRoaXMgR2l0SHViCiMgcmVwbyBhbmQgcGljayB0aGUgYHJlbmRlci1kZW1vYCBicmFuY2guIFJlbmRlciByZWFkcyB0aGlzIGZpbGUsIGNyZWF0ZXMKIyB0aGUgZnJlZSB3ZWIgc2VydmljZSBiZWxvdywgYW5kIGdpdmVzIGl0IGEgcHVibGljCiMgaHR0cHM6Ly9hZXRoZXJtaW5kLm9ucmVuZGVyLmNvbSBVUkwgKG5hbWUgcGVybWl0dGluZykuCiMKIyBGcmVlLXRpZXIgYmVoYXZpb3VyIHRvIGV4cGVjdDogdGhlIHNlcnZpY2Ugc3BpbnMgZG93biBhZnRlciB+MTUgbWludXRlcwojIHdpdGhvdXQgdHJhZmZpYyBhbmQgdGFrZXMgfmEgbWludXRlIHRvIHdha2Ugb24gdGhlIG5leHQgdmlzaXQuCnNlcnZpY2VzOgogIC0gdHlwZTogd2ViCiAgICBuYW1lOiBhZXRoZXJtaW5kCiAgICBydW50aW1lOiBkb2NrZXIKICAgIGRvY2tlcmZpbGVQYXRoOiAuL0RvY2tlcmZpbGUucmVuZGVyCiAgICBwbGFuOiBmcmVlCiAgICBoZWFsdGhDaGVja1BhdGg6IC9oZWFsdGgKICAgIGVudlZhcnM6CiAgICAgIC0ga2V5OiBBUFBfRU5WCiAgICAgICAgdmFsdWU6IHByb2R1Y3Rpb24KICAgICAgLSBrZXk6IEFQUF9ERUJVRwogICAgICAgIHZhbHVlOiAiZmFsc2UiCiAgICAgICMgUmVuZGVyIGdlbmVyYXRlcyBhIHJlYWwgcmFuZG9tIHZhbHVlIGZvciB0aGlzIOKAlCBuZXZlciBjb21taXQgb25lLgogICAgICAtIGtleTogU0VDUkVUX0tFWQogICAgICAgIGdlbmVyYXRlVmFsdWU6IHRydWUKICAgICAgIyBDbGVhbiB2YWx1ZXMgb24gcHVycG9zZTogYSBicmFja2V0ZWQtSVB2NiBub19wcm94eSBicmVha3MgaHR0cHgKICAgICAgIyBjbGllbnQgY29uc3RydWN0aW9uIChmb3VuZCBpbiBsb2NhbCB0ZXN0aW5nLCAyMDI2LTEyLTAzIOKAlCBodHRweAogICAgICAjIHJlYWRzIHRoZSBsb3dlcmNhc2UgZm9ybSwgc28gc2V0IGJvdGgpLgogICAgICAtIGtleTogTk9fUFJPWFkKICAgICAgICB2YWx1ZTogbG9jYWxob3N0LDEyNy4wLjAuMQogICAgICAtIGtleTogbm9fcHJveHkKICAgICAgICB2YWx1ZTogbG9jYWxob3N0LDEyNy4wLjAuMQo=
+# Render Blueprint for the AetherMind demo — free tier, no card required.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# WARNING: this blueprint defines ONLY the demo service. The production
+# services (aethermind-api + the static site, branch `market-sale`) are
+# managed in the Render dashboard — applying this blueprint does not
+# create or update them. Production env checklist: docs/deployment.md.
+#
+# Samuel's step: in Render, choose "New > Blueprint", connect this GitHub
+# repo and pick the `render-demo` branch. Render reads this file, creates
+# the free web service below, and gives it a public
+# https://aethermind.onrender.com URL (name permitting).
+#
+# Free-tier behaviour to expect: the service spins down after ~15 minutes
+# without traffic and takes ~a minute to wake on the next visit.
+services:
+  - type: web
+    name: aethermind
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Render generates a real random value for this — never commit one.
+      - key: SECRET_KEY
+        generateValue: true
+      # Clean values on purpose: a bracketed-IPv6 no_proxy breaks httpx
+      # client construction (found in local testing, 2026-12-03 — httpx
+      # reads the lowercase form, so set both).
+      - key: NO_PROXY
+        value: localhost,127.0.0.1
+      - key: no_proxy
+        value: localhost,127.0.0.1

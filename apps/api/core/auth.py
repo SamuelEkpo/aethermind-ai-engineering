@@ -1,1 +1,359 @@
-IiIiQ3VzdG9tZXIgYWNjb3VudHM6IHBhc3N3b3JkIGhhc2hpbmcsIEpXVCBzZXNzaW9ucywgYXV0aCBkZXBlbmRlbmNpZXMuCgpEZXNpZ24gKHNlZSBkb2NzL2N1c3RvbWVyLWFjY291bnRzLm1kKToKCi0gKipQYXNzd29yZHMqKiBhcmUgaGFzaGVkIHdpdGggYmNyeXB0IChjb3N0IDEyKS4gUGxhaW50ZXh0IHBhc3N3b3JkcwogIGFyZSBuZXZlciBzdG9yZWQsIGxvZ2dlZCwgb3IgcmV0dXJuZWQ7IHRoZSB1c2VyIHN0b3JlIG9ubHkgZXZlciBzZWVzCiAgdGhlIGhhc2guCi0gKipTZXNzaW9ucyoqIGFyZSBzdGF0ZWxlc3MgSldUcyAoSFMyNTYsIHNpZ25lZCB3aXRoIGBgU0VDUkVUX0tFWWBgKSwKICB3aXRoIGEgc2hvcnQgbGlmZXRpbWUgKGBgQUNDRVNTX1RPS0VOX0VYUElSRV9NSU5VVEVTYGAsIDYwIGJ5CiAgZGVmYXVsdCkuIFRoZXJlIGlzIG5vIHNlcnZlci1zaWRlIHNlc3Npb24gdGFibGU6IGxvZ291dCBtZWFucyB0aGUKICBjbGllbnQgZGlzY2FyZHMgdGhlIHRva2VuLCBhbmQgYSB0b2tlbiBzdGF5cyB0ZWNobmljYWxseSB2YWxpZCB1bnRpbAogIGl0IGV4cGlyZXMg4oCUIHRoYXQgdHJhZGUtb2ZmIGlzIGRvY3VtZW50ZWQsIG5vdCBoaWRkZW4uIFRoZSB3ZWIKICBkYXNoYm9hcmQga2VlcHMgdGhlIHRva2VuIGluIGBgbG9jYWxTdG9yYWdlYGAgb24gdGhlIHNpdGUgb3JpZ2luIGFuZAogIHNlbmRzIGl0IGFzIGBgQXV0aG9yaXphdGlvbjogQmVhcmVyIOKApmBgOyBhbiBodHRwT25seSBjb29raWUgaXMgbm90CiAgdXNhYmxlIGhlcmUgYmVjYXVzZSB0aGUgc2l0ZSBhbmQgdGhlIEFQSSBhcmUgZGlmZmVyZW50IG9yaWdpbnMgYW5kCiAgQ09SUyBjcmVkZW50aWFscyBzdGF5IGRpc2FibGVkIChzZWUgbWFpbi5weSkuCi0gKipMb2dpbi9yZWdpc3RlciByYXRlIGxpbWl0aW5nKio6IGEgZGVkaWNhdGVkIGluLW1lbW9yeSBzbGlkaW5nCiAgd2luZG93IChwZXIgY2xpZW50IElQLCBhbmQgcGVyIElQK2VtYWlsKSBzaXRzIG9uIHRvcCBvZiB0aGUgZ2VuZXJhbAogIC92MSBsaW1pdGVyIOKAlCBzYW1lIHNpbmdsZS1pbnN0YW5jZSBjYXZlYXQgYXMKICBgYGFwcHMuYXBpLmNvcmUuc2VjdXJpdHlgYC4KLSAqKk5vIHVzZXIgZW51bWVyYXRpb24qKjogdW5rbm93biBlbWFpbCBhbmQgd3JvbmcgcGFzc3dvcmQgcHJvZHVjZSB0aGUKICBpZGVudGljYWwgNDAxLCBhbmQgdGhlIHVua25vd24tZW1haWwgcGF0aCBzdGlsbCBwYXlzIGEgYmNyeXB0IHZlcmlmeQogIGFnYWluc3QgYSBkdW1teSBoYXNoIHNvIHRoZSB0aW1pbmcgZG9lcyBub3QgdHJpdmlhbGx5IHJldmVhbCB3aGljaAogIGNhc2Ugb2NjdXJyZWQuCiIiIgoKZnJvbSBfX2Z1dHVyZV9fIGltcG9ydCBhbm5vdGF0aW9ucwoKaW1wb3J0IG1hdGgKaW1wb3J0IHJlCmltcG9ydCBzZWNyZXRzCmltcG9ydCB0aHJlYWRpbmcKaW1wb3J0IHRpbWUKaW1wb3J0IHV1aWQKZnJvbSBjb2xsZWN0aW9ucyBpbXBvcnQgZGVmYXVsdGRpY3QsIGRlcXVlCmZyb20gZGF0ZXRpbWUgaW1wb3J0IFVUQywgZGF0ZXRpbWUsIHRpbWVkZWx0YQpmcm9tIHR5cGluZyBpbXBvcnQgY2FzdAoKaW1wb3J0IGJjcnlwdAppbXBvcnQgand0CmltcG9ydCBzdHJ1Y3Rsb2cKZnJvbSBmYXN0YXBpIGltcG9ydCBIVFRQRXhjZXB0aW9uLCBSZXF1ZXN0Cgpmcm9tIGFwcHMuYXBpLmNvcmUgaW1wb3J0IHBlcnNpc3RlbmNlCmZyb20gYXBwcy5hcGkuY29yZS5jb25maWcgaW1wb3J0IHNldHRpbmdzCmZyb20gYXBwcy5hcGkuY29yZS5wZXJzaXN0ZW5jZSBpbXBvcnQgVXNlclJlY29yZCwgVXNlclN0b3JlRmFjYWRlCmZyb20gYXBwcy5hcGkuY29yZS5zZWN1cml0eSBpbXBvcnQgaGFzaF9hcGlfa2V5LCBrZXlfaWRfZm9yX2hhc2gKCmxvZyA9IHN0cnVjdGxvZy5nZXRfbG9nZ2VyKF9fbmFtZV9fKQoKX0pXVF9BTEdPUklUSE0gPSAiSFMyNTYiCl9UT0tFTl9UWVBFID0gImFjY2VzcyIKIyBBIHJlYWwgYmNyeXB0IGhhc2ggb2YgYSB0aHJvd2F3YXkgcGFzc3dvcmQsIGNvbXB1dGVkIG9uY2UgYXQgaW1wb3J0OgojIHZlcmlmeWluZyBhZ2FpbnN0IGl0IGtlZXBzIHVua25vd24tZW1haWwgbG9naW5zIGFzIGV4cGVuc2l2ZSBhcwojIHdyb25nLXBhc3N3b3JkIGxvZ2lucyAodGltaW5nIHNpZGUtY2hhbm5lbCBoeWdpZW5lKS4KX0RVTU1ZX0hBU0ggPSBiY3J5cHQuaGFzaHB3KGIiYWV0aGVybWluZC1kdW1teS1wYXNzd29yZCIsIGJjcnlwdC5nZW5zYWx0KCkpLmRlY29kZSgiYXNjaWkiKQoKRU1BSUxfUkUgPSByZS5jb21waWxlKHIiXlteQFxzXStAW15AXHNdK1wuW15AXHNdKyQiKQpNSU5fUEFTU1dPUkRfTEVOR1RIID0gOApNQVhfUEFTU1dPUkRfTEVOR1RIID0gMjAwICAjIHNhbml0eSBib3VuZCBvbiB0aGUgY2hhcmFjdGVyIGNvdW50CiMgYmNyeXB0IHNpbGVudGx5IGlnbm9yZXMgZXZlcnl0aGluZyBwYXN0IDcyIEJZVEVTLCBzbyB0d28gcGFzc3dvcmRzCiMgc2hhcmluZyBhIDcyLWJ5dGUgcHJlZml4IHdvdWxkIGJlIGVxdWl2YWxlbnQgKGF1ZGl0IEwtNCkuIE5ldyBhbmQKIyBjaGFuZ2VkIHBhc3N3b3JkcyBhcmUgY2FwcGVkIGF0IDcyIFVURi04IGJ5dGVzOyB2ZXJpZmljYXRpb24gaXMKIyB1bmNoYW5nZWQsIHNvIHBhc3N3b3JkcyBzZXQgYmVmb3JlIHRoaXMgY2FwIGtlZXAgd29ya2luZyBleGFjdGx5CiMgYXMgdGhleSBkaWQgKHdpdGggdGhlIHNhbWUgdHJ1bmNhdGlvbiBzZW1hbnRpY3MgdGhleSB3ZXJlIGNyZWF0ZWQKIyB1bmRlcikuCk1BWF9QQVNTV09SRF9CWVRFUyA9IDcyCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyBTdG9yZSBhY2Nlc3MKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCgpkZWYgZ2V0X3VzZXJfc3RvcmUocmVxdWVzdDogUmVxdWVzdCkgLT4gVXNlclN0b3JlRmFjYWRlOgogICAgIiIiVGhlIGFwcCdzIHVzZXIgc3RvcmUsIGxhemlseSBidWlsdCBvdmVyIHRoZSBzaGFyZWQgYmFja2VuZC4KCiAgICBUaGUgbGlmZXNwYW4gYnVpbGRzIHRoZSB1c2FnZSBzdG9yZSBmaXJzdCBhbmQgZGVyaXZlcyB0aGUgdXNlcgogICAgc3RvcmUgZnJvbSB0aGUgc2FtZSBiYWNrZW5kIChvbmUgZGF0YWJhc2UgZW5naW5lKTsgd2hlbiBsaWZlc3BhbgogICAgZGlkIG5vdCBydW4gKHRlc3RzIGNvbnN0cnVjdGluZyB0aGUgYXBwIGRpcmVjdGx5KSB0aGUgc3RvcmUgaXMKICAgIGJ1aWx0IG9uIGRlbWFuZCB2aWEgYGBwZXJzaXN0ZW5jZS5idWlsZF9zdG9yZWBgIOKAlCB3aGljaCB0aGUgdGVzdAogICAgY29uZnRlc3QgcGlucyB0byB0aGUgaW4tbWVtb3J5IGJhY2tlbmQuCiAgICAiIiIKICAgIHN0b3JlID0gZ2V0YXR0cihyZXF1ZXN0LmFwcC5zdGF0ZSwgInVzZXJfc3RvcmUiLCBOb25lKQogICAgaWYgc3RvcmUgaXMgbm90IE5vbmU6CiAgICAgICAgcmV0dXJuIGNhc3QoIlVzZXJTdG9yZUZhY2FkZSIsIHN0b3JlKQogICAgdXNhZ2Vfc3RvcmUgPSBnZXRhdHRyKHJlcXVlc3QuYXBwLnN0YXRlLCAidXNhZ2Vfc3RvcmUiLCBOb25lKQogICAgaWYgdXNhZ2Vfc3RvcmUgaXMgbm90IE5vbmU6CiAgICAgICAgc3RvcmUgPSBVc2VyU3RvcmVGYWNhZGUodXNhZ2Vfc3RvcmUuYmFja2VuZCkKICAgIGVsc2U6CiAgICAgICAgc3RvcmUgPSBVc2VyU3RvcmVGYWNhZGUocGVyc2lzdGVuY2UuYnVpbGRfc3RvcmUoc2V0dGluZ3MpLmJhY2tlbmQpCiAgICByZXF1ZXN0LmFwcC5zdGF0ZS51c2VyX3N0b3JlID0gc3RvcmUKICAgIHJldHVybiBzdG9yZQoKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgUGFzc3dvcmRzCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgoKZGVmIGhhc2hfcGFzc3dvcmQocGFzc3dvcmQ6IHN0cikgLT4gc3RyOgogICAgcmV0dXJuIGJjcnlwdC5oYXNocHcocGFzc3dvcmQuZW5jb2RlKCJ1dGYtOCIpLCBiY3J5cHQuZ2Vuc2FsdCgpKS5kZWNvZGUoImFzY2lpIikKCgpkZWYgdmVyaWZ5X3Bhc3N3b3JkKHBhc3N3b3JkOiBzdHIsIHBhc3N3b3JkX2hhc2g6IHN0cikgLT4gYm9vbDoKICAgIHRyeToKICAgICAgICByZXR1cm4gYmNyeXB0LmNoZWNrcHcocGFzc3dvcmQuZW5jb2RlKCJ1dGYtOCIpLCBwYXNzd29yZF9oYXNoLmVuY29kZSgiYXNjaWkiKSkKICAgIGV4Y2VwdCAoVmFsdWVFcnJvciwgVW5pY29kZUVuY29kZUVycm9yKToKICAgICAgICByZXR1cm4gRmFsc2UKCgpkZWYgdmFsaWRhdGVfZW1haWwoZW1haWw6IHN0cikgLT4gc3RyOgogICAgIiIiTm9ybWFsaXNlICh0cmltICsgbG93ZXJjYXNlKSBhbmQgdmFsaWRhdGUgYW4gZW1haWw7IDQyMiB3aGVuIGludmFsaWQuIiIiCiAgICBub3JtYWxpc2VkID0gZW1haWwuc3RyaXAoKS5sb3dlcigpCiAgICBpZiBsZW4obm9ybWFsaXNlZCkgPiAzMjAgb3Igbm90IEVNQUlMX1JFLm1hdGNoKG5vcm1hbGlzZWQpOgogICAgICAgIHJhaXNlIEhUVFBFeGNlcHRpb24oc3RhdHVzX2NvZGU9NDIyLCBkZXRhaWw9IkVudGVyIGEgdmFsaWQgZW1haWwgYWRkcmVzcy4iKQogICAgcmV0dXJuIG5vcm1hbGlzZWQKCgpkZWYgdmFsaWRhdGVfcGFzc3dvcmQocGFzc3dvcmQ6IHN0cikgLT4gTm9uZToKICAgIGlmIG5vdCAoTUlOX1BBU1NXT1JEX0xFTkdUSCA8PSBsZW4ocGFzc3dvcmQpIDw9IE1BWF9QQVNTV09SRF9MRU5HVEgpOgogICAgICAgIHJhaXNlIEhUVFBFeGNlcHRpb24oCiAgICAgICAgICAgIHN0YXR1c19jb2RlPTQyMiwKICAgICAgICAgICAgZGV0YWlsPWYiUGFzc3dvcmQgbXVzdCBiZSBiZXR3ZWVuIHtNSU5fUEFTU1dPUkRfTEVOR1RIfSBhbmQgIgogICAgICAgICAgICBmIntNQVhfUEFTU1dPUkRfTEVOR1RIfSBjaGFyYWN0ZXJzLiIsCiAgICAgICAgKQogICAgaWYgbGVuKHBhc3N3b3JkLmVuY29kZSgidXRmLTgiKSkgPiBNQVhfUEFTU1dPUkRfQllURVM6CiAgICAgICAgcmFpc2UgSFRUUEV4Y2VwdGlvbigKICAgICAgICAgICAgc3RhdHVzX2NvZGU9NDIyLAogICAgICAgICAgICBkZXRhaWw9KAogICAgICAgICAgICAgICAgZiJQYXNzd29yZCBtdXN0IGJlIGF0IG1vc3Qge01BWF9QQVNTV09SRF9CWVRFU30gYnl0ZXMgd2hlbiAiCiAgICAgICAgICAgICAgICAiVVRGLTggZW5jb2RlZCAoYmNyeXB0IGlnbm9yZXMgYW55dGhpbmcgYmV5b25kIHRoYXQpLiIKICAgICAgICAgICAgKSwKICAgICAgICApCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyBKV1Qgc2Vzc2lvbnMKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCgpkZWYgY3JlYXRlX2FjY2Vzc190b2tlbih1c2VyOiBVc2VyUmVjb3JkKSAtPiBzdHI6CiAgICBub3cgPSBkYXRldGltZS5ub3coVVRDKQogICAgcGF5bG9hZCA9IHsKICAgICAgICAic3ViIjogdXNlci5pZCwKICAgICAgICAiZW1haWwiOiB1c2VyLmVtYWlsLAogICAgICAgICJ0eXBlIjogX1RPS0VOX1RZUEUsCiAgICAgICAgImlhdCI6IG5vdywKICAgICAgICAiZXhwIjogbm93ICsgdGltZWRlbHRhKG1pbnV0ZXM9c2V0dGluZ3MuYWNjZXNzX3Rva2VuX2V4cGlyZV9taW51dGVzKSwKICAgIH0KICAgIHJldHVybiBqd3QuZW5jb2RlKHBheWxvYWQsIHNldHRpbmdzLnNlY3JldF9rZXksIGFsZ29yaXRobT1fSldUX0FMR09SSVRITSkKCgpkZWYgX2RlY29kZV9hY2Nlc3NfdG9rZW4odG9rZW46IHN0cikgLT4gZGljdFtzdHIsIG9iamVjdF06CiAgICB0cnk6CiAgICAgICAgcGF5bG9hZCA9IGp3dC5kZWNvZGUodG9rZW4sIHNldHRpbmdzLnNlY3JldF9rZXksIGFsZ29yaXRobXM9W19KV1RfQUxHT1JJVEhNXSkKICAgIGV4Y2VwdCBqd3QuUHlKV1RFcnJvciBhcyBleGM6CiAgICAgICAgcmFpc2UgSFRUUEV4Y2VwdGlvbihzdGF0dXNfY29kZT00MDEsIGRldGFpbD0iSW52YWxpZCBvciBleHBpcmVkIHNlc3Npb24uIikgZnJvbSBleGMKICAgIGlmIHBheWxvYWQuZ2V0KCJ0eXBlIikgIT0gX1RPS0VOX1RZUEU6CiAgICAgICAgcmFpc2UgSFRUUEV4Y2VwdGlvbihzdGF0dXNfY29kZT00MDEsIGRldGFpbD0iSW52YWxpZCBvciBleHBpcmVkIHNlc3Npb24uIikKICAgIHJldHVybiBwYXlsb2FkCgoKZGVmIGdldF9jdXJyZW50X3VzZXIocmVxdWVzdDogUmVxdWVzdCkgLT4gVXNlclJlY29yZDoKICAgICIiIlJlc29sdmUgdGhlIEJlYXJlciBKV1QgdG8gYW4gYWN0aXZlIHVzZXI7IHVuaWZvcm0gNDAxIG90aGVyd2lzZS4iIiIKICAgIGhlYWRlciA9IHJlcXVlc3QuaGVhZGVycy5nZXQoIkF1dGhvcml6YXRpb24iLCAiIikKICAgIHNjaGVtZSwgXywgdG9rZW4gPSBoZWFkZXIucGFydGl0aW9uKCIgIikKICAgIGlmIHNjaGVtZS5sb3dlcigpICE9ICJiZWFyZXIiIG9yIG5vdCB0b2tlbi5zdHJpcCgpOgogICAgICAgIHJhaXNlIEhUVFBFeGNlcHRpb24oc3RhdHVzX2NvZGU9NDAxLCBkZXRhaWw9Ik5vdCBhdXRoZW50aWNhdGVkLiIpCiAgICBwYXlsb2FkID0gX2RlY29kZV9hY2Nlc3NfdG9rZW4odG9rZW4uc3RyaXAoKSkKICAgIHVzZXJfaWQgPSBwYXlsb2FkLmdldCgic3ViIikKICAgIGlmIG5vdCBpc2luc3RhbmNlKHVzZXJfaWQsIHN0cik6CiAgICAgICAgcmFpc2UgSFRUUEV4Y2VwdGlvbihzdGF0dXNfY29kZT00MDEsIGRldGFpbD0iSW52YWxpZCBvciBleHBpcmVkIHNlc3Npb24uIikKICAgIHN0b3JlID0gZ2V0X3VzZXJfc3RvcmUocmVxdWVzdCkKICAgIHVzZXIgPSBzdG9yZS5nZXRfdXNlcl9ieV9pZCh1c2VyX2lkKQogICAgaWYgdXNlciBpcyBOb25lIG9yIG5vdCB1c2VyLmlzX2FjdGl2ZToKICAgICAgICByYWlzZSBIVFRQRXhjZXB0aW9uKHN0YXR1c19jb2RlPTQwMSwgZGV0YWlsPSJJbnZhbGlkIG9yIGV4cGlyZWQgc2Vzc2lvbi4iKQogICAgIyBTZXNzaW9uIGludmFsaWRhdGlvbiAobG9nb3V0LWFsbCAvIHBhc3N3b3JkIGNoYW5nZSk6IHRva2VucyBpc3N1ZWQKICAgICMgYmVmb3JlIHRoZSByZWNvcmRlZCBjdXRvZmYgYXJlIGRlYWQsIGV2ZW4gaWYgdW5leHBpcmVkLiBDb21wYXJlZAogICAgIyBhdCB3aG9sZS1zZWNvbmQgZ3JhbnVsYXJpdHkgKEpXVCBpYXQgaXMgd2hvbGUgc2Vjb25kcyk6IGEgdG9rZW4KICAgICMgbWludGVkIGluIHRoZSBzYW1lIHNlY29uZCBhcyB0aGUgaW52YWxpZGF0aW9uIHN1cnZpdmVzLCBzbyBhCiAgICAjIGZyZXNoIGxvZ2luIGltbWVkaWF0ZWx5IGFmdGVyIGEgbG9nb3V0LWFsbCBpcyBuZXZlciBzdGlsbGJvcm47CiAgICAjIGFueXRoaW5nIG9sZGVyIGRpZXMuCiAgICB2YWxpZF9hZnRlciA9IHN0b3JlLmdldF90b2tlbnNfdmFsaWRfYWZ0ZXIodXNlcl9pZCkKICAgIGlmIHZhbGlkX2FmdGVyIGlzIG5vdCBOb25lOgogICAgICAgIGlhdCA9IHBheWxvYWQuZ2V0KCJpYXQiKQogICAgICAgIGN1dG9mZiA9IGludChkYXRldGltZS5mcm9taXNvZm9ybWF0KHZhbGlkX2FmdGVyKS50aW1lc3RhbXAoKSkKICAgICAgICBpZiBub3QgaXNpbnN0YW5jZShpYXQsIChpbnQsIGZsb2F0KSkgb3IgaW50KGlhdCkgPCBjdXRvZmY6CiAgICAgICAgICAgIHJhaXNlIEhUVFBFeGNlcHRpb24oc3RhdHVzX2NvZGU9NDAxLCBkZXRhaWw9IkludmFsaWQgb3IgZXhwaXJlZCBzZXNzaW9uLiIpCiAgICByZXR1cm4gdXNlcgoKCmRlZiBpbnZhbGlkYXRlX3Nlc3Npb25zKHJlcXVlc3Q6IFJlcXVlc3QsIHVzZXJfaWQ6IHN0cikgLT4gTm9uZToKICAgICIiIktpbGwgZXZlcnkgc2Vzc2lvbiBpc3N1ZWQgc28gZmFyIGZvciB0aGlzIHVzZXIgKHN0YXRlbGVzcy1KV1Qgc3R5bGUpLiIiIgogICAgZ2V0X3VzZXJfc3RvcmUocmVxdWVzdCkuc2V0X3Rva2Vuc192YWxpZF9hZnRlcih1c2VyX2lkLCBkYXRldGltZS5ub3coVVRDKS5pc29mb3JtYXQoKSkKCgojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQojIFRPVFAgbG9naW4gY2hhbGxlbmdlcwojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKX0NIQUxMRU5HRV9UWVBFID0gInRvdHBfY2hhbGxlbmdlIgpDSEFMTEVOR0VfVFRMX01JTlVURVMgPSA1CgoKZGVmIGNyZWF0ZV90b3RwX2NoYWxsZW5nZSh1c2VyOiBVc2VyUmVjb3JkKSAtPiBzdHI6CiAgICAiIiJBIHNob3J0LWxpdmVkLCBzaW5nbGUtcHVycG9zZSB0b2tlbjogcGFzc3dvcmQgcHJvdmVuLCBUT1RQIHBlbmRpbmcuIiIiCiAgICBub3cgPSBkYXRldGltZS5ub3coVVRDKQogICAgcGF5bG9hZCA9IHsKICAgICAgICAic3ViIjogdXNlci5pZCwKICAgICAgICAidHlwZSI6IF9DSEFMTEVOR0VfVFlQRSwKICAgICAgICAiaWF0Ijogbm93LAogICAgICAgICJleHAiOiBub3cgKyB0aW1lZGVsdGEobWludXRlcz1DSEFMTEVOR0VfVFRMX01JTlVURVMpLAogICAgfQogICAgcmV0dXJuIGp3dC5lbmNvZGUocGF5bG9hZCwgc2V0dGluZ3Muc2VjcmV0X2tleSwgYWxnb3JpdGhtPV9KV1RfQUxHT1JJVEhNKQoKCmRlZiBkZWNvZGVfdG90cF9jaGFsbGVuZ2UodG9rZW46IHN0cikgLT4gc3RyOgogICAgIiIiUmV0dXJuIHRoZSB1c2VyIGlkIGEgY2hhbGxlbmdlIHRva2VuIG5hbWVzOyB1bmlmb3JtIDQwMSBvdGhlcndpc2UuIiIiCiAgICB0cnk6CiAgICAgICAgcGF5bG9hZCA9IGp3dC5kZWNvZGUodG9rZW4sIHNldHRpbmdzLnNlY3JldF9rZXksIGFsZ29yaXRobXM9W19KV1RfQUxHT1JJVEhNXSkKICAgIGV4Y2VwdCBqd3QuUHlKV1RFcnJvciBhcyBleGM6CiAgICAgICAgcmFpc2UgSFRUUEV4Y2VwdGlvbihzdGF0dXNfY29kZT00MDEsIGRldGFpbD0iSW52YWxpZCBvciBleHBpcmVkIGNvZGUuIikgZnJvbSBleGMKICAgIGlmIHBheWxvYWQuZ2V0KCJ0eXBlIikgIT0gX0NIQUxMRU5HRV9UWVBFOgogICAgICAgIHJhaXNlIEhUVFBFeGNlcHRpb24oc3RhdHVzX2NvZGU9NDAxLCBkZXRhaWw9IkludmFsaWQgb3IgZXhwaXJlZCBjb2RlLiIpCiAgICB1c2VyX2lkID0gcGF5bG9hZC5nZXQoInN1YiIpCiAgICBpZiBub3QgaXNpbnN0YW5jZSh1c2VyX2lkLCBzdHIpOgogICAgICAgIHJhaXNlIEhUVFBFeGNlcHRpb24oc3RhdHVzX2NvZGU9NDAxLCBkZXRhaWw9IkludmFsaWQgb3IgZXhwaXJlZCBjb2RlLiIpCiAgICByZXR1cm4gdXNlcl9pZAoKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgTG9naW4vcmVnaXN0ZXIgcmF0ZSBsaW1pdGluZwojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKCmNsYXNzIEF1dGhSYXRlTGltaXRlcjoKICAgICIiIlNsaWRpbmctd2luZG93IGxpbWl0ZXIgZm9yIGNyZWRlbnRpYWwgZW5kcG9pbnRzIChwZXIgSVAgYW5kIElQK2VtYWlsKS4iIiIKCiAgICBkZWYgX19pbml0X18oc2VsZiwgKiwgbWF4X2F0dGVtcHRzOiBpbnQsIHdpbmRvd19zZWNvbmRzOiBpbnQsIGVuYWJsZWQ6IGJvb2wgPSBUcnVlKSAtPiBOb25lOgogICAgICAgIHNlbGYuX21heCA9IG1heF9hdHRlbXB0cwogICAgICAgIHNlbGYuX3dpbmRvdyA9IGZsb2F0KHdpbmRvd19zZWNvbmRzKQogICAgICAgIHNlbGYuX2VuYWJsZWQgPSBlbmFibGVkCiAgICAgICAgc2VsZi5faGl0czogZGljdFtzdHIsIGRlcXVlW2Zsb2F0XV0gPSBkZWZhdWx0ZGljdChkZXF1ZSkKICAgICAgICBzZWxmLl9sb2NrID0gdGhyZWFkaW5nLkxvY2soKQoKICAgIGRlZiBfY2hlY2tfYnVja2V0KHNlbGYsIGJ1Y2tldDogZGVxdWVbZmxvYXRdLCBub3c6IGZsb2F0KSAtPiBpbnQ6CiAgICAgICAgY3V0b2ZmID0gbm93IC0gc2VsZi5fd2luZG93CiAgICAgICAgd2hpbGUgYnVja2V0IGFuZCBidWNrZXRbMF0gPD0gY3V0b2ZmOgogICAgICAgICAgICBidWNrZXQucG9wbGVmdCgpCiAgICAgICAgaWYgbGVuKGJ1Y2tldCkgPj0gc2VsZi5fbWF4OgogICAgICAgICAgICByZXR1cm4gbWF4KDEsIG1hdGguY2VpbChidWNrZXRbMF0gKyBzZWxmLl93aW5kb3cgLSBub3cpKQogICAgICAgIGJ1Y2tldC5hcHBlbmQobm93KQogICAgICAgIHJldHVybiAwCgogICAgZGVmIGNoZWNrKHNlbGYsIHJlcXVlc3Q6IFJlcXVlc3QsIGVtYWlsOiBzdHIpIC0+IE5vbmU6CiAgICAgICAgIiIiUmVjb3JkIG9uZSBjcmVkZW50aWFsIGF0dGVtcHQ7IHJhaXNlIDQyOSB3aGVuIG92ZXIgdGhlIGxpbWl0LiIiIgogICAgICAgIGlmIG5vdCBzZWxmLl9lbmFibGVkIG9yIG5vdCBzZXR0aW5ncy5hdXRoX3JhdGVfbGltaXRfZW5hYmxlZDoKICAgICAgICAgICAgcmV0dXJuCiAgICAgICAgY2xpZW50ID0gcmVxdWVzdC5jbGllbnQKICAgICAgICBpcCA9IGNsaWVudC5ob3N0IGlmIGNsaWVudCBlbHNlICJ1bmtub3duIgogICAgICAgIG5vdyA9IHRpbWUubW9ub3RvbmljKCkKICAgICAgICByZXRyeV9hZnRlciA9IDAKICAgICAgICB3aXRoIHNlbGYuX2xvY2s6CiAgICAgICAgICAgIHJldHJ5X2FmdGVyID0gbWF4KAogICAgICAgICAgICAgICAgc2VsZi5fY2hlY2tfYnVja2V0KHNlbGYuX2hpdHNbZiJpcDp7aXB9Il0sIG5vdyksCiAgICAgICAgICAgICAgICBzZWxmLl9jaGVja19idWNrZXQoc2VsZi5faGl0c1tmImlwK2VtYWlsOntpcH06e2VtYWlsfSJdLCBub3cpLAogICAgICAgICAgICApCiAgICAgICAgaWYgcmV0cnlfYWZ0ZXI6CiAgICAgICAgICAgIGxvZy53YXJuaW5nKCJhdXRoX3JhdGVfbGltaXRfZXhjZWVkZWQiLCBpcD1pcCkKICAgICAgICAgICAgcmFpc2UgSFRUUEV4Y2VwdGlvbigKICAgICAgICAgICAgICAgIHN0YXR1c19jb2RlPTQyOSwKICAgICAgICAgICAgICAgIGRldGFpbD0oZiJUb28gbWFueSBzaWduLWluIGF0dGVtcHRzLiBUcnkgYWdhaW4gaW4gYWJvdXQge3JldHJ5X2FmdGVyfSBzZWNvbmRzLiIpLAogICAgICAgICAgICAgICAgaGVhZGVycz17IlJldHJ5LUFmdGVyIjogc3RyKHJldHJ5X2FmdGVyKX0sCiAgICAgICAgICAgICkKCgpkZWYgZ2V0X2F1dGhfbGltaXRlcihyZXF1ZXN0OiBSZXF1ZXN0KSAtPiBBdXRoUmF0ZUxpbWl0ZXI6CiAgICBsaW1pdGVyID0gZ2V0YXR0cihyZXF1ZXN0LmFwcC5zdGF0ZSwgImF1dGhfbGltaXRlciIsIE5vbmUpCiAgICBpZiBsaW1pdGVyIGlzIE5vbmU6CiAgICAgICAgbGltaXRlciA9IEF1dGhSYXRlTGltaXRlcigKICAgICAgICAgICAgbWF4X2F0dGVtcHRzPXNldHRpbmdzLmF1dGhfcmF0ZV9saW1pdF9hdHRlbXB0cywKICAgICAgICAgICAgd2luZG93X3NlY29uZHM9c2V0dGluZ3MuYXV0aF9yYXRlX2xpbWl0X3dpbmRvd19zZWNvbmRzLAogICAgICAgICkKICAgICAgICByZXF1ZXN0LmFwcC5zdGF0ZS5hdXRoX2xpbWl0ZXIgPSBsaW1pdGVyCiAgICByZXR1cm4gbGltaXRlciAgIyB0eXBlOiBpZ25vcmVbcmV0dXJuLXZhbHVlXQoKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgQWNjb3VudCBvcGVyYXRpb25zIHNoYXJlZCBieSByb3V0ZXMKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCgpkZWYgcmVnaXN0ZXJfdXNlcihyZXF1ZXN0OiBSZXF1ZXN0LCBlbWFpbDogc3RyLCBwYXNzd29yZDogc3RyKSAtPiBVc2VyUmVjb3JkOgogICAgIiIiQ3JlYXRlIGEgdHJpYWwtdGllciB1c2VyOyBnZW5lcmljIDQwMCB3aGVuIHRoZSBlbWFpbCBpcyB0YWtlbi4iIiIKICAgIHN0b3JlID0gZ2V0X3VzZXJfc3RvcmUocmVxdWVzdCkKICAgIHVzZXIgPSBVc2VyUmVjb3JkKAogICAgICAgIGlkPXN0cih1dWlkLnV1aWQ0KCkpLAogICAgICAgIGVtYWlsPWVtYWlsLAogICAgICAgIHBhc3N3b3JkX2hhc2g9aGFzaF9wYXNzd29yZChwYXNzd29yZCksCiAgICAgICAgdGllcj0idHJpYWwiLAogICAgICAgIGNyZWF0ZWRfYXQ9ZGF0ZXRpbWUubm93KFVUQykuaXNvZm9ybWF0KCksCiAgICAgICAgaXNfYWN0aXZlPVRydWUsCiAgICApCiAgICBpZiBub3Qgc3RvcmUuY3JlYXRlX3VzZXIodXNlcik6CiAgICAgICAgIyBEZWxpYmVyYXRlbHkgZ2VuZXJpYzogdGhlIG1lc3NhZ2UgbXVzdCBub3QgY29uZmlybSB0aGF0IHRoaXMKICAgICAgICAjIGVtYWlsIGlzIHJlZ2lzdGVyZWQgKHVzZXItZW51bWVyYXRpb24gaHlnaWVuZSkuCiAgICAgICAgcmFpc2UgSFRUUEV4Y2VwdGlvbigKICAgICAgICAgICAgc3RhdHVzX2NvZGU9NDAwLCBkZXRhaWw9IlJlZ2lzdHJhdGlvbiBjb3VsZCBub3QgYmUgY29tcGxldGVkIHdpdGggdGhlc2UgZGV0YWlscy4iCiAgICAgICAgKQogICAgbG9nLmluZm8oInVzZXJfcmVnaXN0ZXJlZCIsIHVzZXJfaWQ9dXNlci5pZCwgdGllcj11c2VyLnRpZXIpCiAgICByZXR1cm4gdXNlcgoKCmRlZiBhdXRoZW50aWNhdGVfdXNlcihyZXF1ZXN0OiBSZXF1ZXN0LCBlbWFpbDogc3RyLCBwYXNzd29yZDogc3RyKSAtPiBVc2VyUmVjb3JkOgogICAgIiIiVmVyaWZ5IGNyZWRlbnRpYWxzOyBvbmUgaWRlbnRpY2FsIDQwMSBmb3IgZXZlcnkgZmFpbHVyZSBtb2RlLiIiIgogICAgdXNlciA9IGdldF91c2VyX3N0b3JlKHJlcXVlc3QpLmdldF91c2VyX2J5X2VtYWlsKGVtYWlsKQogICAgaWYgdXNlciBpcyBOb25lOgogICAgICAgIHZlcmlmeV9wYXNzd29yZChwYXNzd29yZCwgX0RVTU1ZX0hBU0gpICAjIHRpbWluZyBlcXVhbGlzYXRpb247IHJlc3VsdCBkaXNjYXJkZWQKICAgICAgICByYWlzZSBIVFRQRXhjZXB0aW9uKHN0YXR1c19jb2RlPTQwMSwgZGV0YWlsPSJJbnZhbGlkIGVtYWlsIG9yIHBhc3N3b3JkLiIpCiAgICBpZiBub3QgdXNlci5pc19hY3RpdmUgb3Igbm90IHZlcmlmeV9wYXNzd29yZChwYXNzd29yZCwgdXNlci5wYXNzd29yZF9oYXNoKToKICAgICAgICByYWlzZSBIVFRQRXhjZXB0aW9uKHN0YXR1c19jb2RlPTQwMSwgZGV0YWlsPSJJbnZhbGlkIGVtYWlsIG9yIHBhc3N3b3JkLiIpCiAgICByZXR1cm4gdXNlcgoKCmRlZiBnZW5lcmF0ZV91c2VyX2FwaV9rZXkobGFiZWw6IHN0cikgLT4gdHVwbGVbc3RyLCBzdHIsIHN0cl06CiAgICAiIiJNaW50IGEgcmF3IEFQSSBrZXk7IHJldHVybnMgKHJhd19rZXksIGtleV9oYXNoLCBrZXlfaWQpLgoKICAgIFNhbWUgZm9ybWF0IGFuZCBoYXNoIHNjaGVtZSBhcyBgYHNjcmlwdHMvZ2VuZXJhdGVfYXBpX2tleS5weWBgLCBzbwogICAgdXNlciBrZXlzIGFyZSBpbmRpc3Rpbmd1aXNoYWJsZSBmcm9tIGVudiBrZXlzIGRvd25zdHJlYW0gKHF1b3RhLAogICAgcmVwbyBpc29sYXRpb24pIOKAlCBvbmx5IHRoZSBoYXNoIGlzIGV2ZXIgc3RvcmVkLgogICAgIiIiCiAgICBzYWZlX2xhYmVsID0gIiIuam9pbihjaCBmb3IgY2ggaW4gbGFiZWwgaWYgY2guaXNhbG51bSgpIG9yIGNoIGluICItXyIpWzoyNF0gb3IgInVzZXIiCiAgICByYXdfa2V5ID0gZiJhbV97c2FmZV9sYWJlbH1fe3NlY3JldHMudG9rZW5fdXJsc2FmZSgzMil9IgogICAga2V5X2hhc2ggPSBoYXNoX2FwaV9rZXkocmF3X2tleSkKICAgIHJldHVybiByYXdfa2V5LCBrZXlfaGFzaCwga2V5X2lkX2Zvcl9oYXNoKGtleV9oYXNoKQoKCl9fYWxsX18gPSBbCiAgICAiRU1BSUxfUkUiLAogICAgIk1BWF9QQVNTV09SRF9MRU5HVEgiLAogICAgIk1JTl9QQVNTV09SRF9MRU5HVEgiLAogICAgIkF1dGhSYXRlTGltaXRlciIsCiAgICAiQ0hBTExFTkdFX1RUTF9NSU5VVEVTIiwKICAgICJhdXRoZW50aWNhdGVfdXNlciIsCiAgICAiY3JlYXRlX2FjY2Vzc190b2tlbiIsCiAgICAiY3JlYXRlX3RvdHBfY2hhbGxlbmdlIiwKICAgICJkZWNvZGVfdG90cF9jaGFsbGVuZ2UiLAogICAgImdlbmVyYXRlX3VzZXJfYXBpX2tleSIsCiAgICAiaW52YWxpZGF0ZV9zZXNzaW9ucyIsCiAgICAiZ2V0X2F1dGhfbGltaXRlciIsCiAgICAiZ2V0X2N1cnJlbnRfdXNlciIsCiAgICAiZ2V0X3VzZXJfc3RvcmUiLAogICAgImhhc2hfcGFzc3dvcmQiLAogICAgInJlZ2lzdGVyX3VzZXIiLAogICAgInZhbGlkYXRlX2VtYWlsIiwKICAgICJ2YWxpZGF0ZV9wYXNzd29yZCIsCiAgICAidmVyaWZ5X3Bhc3N3b3JkIiwKXQo=
+"""Customer accounts: password hashing, JWT sessions, auth dependencies.
+
+Design (see docs/customer-accounts.md):
+
+- **Passwords** are hashed with bcrypt (cost 12). Plaintext passwords
+  are never stored, logged, or returned; the user store only ever sees
+  the hash.
+- **Sessions** are stateless JWTs (HS256, signed with ``SECRET_KEY``),
+  with a short lifetime (``ACCESS_TOKEN_EXPIRE_MINUTES``, 60 by
+  default). There is no server-side session table: logout means the
+  client discards the token, and a token stays technically valid until
+  it expires — that trade-off is documented, not hidden. The web
+  dashboard keeps the token in ``localStorage`` on the site origin and
+  sends it as ``Authorization: Bearer …``; an httpOnly cookie is not
+  usable here because the site and the API are different origins and
+  CORS credentials stay disabled (see main.py).
+- **Login/register rate limiting**: a dedicated in-memory sliding
+  window (per client IP, and per IP+email) sits on top of the general
+  /v1 limiter — same single-instance caveat as
+  ``apps.api.core.security``.
+- **No user enumeration**: unknown email and wrong password produce the
+  identical 401, and the unknown-email path still pays a bcrypt verify
+  against a dummy hash so the timing does not trivially reveal which
+  case occurred.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import secrets
+import threading
+import time
+import uuid
+from collections import defaultdict, deque
+from datetime import UTC, datetime, timedelta
+from typing import cast
+
+import bcrypt
+import jwt
+import structlog
+from fastapi import HTTPException, Request
+
+from apps.api.core import persistence
+from apps.api.core.config import settings
+from apps.api.core.persistence import UserRecord, UserStoreFacade
+from apps.api.core.security import hash_api_key, key_id_for_hash
+
+log = structlog.get_logger(__name__)
+
+_JWT_ALGORITHM = "HS256"
+_TOKEN_TYPE = "access"
+# A real bcrypt hash of a throwaway password, computed once at import:
+# verifying against it keeps unknown-email logins as expensive as
+# wrong-password logins (timing side-channel hygiene).
+_DUMMY_HASH = bcrypt.hashpw(b"aethermind-dummy-password", bcrypt.gensalt()).decode("ascii")
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 200  # sanity bound on the character count
+# bcrypt silently ignores everything past 72 BYTES, so two passwords
+# sharing a 72-byte prefix would be equivalent (audit L-4). New and
+# changed passwords are capped at 72 UTF-8 bytes; verification is
+# unchanged, so passwords set before this cap keep working exactly
+# as they did (with the same truncation semantics they were created
+# under).
+MAX_PASSWORD_BYTES = 72
+
+
+# ---------------------------------------------------------------------------
+# Store access
+# ---------------------------------------------------------------------------
+
+
+def get_user_store(request: Request) -> UserStoreFacade:
+    """The app's user store, lazily built over the shared backend.
+
+    The lifespan builds the usage store first and derives the user
+    store from the same backend (one database engine); when lifespan
+    did not run (tests constructing the app directly) the store is
+    built on demand via ``persistence.build_store`` — which the test
+    conftest pins to the in-memory backend.
+    """
+    store = getattr(request.app.state, "user_store", None)
+    if store is not None:
+        return cast("UserStoreFacade", store)
+    usage_store = getattr(request.app.state, "usage_store", None)
+    if usage_store is not None:
+        store = UserStoreFacade(usage_store.backend)
+    else:
+        store = UserStoreFacade(persistence.build_store(settings).backend)
+    request.app.state.user_store = store
+    return store
+
+
+# ---------------------------------------------------------------------------
+# Passwords
+# ---------------------------------------------------------------------------
+
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
+
+
+def verify_password(password: str, password_hash: str) -> bool:
+    try:
+        return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("ascii"))
+    except (ValueError, UnicodeEncodeError):
+        return False
+
+
+def validate_email(email: str) -> str:
+    """Normalise (trim + lowercase) and validate an email; 422 when invalid."""
+    normalised = email.strip().lower()
+    if len(normalised) > 320 or not EMAIL_RE.match(normalised):
+        raise HTTPException(status_code=422, detail="Enter a valid email address.")
+    return normalised
+
+
+def validate_password(password: str) -> None:
+    if not (MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Password must be between {MIN_PASSWORD_LENGTH} and "
+            f"{MAX_PASSWORD_LENGTH} characters.",
+        )
+    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Password must be at most {MAX_PASSWORD_BYTES} bytes when "
+                "UTF-8 encoded (bcrypt ignores anything beyond that)."
+            ),
+        )
+
+
+# ---------------------------------------------------------------------------
+# JWT sessions
+# ---------------------------------------------------------------------------
+
+
+def create_access_token(user: UserRecord) -> str:
+    now = datetime.now(UTC)
+    payload = {
+        "sub": user.id,
+        "email": user.email,
+        "type": _TOKEN_TYPE,
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.access_token_expire_minutes),
+    }
+    return jwt.encode(payload, settings.secret_key, algorithm=_JWT_ALGORITHM)
+
+
+def _decode_access_token(token: str) -> dict[str, object]:
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[_JWT_ALGORITHM])
+    except jwt.PyJWTError as exc:
+        raise HTTPException(status_code=401, detail="Invalid or expired session.") from exc
+    if payload.get("type") != _TOKEN_TYPE:
+        raise HTTPException(status_code=401, detail="Invalid or expired session.")
+    return payload
+
+
+def get_current_user(request: Request) -> UserRecord:
+    """Resolve the Bearer JWT to an active user; uniform 401 otherwise."""
+    header = request.headers.get("Authorization", "")
+    scheme, _, token = header.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    payload = _decode_access_token(token.strip())
+    user_id = payload.get("sub")
+    if not isinstance(user_id, str):
+        raise HTTPException(status_code=401, detail="Invalid or expired session.")
+    store = get_user_store(request)
+    user = store.get_user_by_id(user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=401, detail="Invalid or expired session.")
+    # Session invalidation (logout-all / password change): tokens issued
+    # before the recorded cutoff are dead, even if unexpired. Compared
+    # at whole-second granularity (JWT iat is whole seconds): a token
+    # minted in the same second as the invalidation survives, so a
+    # fresh login immediately after a logout-all is never stillborn;
+    # anything older dies.
+    valid_after = store.get_tokens_valid_after(user_id)
+    if valid_after is not None:
+        iat = payload.get("iat")
+        cutoff = int(datetime.fromisoformat(valid_after).timestamp())
+        if not isinstance(iat, (int, float)) or int(iat) < cutoff:
+            raise HTTPException(status_code=401, detail="Invalid or expired session.")
+    return user
+
+
+def invalidate_sessions(request: Request, user_id: str) -> None:
+    """Kill every session issued so far for this user (stateless-JWT style)."""
+    get_user_store(request).set_tokens_valid_after(user_id, datetime.now(UTC).isoformat())
+
+
+# ---------------------------------------------------------------------------
+# TOTP login challenges
+# ---------------------------------------------------------------------------
+
+_CHALLENGE_TYPE = "totp_challenge"
+CHALLENGE_TTL_MINUTES = 5
+
+
+def create_totp_challenge(user: UserRecord) -> str:
+    """A short-lived, single-purpose token: password proven, TOTP pending."""
+    now = datetime.now(UTC)
+    payload = {
+        "sub": user.id,
+        "type": _CHALLENGE_TYPE,
+        "iat": now,
+        "exp": now + timedelta(minutes=CHALLENGE_TTL_MINUTES),
+    }
+    return jwt.encode(payload, settings.secret_key, algorithm=_JWT_ALGORITHM)
+
+
+def decode_totp_challenge(token: str) -> str:
+    """Return the user id a challenge token names; uniform 401 otherwise."""
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[_JWT_ALGORITHM])
+    except jwt.PyJWTError as exc:
+        raise HTTPException(status_code=401, detail="Invalid or expired code.") from exc
+    if payload.get("type") != _CHALLENGE_TYPE:
+        raise HTTPException(status_code=401, detail="Invalid or expired code.")
+    user_id = payload.get("sub")
+    if not isinstance(user_id, str):
+        raise HTTPException(status_code=401, detail="Invalid or expired code.")
+    return user_id
+
+
+# ---------------------------------------------------------------------------
+# Login/register rate limiting
+# ---------------------------------------------------------------------------
+
+
+class AuthRateLimiter:
+    """Sliding-window limiter for credential endpoints (per IP and IP+email)."""
+
+    def __init__(self, *, max_attempts: int, window_seconds: int, enabled: bool = True) -> None:
+        self._max = max_attempts
+        self._window = float(window_seconds)
+        self._enabled = enabled
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def _check_bucket(self, bucket: deque[float], now: float) -> int:
+        cutoff = now - self._window
+        while bucket and bucket[0] <= cutoff:
+            bucket.popleft()
+        if len(bucket) >= self._max:
+            return max(1, math.ceil(bucket[0] + self._window - now))
+        bucket.append(now)
+        return 0
+
+    def check(self, request: Request, email: str) -> None:
+        """Record one credential attempt; raise 429 when over the limit."""
+        if not self._enabled or not settings.auth_rate_limit_enabled:
+            return
+        client = request.client
+        ip = client.host if client else "unknown"
+        now = time.monotonic()
+        retry_after = 0
+        with self._lock:
+            retry_after = max(
+                self._check_bucket(self._hits[f"ip:{ip}"], now),
+                self._check_bucket(self._hits[f"ip+email:{ip}:{email}"], now),
+            )
+        if retry_after:
+            log.warning("auth_rate_limit_exceeded", ip=ip)
+            raise HTTPException(
+                status_code=429,
+                detail=(f"Too many sign-in attempts. Try again in about {retry_after} seconds."),
+                headers={"Retry-After": str(retry_after)},
+            )
+
+
+def get_auth_limiter(request: Request) -> AuthRateLimiter:
+    limiter = getattr(request.app.state, "auth_limiter", None)
+    if limiter is None:
+        limiter = AuthRateLimiter(
+            max_attempts=settings.auth_rate_limit_attempts,
+            window_seconds=settings.auth_rate_limit_window_seconds,
+        )
+        request.app.state.auth_limiter = limiter
+    return limiter  # type: ignore[return-value]
+
+
+# ---------------------------------------------------------------------------
+# Account operations shared by routes
+# ---------------------------------------------------------------------------
+
+
+def register_user(request: Request, email: str, password: str) -> UserRecord:
+    """Create a trial-tier user; generic 400 when the email is taken."""
+    store = get_user_store(request)
+    user = UserRecord(
+        id=str(uuid.uuid4()),
+        email=email,
+        password_hash=hash_password(password),
+        tier="trial",
+        created_at=datetime.now(UTC).isoformat(),
+        is_active=True,
+    )
+    if not store.create_user(user):
+        # Deliberately generic: the message must not confirm that this
+        # email is registered (user-enumeration hygiene).
+        raise HTTPException(
+            status_code=400, detail="Registration could not be completed with these details."
+        )
+    log.info("user_registered", user_id=user.id, tier=user.tier)
+    return user
+
+
+def authenticate_user(request: Request, email: str, password: str) -> UserRecord:
+    """Verify credentials; one identical 401 for every failure mode."""
+    user = get_user_store(request).get_user_by_email(email)
+    if user is None:
+        verify_password(password, _DUMMY_HASH)  # timing equalisation; result discarded
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    if not user.is_active or not verify_password(password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    return user
+
+
+def generate_user_api_key(label: str) -> tuple[str, str, str]:
+    """Mint a raw API key; returns (raw_key, key_hash, key_id).
+
+    Same format and hash scheme as ``scripts/generate_api_key.py``, so
+    user keys are indistinguishable from env keys downstream (quota,
+    repo isolation) — only the hash is ever stored.
+    """
+    safe_label = "".join(ch for ch in label if ch.isalnum() or ch in "-_")[:24] or "user"
+    raw_key = f"am_{safe_label}_{secrets.token_urlsafe(32)}"
+    key_hash = hash_api_key(raw_key)
+    return raw_key, key_hash, key_id_for_hash(key_hash)
+
+
+__all__ = [
+    "EMAIL_RE",
+    "MAX_PASSWORD_LENGTH",
+    "MIN_PASSWORD_LENGTH",
+    "AuthRateLimiter",
+    "CHALLENGE_TTL_MINUTES",
+    "authenticate_user",
+    "create_access_token",
+    "create_totp_challenge",
+    "decode_totp_challenge",
+    "generate_user_api_key",
+    "invalidate_sessions",
+    "get_auth_limiter",
+    "get_current_user",
+    "get_user_store",
+    "hash_password",
+    "register_user",
+    "validate_email",
+    "validate_password",
+    "verify_password",
+]

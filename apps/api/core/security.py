@@ -1,1 +1,263 @@
-IiIiCkFQSSBwcm90ZWN0aW9uIGZvciB0aGUgL3YxLyogc3VyZmFjZTogQVBJLWtleSBhdXRoIGFuZCByYXRlIGxpbWl0aW5nLgoKRGVzaWduIChzZWUgZG9jcy9wcm9kdWN0aW9uLXJlYWRpbmVzcy5tZCDCpzHigJPCpzIpOgoKLSBDbGllbnRzIHNlbmQgdGhlaXIga2V5IGluIHRoZSBgYFgtQVBJLUtleWBgIGhlYWRlci4gVGhlIHNlcnZlciBpcyBvbmx5CiAgZXZlciBjb25maWd1cmVkIHdpdGggU0hBLTI1NiAqaGFzaGVzKiBvZiB2YWxpZCBrZXlzCiAgKGBgQUVUSEVSTUlORF9BUElfS0VZX0hBU0hFU2BgKSwgc28gYSBsZWFrZWQgZW52aXJvbm1lbnQgb3IgY29uZmlnIGR1bXAKICBkb2VzIG5vdCBsZWFrIHVzYWJsZSBrZXlzLiBHZW5lcmF0ZSBrZXlzIHdpdGgKICBgYHNjcmlwdHMvZ2VuZXJhdGVfYXBpX2tleS5weWBgLgotIEN1c3RvbWVyIGFjY291bnQgcm91dGVzIHVuZGVyIGBgL3YxL2F1dGgvYGAgYXJlIGV4ZW1wdCBmcm9tIEFQSS1rZXkKICBhdXRoOiB0aGV5IGFyZSBob3cgY3VzdG9tZXJzIHNpZ24gdXAgYW5kIHNpZ24gaW4gKEpXVCBzZXNzaW9ucyDigJQgc2VlCiAgYGBhcHBzLmFwaS5jb3JlLmF1dGhgYCksIGFuZCB0aGV5IGNhcnJ5IHRoZWlyIG93biBjcmVkZW50aWFsIHJhdGUKICBsaW1pdGluZy4gS2V5ICptYW5hZ2VtZW50KiB1bmRlciB0aGF0IHByZWZpeCByZXF1aXJlcyBhIHZhbGlkIEpXVCwKICBlbmZvcmNlZCBieSB0aGUgcm91dGVzIHRoZW1zZWx2ZXMuCi0gVXNlci1taW50ZWQgQVBJIGtleXMgKGNyZWF0ZWQgZnJvbSB0aGUgZGFzaGJvYXJkLCBzdG9yZWQgYnkgaGFzaCBpbgogIHRoZSB1c2VyIHN0b3JlKSBhcmUgYWNjZXB0ZWQgdGhyb3VnaCBleGFjdGx5IHRoZSBzYW1lIGhhc2ggY2hlY2sgYXMKICBlbnYtY29uZmlndXJlZCBrZXlzOyB0aGUgbWlkZGxld2FyZSBjb25zdWx0cyB0aGUgdXNlciBzdG9yZSBvbmx5IHdoZW4KICBubyBlbnYgaGFzaCBtYXRjaGVzLCBhbmQgcmVjb3JkcyB0aGUga2V5IG93bmVyJ3MgdGllciBvbiB0aGUgcmVxdWVzdAogIHNvIHF1b3RhIGVuZm9yY2VtZW50IHByaWNlcyB0aGUga2V5IGJ5IGl0cyBhY2NvdW50J3MgdGllci4KLSBQdWJsaWMgcm91dGVzOiBldmVyeXRoaW5nIG91dHNpZGUgYGAvdjFgYCDigJQgYGAvaGVhbHRoYGAgKGxpdmVuZXNzKSwKICBgYC9oZWFsdGgvcmVhZHlgYCAocmVhZGluZXNzOyBkZWxpYmVyYXRlbHkgcHVibGljIHNvIGxvYWQgYmFsYW5jZXJzIGFuZAogIHVwdGltZSBtb25pdG9ycyBjYW4gcG9sbCBpdCDigJQgaXQgZXhwb3NlcyBvbmx5IGNvYXJzZSBkZXBlbmRlbmN5IHN0YXR1cywKICB0aGUgc2FtZSBpbmZvcm1hdGlvbiBgYC9oZWFsdGhgYCBhbHJlYWR5IGltcGxpZXMpIGFuZCB0aGUgRmFzdEFQSSBkb2NzCiAgKGBgL2RvY3NgYCwgYGAvb3BlbmFwaS5qc29uYGAsIGBgL3JlZG9jYGApLgotIElmIG5vIGtleSBoYXNoZXMgYXJlIGNvbmZpZ3VyZWQsIGF1dGggaXMgRElTQUJMRUQ6IHRoZSBhcHAgbG9ncyBhIGxvdWQKICBzdGFydHVwIHdhcm5pbmcgYW5kIG1hcmtzIGBgL3YxYGAgcmVzcG9uc2VzIHdpdGggYW4KICBgYFgtQWV0aGVyTWluZC1BdXRoOiBkaXNhYmxlZGBgIGhlYWRlci4gVGhhdCBtb2RlIGV4aXN0cyBmb3IgbG9jYWwKICBkZXZlbG9wbWVudCBvbmx5OyBpdCBpcyBuZXZlciBwcmVzZW50ZWQgYXMgcHJvdGVjdGlvbi4KLSBSYXRlIGxpbWl0aW5nIGlzIGEgcGVyLWlkZW50aXR5IHNsaWRpbmcgd2luZG93IGhlbGQgaW4gbWVtb3J5OiBwZXIgQVBJCiAga2V5IHdoZW4gYSBrZXkgaXMgcHJlc2VudGVkIChrZXllZCBieSB0aGUga2V5J3MgaGFzaCwgc28gaW52YWxpZCBrZXlzCiAgZ2V0IHRoZWlyIG93biBidWNrZXQgYW5kIGJydXRlIGZvcmNlIGlzIHRocm90dGxlZCB0b28pLCBvdGhlcndpc2UgcGVyCiAgY2xpZW50IElQLiBJbi1tZW1vcnkgbWVhbnMgc2luZ2xlLWluc3RhbmNlIG9ubHkg4oCUIGxpbWl0cyBhcmUgcGVyCiAgcHJvY2VzcyBhbmQgcmVzZXQgb24gcmVzdGFydC4gUmVkaXMgaXMgdGhlIHVwZ3JhZGUgcGF0aCBvbmNlIHRoZSBBUEkKICBydW5zIG9uIG1vcmUgdGhhbiBvbmUgaW5zdGFuY2UgKGF1ZGl0IMKnMi/CpzQpLgoiIiIKCmZyb20gX19mdXR1cmVfXyBpbXBvcnQgYW5ub3RhdGlvbnMKCmltcG9ydCBoYXNobGliCmltcG9ydCBobWFjCmltcG9ydCBtYXRoCmltcG9ydCB0aHJlYWRpbmcKaW1wb3J0IHRpbWUKZnJvbSBjb2xsZWN0aW9ucyBpbXBvcnQgZGVmYXVsdGRpY3QsIGRlcXVlCgppbXBvcnQgc3RydWN0bG9nCmZyb20gc3RhcmxldHRlLm1pZGRsZXdhcmUuYmFzZSBpbXBvcnQgQmFzZUhUVFBNaWRkbGV3YXJlLCBSZXF1ZXN0UmVzcG9uc2VFbmRwb2ludApmcm9tIHN0YXJsZXR0ZS5yZXF1ZXN0cyBpbXBvcnQgUmVxdWVzdApmcm9tIHN0YXJsZXR0ZS5yZXNwb25zZXMgaW1wb3J0IEpTT05SZXNwb25zZSwgUmVzcG9uc2UKZnJvbSBzdGFybGV0dGUudHlwZXMgaW1wb3J0IEFTR0lBcHAKCmxvZyA9IHN0cnVjdGxvZy5nZXRfbG9nZ2VyKF9fbmFtZV9fKQoKQVBJX0tFWV9IRUFERVIgPSAiWC1BUEktS2V5IgpBVVRIX0RJU0FCTEVEX0hFQURFUiA9ICJYLUFldGhlck1pbmQtQXV0aCIKCgpkZWYgaGFzaF9hcGlfa2V5KGtleTogc3RyKSAtPiBzdHI6CiAgICAiIiJTSEEtMjU2IGhleCBkaWdlc3Qgb2YgYSBwbGFpbnRleHQgQVBJIGtleSDigJQgdGhlIG9ubHkgc3RvcmVkIGZvcm0uIiIiCiAgICByZXR1cm4gaGFzaGxpYi5zaGEyNTYoa2V5LmVuY29kZSgidXRmLTgiKSkuaGV4ZGlnZXN0KCkKCgpkZWYga2V5X2lkX2Zvcl9oYXNoKGtleV9oYXNoOiBzdHIpIC0+IHN0cjoKICAgICIiIlNob3J0LCBub24tc2VjcmV0IGlkZW50aWZpZXIgZm9yIGEga2V5IChzYWZlIGZvciBsb2dzIGFuZCBzdGF0ZSkuIiIiCiAgICByZXR1cm4ga2V5X2hhc2hbOjEyXQoKCmRlZiBfaXNfYXBpX3BhdGgocGF0aDogc3RyKSAtPiBib29sOgogICAgcmV0dXJuIHBhdGggPT0gIi92MSIgb3IgcGF0aC5zdGFydHN3aXRoKCIvdjEvIikKCgpkZWYgX2lzX2F1dGhfcGF0aChwYXRoOiBzdHIpIC0+IGJvb2w6CiAgICAiIiJDdXN0b21lci1hY2NvdW50IHN1cmZhY2UgKHJlZ2lzdGVyL2xvZ2luL0pXVCBrZXkgbWFuYWdlbWVudCkuIiIiCiAgICByZXR1cm4gcGF0aCA9PSAiL3YxL2F1dGgiIG9yIHBhdGguc3RhcnRzd2l0aCgiL3YxL2F1dGgvIikKCgpkZWYgX3VuYXV0aG9yaXplZChkZXRhaWw6IHN0cikgLT4gSlNPTlJlc3BvbnNlOgogICAgcmV0dXJuIEpTT05SZXNwb25zZSgKICAgICAgICBzdGF0dXNfY29kZT00MDEsCiAgICAgICAgY29udGVudD17ImRldGFpbCI6IGRldGFpbH0sCiAgICAgICAgaGVhZGVycz17IldXVy1BdXRoZW50aWNhdGUiOiAiQXBpS2V5In0sCiAgICApCgoKY2xhc3MgQXBpS2V5QXV0aE1pZGRsZXdhcmUoQmFzZUhUVFBNaWRkbGV3YXJlKToKICAgICIiIlJlcXVpcmUgYSB2YWxpZCBYLUFQSS1LZXkgb24gL3YxLyogd2hlbiBrZXkgaGFzaGVzIGFyZSBjb25maWd1cmVkLiIiIgoKICAgIGRlZiBfX2luaXRfXyhzZWxmLCBhcHA6IEFTR0lBcHAsIGtleV9oYXNoZXM6IGZyb3plbnNldFtzdHJdKSAtPiBOb25lOgogICAgICAgIHN1cGVyKCkuX19pbml0X18oYXBwKQogICAgICAgIHNlbGYuX2tleV9oYXNoZXMgPSBrZXlfaGFzaGVzCgogICAgQHByb3BlcnR5CiAgICBkZWYgZW5hYmxlZChzZWxmKSAtPiBib29sOgogICAgICAgIHJldHVybiBib29sKHNlbGYuX2tleV9oYXNoZXMpCgogICAgYXN5bmMgZGVmIGRpc3BhdGNoKHNlbGYsIHJlcXVlc3Q6IFJlcXVlc3QsIGNhbGxfbmV4dDogUmVxdWVzdFJlc3BvbnNlRW5kcG9pbnQpIC0+IFJlc3BvbnNlOgogICAgICAgIGlmIG5vdCBfaXNfYXBpX3BhdGgocmVxdWVzdC51cmwucGF0aCkgb3IgX2lzX2F1dGhfcGF0aChyZXF1ZXN0LnVybC5wYXRoKToKICAgICAgICAgICAgcmV0dXJuIGF3YWl0IGNhbGxfbmV4dChyZXF1ZXN0KQoKICAgICAgICBpZiBub3Qgc2VsZi5lbmFibGVkOgogICAgICAgICAgICByZXNwb25zZSA9IGF3YWl0IGNhbGxfbmV4dChyZXF1ZXN0KQogICAgICAgICAgICAjIE1ha2UgdGhlIGRpc2FibGVkIHN0YXRlIG9ic2VydmFibGUsIG5vdCBqdXN0IGxvZ2dlZC4KICAgICAgICAgICAgcmVzcG9uc2UuaGVhZGVyc1tBVVRIX0RJU0FCTEVEX0hFQURFUl0gPSAiZGlzYWJsZWQiCiAgICAgICAgICAgIHJldHVybiByZXNwb25zZQoKICAgICAgICBwcmVzZW50ZWQgPSByZXF1ZXN0LmhlYWRlcnMuZ2V0KEFQSV9LRVlfSEVBREVSKQogICAgICAgIGlmIG5vdCBwcmVzZW50ZWQ6CiAgICAgICAgICAgIHJldHVybiBfdW5hdXRob3JpemVkKCJNaXNzaW5nIEFQSSBrZXkuIFByb3ZpZGUgeW91ciBrZXkgaW4gdGhlIFgtQVBJLUtleSBoZWFkZXIuIikKCiAgICAgICAgcHJlc2VudGVkX2hhc2ggPSBoYXNoX2FwaV9rZXkocHJlc2VudGVkKQogICAgICAgICMgQ29tcGFyZSBhZ2FpbnN0IGV2ZXJ5IGNvbmZpZ3VyZWQgaGFzaCB3aXRob3V0IGVhcmx5IGV4aXQgc28gdGhlCiAgICAgICAgIyB0aW1pbmcgZG9lcyBub3QgcmV2ZWFsIHdoaWNoIHBvc2l0aW9uIG1hdGNoZWQuCiAgICAgICAgbWF0Y2hlZDogc3RyIHwgTm9uZSA9IE5vbmUKICAgICAgICBmb3IgY2FuZGlkYXRlIGluIHNlbGYuX2tleV9oYXNoZXM6CiAgICAgICAgICAgIGlmIGhtYWMuY29tcGFyZV9kaWdlc3QocHJlc2VudGVkX2hhc2gsIGNhbmRpZGF0ZSk6CiAgICAgICAgICAgICAgICBtYXRjaGVkID0gY2FuZGlkYXRlCiAgICAgICAgaWYgbWF0Y2hlZCBpcyBub3QgTm9uZToKICAgICAgICAgICAgcmVxdWVzdC5zdGF0ZS5hcGlfa2V5X2lkID0ga2V5X2lkX2Zvcl9oYXNoKG1hdGNoZWQpCiAgICAgICAgICAgIHJldHVybiBhd2FpdCBjYWxsX25leHQocmVxdWVzdCkKCiAgICAgICAgIyBObyBlbnYtY29uZmlndXJlZCBrZXkgbWF0Y2hlZDogZmFsbCBiYWNrIHRvIHVzZXItbWludGVkIGtleXMKICAgICAgICAjIChkYXNoYm9hcmQtY3JlYXRlZCwgc3RvcmVkIGJ5IGhhc2ggaW4gdGhlIHVzZXIgc3RvcmUpLiBBIHN0b3JlCiAgICAgICAgIyBmYWlsdXJlIG11c3QgcmVhZCBhcyAiaW52YWxpZCBrZXkiLCBuZXZlciBhcyBhIDUwMCBvciBhbiBhbGxvdy4KICAgICAgICB1c2VyX21hdGNoID0gc2VsZi5fbWF0Y2hfdXNlcl9rZXkocmVxdWVzdCwgcHJlc2VudGVkX2hhc2gpCiAgICAgICAgaWYgdXNlcl9tYXRjaCBpcyBub3QgTm9uZToKICAgICAgICAgICAga2V5X2lkLCB1c2VyX2lkLCB0aWVyID0gdXNlcl9tYXRjaAogICAgICAgICAgICByZXF1ZXN0LnN0YXRlLmFwaV9rZXlfaWQgPSBrZXlfaWQKICAgICAgICAgICAgcmVxdWVzdC5zdGF0ZS51c2VyX2lkID0gdXNlcl9pZAogICAgICAgICAgICByZXF1ZXN0LnN0YXRlLmtleV90aWVyID0gdGllcgogICAgICAgICAgICByZXR1cm4gYXdhaXQgY2FsbF9uZXh0KHJlcXVlc3QpCgogICAgICAgIGxvZy53YXJuaW5nKCJhcGlfa2V5X3JlamVjdGVkIiwgcGF0aD1yZXF1ZXN0LnVybC5wYXRoKQogICAgICAgIHJldHVybiBfdW5hdXRob3JpemVkKCJJbnZhbGlkIEFQSSBrZXkuIikKCiAgICBAc3RhdGljbWV0aG9kCiAgICBkZWYgX21hdGNoX3VzZXJfa2V5KHJlcXVlc3Q6IFJlcXVlc3QsIHByZXNlbnRlZF9oYXNoOiBzdHIpIC0+IHR1cGxlW3N0ciwgc3RyLCBzdHJdIHwgTm9uZToKICAgICAgICAiIiJMb29rIGEgcHJlc2VudGVkIGtleSdzIGhhc2ggdXAgaW4gdGhlIHVzZXIgc3RvcmUuCgogICAgICAgIFJldHVybnMgKGtleV9pZCwgdXNlcl9pZCwgdGllcikgZm9yIGEgbGl2ZSB1c2VyIGtleSwgZWxzZSBOb25lLgogICAgICAgICIiIgogICAgICAgIHRyeToKICAgICAgICAgICAgZnJvbSBhcHBzLmFwaS5jb3JlLmF1dGggaW1wb3J0IGdldF91c2VyX3N0b3JlCgogICAgICAgICAgICBzdG9yZSA9IGdldF91c2VyX3N0b3JlKHJlcXVlc3QpCiAgICAgICAgICAgIHJlY29yZCA9IHN0b3JlLmdldF91c2VyX2tleV9ieV9oYXNoKHByZXNlbnRlZF9oYXNoKQogICAgICAgICAgICBpZiByZWNvcmQgaXMgTm9uZSBvciByZWNvcmQucmV2b2tlZDoKICAgICAgICAgICAgICAgIHJldHVybiBOb25lCiAgICAgICAgICAgIHVzZXIgPSBzdG9yZS5nZXRfdXNlcl9ieV9pZChyZWNvcmQudXNlcl9pZCkKICAgICAgICAgICAgaWYgdXNlciBpcyBOb25lIG9yIG5vdCB1c2VyLmlzX2FjdGl2ZToKICAgICAgICAgICAgICAgIHJldHVybiBOb25lCiAgICAgICAgICAgIHJldHVybiByZWNvcmQua2V5X2lkLCB1c2VyLmlkLCB1c2VyLnRpZXIKICAgICAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGV4YzogICMgc3RvcmUgZG93biwgYXBwIHN0YXRlIG5vdCByZWFkeSwgLi4uCiAgICAgICAgICAgIGxvZy53YXJuaW5nKCJ1c2VyX2tleV9sb29rdXBfZmFpbGVkIiwgZXJyb3I9cmVwcihleGMpKQogICAgICAgICAgICByZXR1cm4gTm9uZQoKCmNsYXNzIFJhdGVMaW1pdE1pZGRsZXdhcmUoQmFzZUhUVFBNaWRkbGV3YXJlKToKICAgICIiIlNsaWRpbmctd2luZG93IHJhdGUgbGltaXQgZm9yIC92MS8qLCBwZXIgQVBJIGtleSBvciBwZXIgY2xpZW50IElQLiIiIgoKICAgIGRlZiBfX2luaXRfXygKICAgICAgICBzZWxmLAogICAgICAgIGFwcDogQVNHSUFwcCwKICAgICAgICAqLAogICAgICAgIG1heF9yZXF1ZXN0czogaW50LAogICAgICAgIHdpbmRvd19zZWNvbmRzOiBpbnQsCiAgICAgICAgZW5hYmxlZDogYm9vbCA9IFRydWUsCiAgICApIC0+IE5vbmU6CiAgICAgICAgc3VwZXIoKS5fX2luaXRfXyhhcHApCiAgICAgICAgc2VsZi5fbWF4X3JlcXVlc3RzID0gbWF4X3JlcXVlc3RzCiAgICAgICAgc2VsZi5fd2luZG93ID0gZmxvYXQod2luZG93X3NlY29uZHMpCiAgICAgICAgc2VsZi5fZW5hYmxlZCA9IGVuYWJsZWQKICAgICAgICBzZWxmLl9oaXRzOiBkaWN0W3N0ciwgZGVxdWVbZmxvYXRdXSA9IGRlZmF1bHRkaWN0KGRlcXVlKQogICAgICAgIHNlbGYuX2xvY2sgPSB0aHJlYWRpbmcuTG9jaygpCgogICAgZGVmIF9pZGVudGl0eShzZWxmLCByZXF1ZXN0OiBSZXF1ZXN0KSAtPiBzdHI6CiAgICAgICAgcHJlc2VudGVkID0gcmVxdWVzdC5oZWFkZXJzLmdldChBUElfS0VZX0hFQURFUikKICAgICAgICBpZiBwcmVzZW50ZWQ6CiAgICAgICAgICAgIHJldHVybiBmImtleTp7aGFzaF9hcGlfa2V5KHByZXNlbnRlZClbOjE2XX0iCiAgICAgICAgY2xpZW50ID0gcmVxdWVzdC5jbGllbnQKICAgICAgICByZXR1cm4gZiJpcDp7Y2xpZW50Lmhvc3QgaWYgY2xpZW50IGVsc2UgJ3Vua25vd24nfSIKCiAgICBhc3luYyBkZWYgZGlzcGF0Y2goc2VsZiwgcmVxdWVzdDogUmVxdWVzdCwgY2FsbF9uZXh0OiBSZXF1ZXN0UmVzcG9uc2VFbmRwb2ludCkgLT4gUmVzcG9uc2U6CiAgICAgICAgaWYgbm90IHNlbGYuX2VuYWJsZWQgb3Igbm90IF9pc19hcGlfcGF0aChyZXF1ZXN0LnVybC5wYXRoKToKICAgICAgICAgICAgcmV0dXJuIGF3YWl0IGNhbGxfbmV4dChyZXF1ZXN0KQoKICAgICAgICBpZGVudGl0eSA9IHNlbGYuX2lkZW50aXR5KHJlcXVlc3QpCiAgICAgICAgbm93ID0gdGltZS5tb25vdG9uaWMoKQogICAgICAgIHdpdGggc2VsZi5fbG9jazoKICAgICAgICAgICAgYnVja2V0ID0gc2VsZi5faGl0c1tpZGVudGl0eV0KICAgICAgICAgICAgY3V0b2ZmID0gbm93IC0gc2VsZi5fd2luZG93CiAgICAgICAgICAgIHdoaWxlIGJ1Y2tldCBhbmQgYnVja2V0WzBdIDw9IGN1dG9mZjoKICAgICAgICAgICAgICAgIGJ1Y2tldC5wb3BsZWZ0KCkKICAgICAgICAgICAgaWYgbGVuKGJ1Y2tldCkgPj0gc2VsZi5fbWF4X3JlcXVlc3RzOgogICAgICAgICAgICAgICAgcmV0cnlfYWZ0ZXIgPSBtYXgoMSwgbWF0aC5jZWlsKGJ1Y2tldFswXSArIHNlbGYuX3dpbmRvdyAtIG5vdykpCiAgICAgICAgICAgIGVsc2U6CiAgICAgICAgICAgICAgICBidWNrZXQuYXBwZW5kKG5vdykKICAgICAgICAgICAgICAgIHJldHJ5X2FmdGVyID0gMAoKICAgICAgICBpZiByZXRyeV9hZnRlcjoKICAgICAgICAgICAgbG9nLndhcm5pbmcoInJhdGVfbGltaXRfZXhjZWVkZWQiLCBpZGVudGl0eT1pZGVudGl0eSwgcGF0aD1yZXF1ZXN0LnVybC5wYXRoKQogICAgICAgICAgICByZXR1cm4gSlNPTlJlc3BvbnNlKAogICAgICAgICAgICAgICAgc3RhdHVzX2NvZGU9NDI5LAogICAgICAgICAgICAgICAgY29udGVudD17CiAgICAgICAgICAgICAgICAgICAgImRldGFpbCI6ICgKICAgICAgICAgICAgICAgICAgICAgICAgIlJhdGUgbGltaXQgZXhjZWVkZWQ6ICIKICAgICAgICAgICAgICAgICAgICAgICAgZiJ7c2VsZi5fbWF4X3JlcXVlc3RzfSByZXF1ZXN0cyBwZXIgIgogICAgICAgICAgICAgICAgICAgICAgICBmIntpbnQoc2VsZi5fd2luZG93KX1zLiBSZXRyeSBhZnRlciB7cmV0cnlfYWZ0ZXJ9cy4iCiAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgIGhlYWRlcnM9eyJSZXRyeS1BZnRlciI6IHN0cihyZXRyeV9hZnRlcil9LAogICAgICAgICAgICApCiAgICAgICAgcmV0dXJuIGF3YWl0IGNhbGxfbmV4dChyZXF1ZXN0KQoKCmNsYXNzIFNlY3VyaXR5SGVhZGVyc01pZGRsZXdhcmUoQmFzZUhUVFBNaWRkbGV3YXJlKToKICAgICIiIkJhc2VsaW5lIHNlY3VyaXR5IGhlYWRlcnMgb24gZXZlcnkgQVBJIHJlc3BvbnNlIChhdWRpdCBMLTEpLgoKICAgIFRoZSBzdGF0aWMgc2l0ZSBhbHJlYWR5IHNlcnZlcyBIU1RTICsgbm9zbmlmZjsgdGhlIEFQSSBzZXJ2ZWQKICAgIG5vbmUuIERlbGliZXJhdGVseSBOT1Qgc2V0OiBDb250ZW50LVNlY3VyaXR5LVBvbGljeSDigJQgdGhlIEFQSSBpcwogICAgSlNPTiBjb25zdW1lZCBwcm9ncmFtbWF0aWNhbGx5LCBhbmQgYSBzdHJpY3QgQ1NQIHdvdWxkIGJyZWFrIHRoZQogICAgYnVuZGxlZCBTd2FnZ2VyIFVJIGF0IC9kb2NzIChpbmxpbmUgc2NyaXB0cykgZm9yIG5vIGNvbnN1bWVyCiAgICBiZW5lZml0LiBYLUZyYW1lLU9wdGlvbnM6IERFTlkgaXMgc2FmZSBoZXJlIGZvciB0aGUgc2FtZSByZWFzb246CiAgICBub3RoaW5nIGxlZ2l0aW1hdGUgZnJhbWVzIHRoZSBBUEkgb3IgaXRzIGRvY3MuCiAgICAiIiIKCiAgICBfSEVBREVSUyA9IHsKICAgICAgICAiU3RyaWN0LVRyYW5zcG9ydC1TZWN1cml0eSI6ICJtYXgtYWdlPTMxNTM2MDAwOyBpbmNsdWRlU3ViRG9tYWlucyIsCiAgICAgICAgIlgtQ29udGVudC1UeXBlLU9wdGlvbnMiOiAibm9zbmlmZiIsCiAgICAgICAgIlJlZmVycmVyLVBvbGljeSI6ICJuby1yZWZlcnJlciIsCiAgICAgICAgIlgtRnJhbWUtT3B0aW9ucyI6ICJERU5ZIiwKICAgIH0KCiAgICBhc3luYyBkZWYgZGlzcGF0Y2goc2VsZiwgcmVxdWVzdDogUmVxdWVzdCwgY2FsbF9uZXh0OiBSZXF1ZXN0UmVzcG9uc2VFbmRwb2ludCkgLT4gUmVzcG9uc2U6CiAgICAgICAgcmVzcG9uc2UgPSBhd2FpdCBjYWxsX25leHQocmVxdWVzdCkKICAgICAgICBmb3IgbmFtZSwgdmFsdWUgaW4gc2VsZi5fSEVBREVSUy5pdGVtcygpOgogICAgICAgICAgICByZXNwb25zZS5oZWFkZXJzLnNldGRlZmF1bHQobmFtZSwgdmFsdWUpCiAgICAgICAgcmV0dXJuIHJlc3BvbnNlCgoKZGVmIHdhcm5faWZfYXV0aF9kaXNhYmxlZChhdXRoX2VuYWJsZWQ6IGJvb2wpIC0+IE5vbmU6CiAgICAiIiJPbmUgbG91ZCwgdW5taXNzYWJsZSBzdGFydHVwIHNpZ25hbCB3aGVuIC92MSBpcyB1bnByb3RlY3RlZC4iIiIKICAgIGlmIGF1dGhfZW5hYmxlZDoKICAgICAgICBsb2cuaW5mbygiYXBpX2F1dGhfZW5hYmxlZCIsIHNjaGVtZT0iWC1BUEktS2V5IChTSEEtMjU2IGhhc2hlcykiKQogICAgZWxzZToKICAgICAgICBsb2cud2FybmluZygKICAgICAgICAgICAgImFwaV9hdXRoX0RJU0FCTEVEOiBubyBBUEkga2V5IGhhc2hlcyBjb25maWd1cmVkICIKICAgICAgICAgICAgIihBRVRIRVJNSU5EX0FQSV9LRVlfSEFTSEVTIGlzIGVtcHR5KSwgc28gYWxsIC92MS8qIHJvdXRlcyBhcmUgIgogICAgICAgICAgICAiT1BFTi4gVGhpcyBpcyBmb3IgbG9jYWwgZGV2ZWxvcG1lbnQgb25seSDigJQgbmV2ZXIgcnVuIGEgIgogICAgICAgICAgICAicHVibGljIGRlcGxveW1lbnQgaW4gdGhpcyBzdGF0ZS4iCiAgICAgICAgKQoKCl9fYWxsX18gPSBbCiAgICAiQVBJX0tFWV9IRUFERVIiLAogICAgIkFVVEhfRElTQUJMRURfSEVBREVSIiwKICAgICJBcGlLZXlBdXRoTWlkZGxld2FyZSIsCiAgICAiUmF0ZUxpbWl0TWlkZGxld2FyZSIsCiAgICAiU2VjdXJpdHlIZWFkZXJzTWlkZGxld2FyZSIsCiAgICAiaGFzaF9hcGlfa2V5IiwKICAgICJrZXlfaWRfZm9yX2hhc2giLAogICAgIndhcm5faWZfYXV0aF9kaXNhYmxlZCIsCl0K
+"""
+API protection for the /v1/* surface: API-key auth and rate limiting.
+
+Design (see docs/production-readiness.md §1–§2):
+
+- Clients send their key in the ``X-API-Key`` header. The server is only
+  ever configured with SHA-256 *hashes* of valid keys
+  (``AETHERMIND_API_KEY_HASHES``), so a leaked environment or config dump
+  does not leak usable keys. Generate keys with
+  ``scripts/generate_api_key.py``.
+- Customer account routes under ``/v1/auth/`` are exempt from API-key
+  auth: they are how customers sign up and sign in (JWT sessions — see
+  ``apps.api.core.auth``), and they carry their own credential rate
+  limiting. Key *management* under that prefix requires a valid JWT,
+  enforced by the routes themselves.
+- User-minted API keys (created from the dashboard, stored by hash in
+  the user store) are accepted through exactly the same hash check as
+  env-configured keys; the middleware consults the user store only when
+  no env hash matches, and records the key owner's tier on the request
+  so quota enforcement prices the key by its account's tier.
+- Public routes: everything outside ``/v1`` — ``/health`` (liveness),
+  ``/health/ready`` (readiness; deliberately public so load balancers and
+  uptime monitors can poll it — it exposes only coarse dependency status,
+  the same information ``/health`` already implies) and the FastAPI docs
+  (``/docs``, ``/openapi.json``, ``/redoc``).
+- If no key hashes are configured, auth is DISABLED: the app logs a loud
+  startup warning and marks ``/v1`` responses with an
+  ``X-AetherMind-Auth: disabled`` header. That mode exists for local
+  development only; it is never presented as protection.
+- Rate limiting is a per-identity sliding window held in memory: per API
+  key when a key is presented (keyed by the key's hash, so invalid keys
+  get their own bucket and brute force is throttled too), otherwise per
+  client IP. In-memory means single-instance only — limits are per
+  process and reset on restart. Redis is the upgrade path once the API
+  runs on more than one instance (audit §2/§4).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import math
+import threading
+import time
+from collections import defaultdict, deque
+
+import structlog
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp
+
+log = structlog.get_logger(__name__)
+
+API_KEY_HEADER = "X-API-Key"
+AUTH_DISABLED_HEADER = "X-AetherMind-Auth"
+
+
+def hash_api_key(key: str) -> str:
+    """SHA-256 hex digest of a plaintext API key — the only stored form."""
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
+def key_id_for_hash(key_hash: str) -> str:
+    """Short, non-secret identifier for a key (safe for logs and state)."""
+    return key_hash[:12]
+
+
+def _is_api_path(path: str) -> bool:
+    return path == "/v1" or path.startswith("/v1/")
+
+
+def _is_auth_path(path: str) -> bool:
+    """Customer-account surface (register/login/JWT key management)."""
+    return path == "/v1/auth" or path.startswith("/v1/auth/")
+
+
+def _unauthorized(detail: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=401,
+        content={"detail": detail},
+        headers={"WWW-Authenticate": "ApiKey"},
+    )
+
+
+class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
+    """Require a valid X-API-Key on /v1/* when key hashes are configured."""
+
+    def __init__(self, app: ASGIApp, key_hashes: frozenset[str]) -> None:
+        super().__init__(app)
+        self._key_hashes = key_hashes
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self._key_hashes)
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        if not _is_api_path(request.url.path) or _is_auth_path(request.url.path):
+            return await call_next(request)
+
+        if not self.enabled:
+            response = await call_next(request)
+            # Make the disabled state observable, not just logged.
+            response.headers[AUTH_DISABLED_HEADER] = "disabled"
+            return response
+
+        presented = request.headers.get(API_KEY_HEADER)
+        if not presented:
+            return _unauthorized("Missing API key. Provide your key in the X-API-Key header.")
+
+        presented_hash = hash_api_key(presented)
+        # Compare against every configured hash without early exit so the
+        # timing does not reveal which position matched.
+        matched: str | None = None
+        for candidate in self._key_hashes:
+            if hmac.compare_digest(presented_hash, candidate):
+                matched = candidate
+        if matched is not None:
+            request.state.api_key_id = key_id_for_hash(matched)
+            return await call_next(request)
+
+        # No env-configured key matched: fall back to user-minted keys
+        # (dashboard-created, stored by hash in the user store). A store
+        # failure must read as "invalid key", never as a 500 or an allow.
+        user_match = self._match_user_key(request, presented_hash)
+        if user_match is not None:
+            key_id, user_id, tier = user_match
+            request.state.api_key_id = key_id
+            request.state.user_id = user_id
+            request.state.key_tier = tier
+            return await call_next(request)
+
+        log.warning("api_key_rejected", path=request.url.path)
+        return _unauthorized("Invalid API key.")
+
+    @staticmethod
+    def _match_user_key(request: Request, presented_hash: str) -> tuple[str, str, str] | None:
+        """Look a presented key's hash up in the user store.
+
+        Returns (key_id, user_id, tier) for a live user key, else None.
+        """
+        try:
+            from apps.api.core.auth import get_user_store
+
+            store = get_user_store(request)
+            record = store.get_user_key_by_hash(presented_hash)
+            if record is None or record.revoked:
+                return None
+            user = store.get_user_by_id(record.user_id)
+            if user is None or not user.is_active:
+                return None
+            return record.key_id, user.id, user.tier
+        except Exception as exc:  # store down, app state not ready, ...
+            log.warning("user_key_lookup_failed", error=repr(exc))
+            return None
+
+
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    """Sliding-window rate limit for /v1/*, per API key or per client IP."""
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_requests: int,
+        window_seconds: int,
+        enabled: bool = True,
+    ) -> None:
+        super().__init__(app)
+        self._max_requests = max_requests
+        self._window = float(window_seconds)
+        self._enabled = enabled
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def _identity(self, request: Request) -> str:
+        presented = request.headers.get(API_KEY_HEADER)
+        if presented:
+            return f"key:{hash_api_key(presented)[:16]}"
+        client = request.client
+        return f"ip:{client.host if client else 'unknown'}"
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        if not self._enabled or not _is_api_path(request.url.path):
+            return await call_next(request)
+
+        identity = self._identity(request)
+        now = time.monotonic()
+        with self._lock:
+            bucket = self._hits[identity]
+            cutoff = now - self._window
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= self._max_requests:
+                retry_after = max(1, math.ceil(bucket[0] + self._window - now))
+            else:
+                bucket.append(now)
+                retry_after = 0
+
+        if retry_after:
+            log.warning("rate_limit_exceeded", identity=identity, path=request.url.path)
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "detail": (
+                        "Rate limit exceeded: "
+                        f"{self._max_requests} requests per "
+                        f"{int(self._window)}s. Retry after {retry_after}s."
+                    )
+                },
+                headers={"Retry-After": str(retry_after)},
+            )
+        return await call_next(request)
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Baseline security headers on every API response (audit L-1).
+
+    The static site already serves HSTS + nosniff; the API served
+    none. Deliberately NOT set: Content-Security-Policy — the API is
+    JSON consumed programmatically, and a strict CSP would break the
+    bundled Swagger UI at /docs (inline scripts) for no consumer
+    benefit. X-Frame-Options: DENY is safe here for the same reason:
+    nothing legitimate frames the API or its docs.
+    """
+
+    _HEADERS = {
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "X-Frame-Options": "DENY",
+    }
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        response = await call_next(request)
+        for name, value in self._HEADERS.items():
+            response.headers.setdefault(name, value)
+        return response
+
+
+def warn_if_auth_disabled(auth_enabled: bool) -> None:
+    """One loud, unmissable startup signal when /v1 is unprotected."""
+    if auth_enabled:
+        log.info("api_auth_enabled", scheme="X-API-Key (SHA-256 hashes)")
+    else:
+        log.warning(
+            "api_auth_DISABLED: no API key hashes configured "
+            "(AETHERMIND_API_KEY_HASHES is empty), so all /v1/* routes are "
+            "OPEN. This is for local development only — never run a "
+            "public deployment in this state."
+        )
+
+
+__all__ = [
+    "API_KEY_HEADER",
+    "AUTH_DISABLED_HEADER",
+    "ApiKeyAuthMiddleware",
+    "RateLimitMiddleware",
+    "SecurityHeadersMiddleware",
+    "hash_api_key",
+    "key_id_for_hash",
+    "warn_if_auth_disabled",
+]

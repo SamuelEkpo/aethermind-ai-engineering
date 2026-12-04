@@ -1,1 +1,92 @@
-W3Byb2plY3RdCm5hbWUgPSAiYWV0aGVybWluZCIKdmVyc2lvbiA9ICIwLjEuMCIKZGVzY3JpcHRpb24gPSAiQWV0aGVyTWluZCDigJQgQUkgc29mdHdhcmUgZW5naW5lZXJpbmcgJiBwcm9ncmFtbWluZyBpbnRlbGxpZ2VuY2UgcGxhdGZvcm0iCmF1dGhvcnMgPSBbeyBuYW1lID0gIlNhbXVlbCBFa3BvIiwgZW1haWwgPSAic2FtdWVsamFja2llMTU3QGdtYWlsLmNvbSIgfV0KcmVhZG1lID0gIlJFQURNRS5tZCIKcmVxdWlyZXMtcHl0aG9uID0gIj49My4xMSIKbGljZW5zZSA9IHsgdGV4dCA9ICJQcm9wcmlldGFyeSIgfQoKZGVwZW5kZW5jaWVzID0gWwogICAgImZhc3RhcGk+PTAuMTE1LDwxLjAiLAogICAgInV2aWNvcm5bc3RhbmRhcmRdPj0wLjMyLDwxLjAiLAogICAgInB5ZGFudGljPj0yLjksPDMuMCIsCiAgICAicHlkYW50aWMtc2V0dGluZ3M+PTIuNiw8My4wIiwKICAgICJzcWxhbGNoZW15W2FzeW5jaW9dPj0yLjAsPDMuMCIsCiAgICAiYXN5bmNwZz49MC4zMCw8MS4wIiwKICAgICJhbGVtYmljPj0xLjE0LDwyLjAiLAogICAgInJlZGlzPj01LjIsPDYuMCIsCiAgICAiYmNyeXB0Pj00LjIsPDUuMCIsCiAgICAicHlqd3RbY3J5cHRvXT49Mi45LDwzLjAiLAogICAgIyBEaXJlY3QgZGVwZW5kZW5jeSBzaW5jZSB0aGUgYXVkaXQtdXBkYXRlIHBhc3M6IGNvcmUvdG9rZW5fY3J5cHRvLnB5CiAgICAjIEZlcm5ldC1lbmNyeXB0cyBzdG9yZWQgR2l0SHViIENvbm5lY3QgdG9rZW5zIHdpdGggaXQgKHdhcyBhbHJlYWR5CiAgICAjIHB1bGxlZCBpbiB0cmFuc2l0aXZlbHkgYnkgcHlqd3RbY3J5cHRvXSkuCiAgICAiY3J5cHRvZ3JhcGh5Pj00Miw8NTIiLAogICAgInB5dGhvbi1tdWx0aXBhcnQ+PTAuMC45IiwKICAgICJweXRob24tZG90ZW52Pj0xLjAsPDIuMCIsCiAgICAic3RydWN0bG9nPj0yNC40LDwyNS4wIiwKICAgICJodHRweD49MC4yNyw8MS4wIiwKXQoKW3Byb2plY3Qub3B0aW9uYWwtZGVwZW5kZW5jaWVzXQojIEUyQiBtaWNyb1ZNIHNhbmRib3ggcHJvdmlkZXIgZm9yIHRoZSBhZ2VudCBidWlsZCBzdGVwIChvcHRpb25hbCDigJQKIyB0aGUgZGVmYXVsdCBsb2NhbCBzYW5kYm94IG5lZWRzIG5vdGhpbmcgZXh0cmEpLiBTZWUKIyBkb2NzL3NhbmRib3hlZC1idWlsZHMubWQuCnNhbmRib3ggPSBbCiAgICAiZTJiPj0xLjAsPDMuMCIsCl0KbWwgPSBbCiAgICAidG9yY2g+PTIuNCw8My4wIiwKICAgICJudW1weT49MS4yNiw8Mi4wIiwKICAgICJwYW5kYXM+PTIuMiw8My4wIiwKICAgICJzZW50ZW5jZXBpZWNlPj0wLjIsPDEuMCIsCiAgICAidG9rZW5pemVycz49MC4yMCw8MS4wIiwKICAgICJmYWlzcy1jcHU+PTEuOSw8Mi4wIiwKICAgICJtbGZsb3c+PTIuMTcsPDMuMCIsCl0KZGV2ID0gWwogICAgInB5dGVzdD49OC4zLDw5LjAiLAogICAgInB5dGVzdC1hc3luY2lvPj0wLjI0LDwxLjAiLAogICAgImFpb3NxbGl0ZT49MC4yMCIsCiAgICAicHl0ZXN0LWNvdj49Ni4wLDw3LjAiLAogICAgInJ1ZmY+PTAuNyw8MS4wIiwKICAgICJteXB5Pj0xLjEzLDwyLjAiLAogICAgInByZS1jb21taXQ+PTQuMCw8NS4wIiwKXQoKW2J1aWxkLXN5c3RlbV0KcmVxdWlyZXMgPSBbInNldHVwdG9vbHM+PTY4IiwgIndoZWVsIl0KYnVpbGQtYmFja2VuZCA9ICJzZXR1cHRvb2xzLmJ1aWxkX21ldGEiCgpbdG9vbC5zZXR1cHRvb2xzLnBhY2thZ2VzLmZpbmRdCndoZXJlID0gWyJhcHBzIiwgInBhY2thZ2VzIl0KCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgVG9vbGluZyBjb25maWd1cmF0aW9uCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgpbdG9vbC5ydWZmXQpsaW5lLWxlbmd0aCA9IDEwMAp0YXJnZXQtdmVyc2lvbiA9ICJweTMxMSIKc3JjID0gWyJhcHBzIiwgInBhY2thZ2VzIiwgInRlc3RzIl0KClt0b29sLnJ1ZmYubGludF0Kc2VsZWN0ID0gWyJFIiwgIkYiLCAiSSIsICJVUCIsICJCIiwgIlNJTSIsICJDNCJdCmlnbm9yZSA9IFsiRTUwMSJdCgpbdG9vbC5teXB5XQpweXRob25fdmVyc2lvbiA9ICIzLjEyIgp3YXJuX3JldHVybl9hbnkgPSB0cnVlCndhcm5fdW51c2VkX2NvbmZpZ3MgPSB0cnVlCmRpc2FsbG93X3VudHlwZWRfZGVmcyA9IHRydWUKaWdub3JlX21pc3NpbmdfaW1wb3J0cyA9IHRydWUKClt0b29sLnB5dGVzdC5pbmlfb3B0aW9uc10KbWludmVyc2lvbiA9ICI4LjAiCmFkZG9wdHMgPSAiLXJhIC1xIC0tY292PWFwcHMgLS1jb3Y9cGFja2FnZXMgLS1jb3Y9dHJhaW5pbmcgLS1jb3YtcmVwb3J0PXRlcm0tbWlzc2luZyIKdGVzdHBhdGhzID0gWyJ0ZXN0cyJdCmFzeW5jaW9fbW9kZSA9ICJhdXRvIgoKW3Rvb2wuY292ZXJhZ2UucnVuXQpicmFuY2ggPSB0cnVlCm9taXQgPSBbIiovdGVzdHMvKiIsICIqL19faW5pdF9fLnB5Il0K
+[project]
+name = "aethermind"
+version = "0.1.0"
+description = "AetherMind — AI software engineering & programming intelligence platform"
+authors = [{ name = "Samuel Ekpo", email = "samueljackie157@gmail.com" }]
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.32,<1.0",
+    "pydantic>=2.9,<3.0",
+    "pydantic-settings>=2.6,<3.0",
+    "sqlalchemy[asyncio]>=2.0,<3.0",
+    "asyncpg>=0.30,<1.0",
+    "alembic>=1.14,<2.0",
+    "redis>=5.2,<6.0",
+    "bcrypt>=4.2,<5.0",
+    "pyjwt[crypto]>=2.9,<3.0",
+    # Direct dependency since the audit-update pass: core/token_crypto.py
+    # Fernet-encrypts stored GitHub Connect tokens with it (was already
+    # pulled in transitively by pyjwt[crypto]).
+    "cryptography>=42,<52",
+    "python-multipart>=0.0.9",
+    "python-dotenv>=1.0,<2.0",
+    "structlog>=24.4,<25.0",
+    "httpx>=0.27,<1.0",
+]
+
+[project.optional-dependencies]
+# E2B microVM sandbox provider for the agent build step (optional —
+# the default local sandbox needs nothing extra). See
+# docs/sandboxed-builds.md.
+sandbox = [
+    "e2b>=1.0,<3.0",
+]
+ml = [
+    "torch>=2.4,<3.0",
+    "numpy>=1.26,<2.0",
+    "pandas>=2.2,<3.0",
+    "sentencepiece>=0.2,<1.0",
+    "tokenizers>=0.20,<1.0",
+    "faiss-cpu>=1.9,<2.0",
+    "mlflow>=2.17,<3.0",
+]
+dev = [
+    "pytest>=8.3,<9.0",
+    "pytest-asyncio>=0.24,<1.0",
+    "aiosqlite>=0.20",
+    "pytest-cov>=6.0,<7.0",
+    "ruff>=0.7,<1.0",
+    "mypy>=1.13,<2.0",
+    "pre-commit>=4.0,<5.0",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["apps", "packages"]
+
+# ---------------------------------------------------------------------------
+# Tooling configuration
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["apps", "packages", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q --cov=apps --cov=packages --cov=training --cov-report=term-missing"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.coverage.run]
+branch = true
+omit = ["*/tests/*", "*/__init__.py"]

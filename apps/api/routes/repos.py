@@ -1,1 +1,96 @@
-IiIiQ3VzdG9tZXIgcmVwb3NpdG9yeSBpbmdlc3Rpb24gZW5kcG9pbnRzIChtYXJrZXQtc2FsZSBNVlApLgoKYGBQT1NUIC92MS9yZXBvcy9pbmdlc3RgYCBjbG9uZXMgYSBwdWJsaWMgaHR0cHMgZ2l0IFVSTCBpbnRvIHRoZQpjYWxsZXIncyBpc29sYXRlZCB3b3Jrc3BhY2UgYW5kIGluZGV4ZXMgaXQ7IGBgR0VUIC92MS9yZXBvc2BgIGxpc3RzIHRoZQpyZXBvc2l0b3JpZXMgdGhlIGNhbGxlcidzIGtleSBoYXMgaW5nZXN0ZWQuIFNlYXJjaGluZyBhbiBpbmdlc3RlZApyZXBvc2l0b3J5IGhhcHBlbnMgdGhyb3VnaCB0aGUgZXhpc3Rpbmcgc2VhcmNoIHJvdXRlOgpgYEdFVCAvdjEvc2VhcmNoP3E9Li4uJnJlcG9faWQ9Li4uYGAuIFNlZQpgYGFwcHMuYXBpLmNvcmUuY3VzdG9tZXJfcmVwb3NgYCBmb3IgdGhlIFNTUkYvc2l6ZS90aW1lIHByb3RlY3Rpb25zIGFuZAp0aGUgZG9jdW1lbnRlZCByZW1haW5pbmcgcmlza3MuCiIiIgoKZnJvbSBfX2Z1dHVyZV9fIGltcG9ydCBhbm5vdGF0aW9ucwoKaW1wb3J0IHN0cnVjdGxvZwpmcm9tIGZhc3RhcGkgaW1wb3J0IEFQSVJvdXRlciwgUmVxdWVzdApmcm9tIHB5ZGFudGljIGltcG9ydCBCYXNlTW9kZWwsIEZpZWxkCgpmcm9tIGFwcHMuYXBpLmNvcmUgaW1wb3J0IGN1c3RvbWVyX3JlcG9zLCBwZXJzaXN0ZW5jZSwgcXVvdGEKZnJvbSBhcHBzLmFwaS5jb3JlLmNvbmZpZyBpbXBvcnQgc2V0dGluZ3MKCnJvdXRlciA9IEFQSVJvdXRlcihwcmVmaXg9Ii92MS9yZXBvcyIsIHRhZ3M9WyJyZXBvcyJdKQpsb2cgPSBzdHJ1Y3Rsb2cuZ2V0X2xvZ2dlcihfX25hbWVfXykKCgpjbGFzcyBJbmdlc3RSZXF1ZXN0KEJhc2VNb2RlbCk6CiAgICBnaXRfdXJsOiBzdHIgPSBGaWVsZCguLi4sIG1pbl9sZW5ndGg9MSwgbWF4X2xlbmd0aD0yMDQ4KQoKCmNsYXNzIFJlcG9TdW1tYXJ5KEJhc2VNb2RlbCk6CiAgICByZXBvX2lkOiBzdHIKICAgIGdpdF91cmw6IHN0cgogICAgZmlsZXNfaW5kZXhlZDogaW50CiAgICBjaHVua3M6IGludAogICAgc2l6ZV9ieXRlczogaW50CiAgICAjICJnaXRodWIiIHJlcG9zIChDb25uZWN0LUdpdEh1YiBpbmdlc3QpIGFyZSBlbGlnaWJsZSBmb3IgdGhlCiAgICAjIGFnZW50J3Mgb3B0LWluIHB1c2gtYmFjayBQUiBmbG93OyAicHVibGljIiBvbmVzIGFyZSBub3QuCiAgICBzb3VyY2U6IHN0ciA9ICJwdWJsaWMiCgoKY2xhc3MgSW5nZXN0UmVzcG9uc2UoUmVwb1N1bW1hcnkpOgogICAgcGFzcwoKCmNsYXNzIFJlcG9MaXN0UmVzcG9uc2UoQmFzZU1vZGVsKToKICAgIHJlcG9zOiBsaXN0W1JlcG9TdW1tYXJ5XQoKCmRlZiBfc3VtbWFyeShyZXBvOiBjdXN0b21lcl9yZXBvcy5Jbmdlc3RlZFJlcG8pIC0+IEluZ2VzdFJlc3BvbnNlOgogICAgIyBJbmdlc3RSZXNwb25zZSBpcyBhIFJlcG9TdW1tYXJ5IHN1YmNsYXNzIHdpdGggbm8gZXh0cmEgZmllbGRzOwogICAgIyByZXR1cm5pbmcgdGhlIHN1YmNsYXNzIHNhdGlzZmllcyBib3RoIHRoZSBpbmdlc3QgZW5kcG9pbnQncwogICAgIyBkZWNsYXJlZCByZXNwb25zZSB0eXBlIGFuZCB0aGUgbGlzdCBlbmRwb2ludCdzIGl0ZW0gdHlwZS4KICAgIHJldHVybiBJbmdlc3RSZXNwb25zZSgKICAgICAgICByZXBvX2lkPXJlcG8ucmVwb19pZCwKICAgICAgICBnaXRfdXJsPXJlcG8uZ2l0X3VybCwKICAgICAgICBmaWxlc19pbmRleGVkPXJlcG8uaW5kZXguc3RhdHMuZmlsZXNfaW5kZXhlZCwKICAgICAgICBjaHVua3M9cmVwby5pbmRleC5zdGF0cy5jaHVua3MsCiAgICAgICAgc2l6ZV9ieXRlcz1yZXBvLnNpemVfYnl0ZXMsCiAgICAgICAgc291cmNlPXJlcG8uc291cmNlLAogICAgKQoKCkByb3V0ZXIucG9zdCgiL2luZ2VzdCIsIHJlc3BvbnNlX21vZGVsPUluZ2VzdFJlc3BvbnNlKQpkZWYgaW5nZXN0KHJlcXVlc3Q6IFJlcXVlc3QsIGJvZHk6IEluZ2VzdFJlcXVlc3QpIC0+IEluZ2VzdFJlc3BvbnNlOgogICAgY3VzdG9tZXJfaWQgPSBjdXN0b21lcl9yZXBvcy5jdXN0b21lcl9pZF9mb3JfcmVxdWVzdChyZXF1ZXN0KQogICAgIyBQZXItdGllciByZXBvIGNhcCAocHJpY2luZyBwcm9taXNlLCBhdWRpdCBILTIpOiByZWZ1c2UgYSAqbmV3KgogICAgIyByZXBvIGJleW9uZCB0aGUgY2FsbGVyJ3MgdGllciBsaW1pdCBiZWZvcmUgYW55IGNsb25lIHdvcmsgcnVucy4KICAgIHF1b3RhLmVuZm9yY2VfcmVwb19saW1pdCgKICAgICAgICByZXF1ZXN0LCBjdXN0b21lcl9pZCwgY3VzdG9tZXJfcmVwb3MucmVwb19pZF9mb3JfdXJsKGJvZHkuZ2l0X3VybC5zdHJpcCgpKQogICAgKQogICAgcmVwbyA9IGN1c3RvbWVyX3JlcG9zLmluZ2VzdF9yZXBvKAogICAgICAgIGdpdF91cmw9Ym9keS5naXRfdXJsLAogICAgICAgIGN1c3RvbWVyX2lkPWN1c3RvbWVyX2lkLAogICAgICAgIHdvcmtzcGFjZV9yb290PXNldHRpbmdzLmN1c3RvbWVyX3dvcmtzcGFjZV9yb290LAogICAgICAgIG1heF9yZXBvX2J5dGVzPXNldHRpbmdzLmluZ2VzdF9tYXhfcmVwb19ieXRlcywKICAgICAgICBjbG9uZV90aW1lb3V0X3NlY29uZHM9c2V0dGluZ3MuaW5nZXN0X2Nsb25lX3RpbWVvdXRfc2Vjb25kcywKICAgICkKICAgIHN0b3JlID0gY3VzdG9tZXJfcmVwb3MuZ2V0X2N1c3RvbWVyX3N0b3JlKHJlcXVlc3QpCiAgICBzdG9yZS5zZXRkZWZhdWx0KGN1c3RvbWVyX2lkLCB7fSlbcmVwby5yZXBvX2lkXSA9IHJlcG8KICAgICMgUGVyc2lzdCByZWdpc3RyeSArIGluZGV4IHNvIHRoZSByZXBvIHN1cnZpdmVzIGEgc2VydmljZSByZXN0YXJ0CiAgICAjIChiZXN0LWVmZm9ydDogYSBzdG9yZSBmYWlsdXJlIGlzIGxvZ2dlZCwgbmV2ZXIgZmFpbHMgdGhlIGluZ2VzdCkuCiAgICBxdW90YS5nZXRfc3RvcmUocmVxdWVzdCkuc2F2ZV9yZXBvKAogICAgICAgIHBlcnNpc3RlbmNlLnJlY29yZF9mb3JfcmVwbygKICAgICAgICAgICAgY3VzdG9tZXJfaWQsIHJlcG8ucmVwb19pZCwgcmVwby5naXRfdXJsLCByZXBvLmluZGV4LCByZXBvLnNpemVfYnl0ZXMKICAgICAgICApCiAgICApCiAgICByZXR1cm4gX3N1bW1hcnkocmVwbykKCgpAcm91dGVyLmdldCgiIiwgcmVzcG9uc2VfbW9kZWw9UmVwb0xpc3RSZXNwb25zZSkKZGVmIGxpc3RfcmVwb3MocmVxdWVzdDogUmVxdWVzdCkgLT4gUmVwb0xpc3RSZXNwb25zZToKICAgIGN1c3RvbWVyX2lkID0gY3VzdG9tZXJfcmVwb3MuY3VzdG9tZXJfaWRfZm9yX3JlcXVlc3QocmVxdWVzdCkKICAgIHN0b3JlID0gY3VzdG9tZXJfcmVwb3MuZ2V0X2N1c3RvbWVyX3N0b3JlKHJlcXVlc3QpCiAgICByZXR1cm4gUmVwb0xpc3RSZXNwb25zZShyZXBvcz1bX3N1bW1hcnkocikgZm9yIHIgaW4gc3RvcmUuZ2V0KGN1c3RvbWVyX2lkLCB7fSkudmFsdWVzKCldKQoKCl9fYWxsX18gPSBbInJvdXRlciJdCg==
+"""Customer repository ingestion endpoints (market-sale MVP).
+
+``POST /v1/repos/ingest`` clones a public https git URL into the
+caller's isolated workspace and indexes it; ``GET /v1/repos`` lists the
+repositories the caller's key has ingested. Searching an ingested
+repository happens through the existing search route:
+``GET /v1/search?q=...&repo_id=...``. See
+``apps.api.core.customer_repos`` for the SSRF/size/time protections and
+the documented remaining risks.
+"""
+
+from __future__ import annotations
+
+import structlog
+from fastapi import APIRouter, Request
+from pydantic import BaseModel, Field
+
+from apps.api.core import customer_repos, persistence, quota
+from apps.api.core.config import settings
+
+router = APIRouter(prefix="/v1/repos", tags=["repos"])
+log = structlog.get_logger(__name__)
+
+
+class IngestRequest(BaseModel):
+    git_url: str = Field(..., min_length=1, max_length=2048)
+
+
+class RepoSummary(BaseModel):
+    repo_id: str
+    git_url: str
+    files_indexed: int
+    chunks: int
+    size_bytes: int
+    # "github" repos (Connect-GitHub ingest) are eligible for the
+    # agent's opt-in push-back PR flow; "public" ones are not.
+    source: str = "public"
+
+
+class IngestResponse(RepoSummary):
+    pass
+
+
+class RepoListResponse(BaseModel):
+    repos: list[RepoSummary]
+
+
+def _summary(repo: customer_repos.IngestedRepo) -> IngestResponse:
+    # IngestResponse is a RepoSummary subclass with no extra fields;
+    # returning the subclass satisfies both the ingest endpoint's
+    # declared response type and the list endpoint's item type.
+    return IngestResponse(
+        repo_id=repo.repo_id,
+        git_url=repo.git_url,
+        files_indexed=repo.index.stats.files_indexed,
+        chunks=repo.index.stats.chunks,
+        size_bytes=repo.size_bytes,
+        source=repo.source,
+    )
+
+
+@router.post("/ingest", response_model=IngestResponse)
+def ingest(request: Request, body: IngestRequest) -> IngestResponse:
+    customer_id = customer_repos.customer_id_for_request(request)
+    # Per-tier repo cap (pricing promise, audit H-2): refuse a *new*
+    # repo beyond the caller's tier limit before any clone work runs.
+    quota.enforce_repo_limit(
+        request, customer_id, customer_repos.repo_id_for_url(body.git_url.strip())
+    )
+    repo = customer_repos.ingest_repo(
+        git_url=body.git_url,
+        customer_id=customer_id,
+        workspace_root=settings.customer_workspace_root,
+        max_repo_bytes=settings.ingest_max_repo_bytes,
+        clone_timeout_seconds=settings.ingest_clone_timeout_seconds,
+    )
+    store = customer_repos.get_customer_store(request)
+    store.setdefault(customer_id, {})[repo.repo_id] = repo
+    # Persist registry + index so the repo survives a service restart
+    # (best-effort: a store failure is logged, never fails the ingest).
+    quota.get_store(request).save_repo(
+        persistence.record_for_repo(
+            customer_id, repo.repo_id, repo.git_url, repo.index, repo.size_bytes
+        )
+    )
+    return _summary(repo)
+
+
+@router.get("", response_model=RepoListResponse)
+def list_repos(request: Request) -> RepoListResponse:
+    customer_id = customer_repos.customer_id_for_request(request)
+    store = customer_repos.get_customer_store(request)
+    return RepoListResponse(repos=[_summary(r) for r in store.get(customer_id, {}).values()])
+
+
+__all__ = ["router"]

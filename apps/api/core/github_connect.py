@@ -1,1 +1,313 @@
-IiIiQ29ubmVjdCBHaXRIdWIg4oCUIE9BdXRoIHJlcG8gYWNjZXNzIGZvciBjdXN0b21lciBhY2NvdW50cy4KClRoaXMgaXMgZGVsaWJlcmF0ZWx5IHNlcGFyYXRlIGZyb20gR2l0SHViICpzb2NpYWwgbG9naW4qCihgYGFwcHMvYXBpL2NvcmUvb2F1dGgucHlgYCk6IHNvY2lhbCBsb2dpbiBwcm92ZXMgaWRlbnRpdHkgYW5kIGhvbGRzCm5vIHJlcG8gYWNjZXNzLCB3aGlsZSB0aGlzIGZsb3cgcmVxdWVzdHMgYGByZXBvYGAgc2NvcGUgc28gdGhlIGFnZW50CmNhbiBsaXN0IGFuZCBjbG9uZSB0aGUgY3VzdG9tZXIncyBvd24gcmVwb3NpdG9yaWVzIChpbmNsdWRpbmcgcHJpdmF0ZQpvbmVzKS4gSXQgc2hpcHMgYXMgdGhlIE9BdXRoIGZhbGxiYWNrIGRlc2NyaWJlZCBpbgpkb2NzL3ByaXZhdGUtcmVwb3MubWQg4oCUIGEgR2l0SHViIEFwcCB3aXRoIGluc3RhbGxhdGlvbiB0b2tlbnMgcmVtYWlucwp0aGUgcHJlZmVycmVkIGxvbmctdGVybSBkZXNpZ24sIGJ1dCBpdCBjYW5ub3QgYmUgcmVnaXN0ZXJlZCBvciB0ZXN0ZWQKZW5kLXRvLWVuZCBmcm9tIHRoaXMgY29kZWJhc2UgYWxvbmUgKGl0IG5lZWRzIFNhbXVlbCB0byBjcmVhdGUgdGhlCkFwcCBpbiBHaXRIdWIgc2V0dGluZ3MpLCB3aGVyZWFzIHRoZSBPQXV0aCBBcHAgZmxvdyBpcyBjb21wbGV0YWJsZQp3aXRoIHR3byBlbnYgdmFycy4KCkNyZWRlbnRpYWwgcnVsZXMgKHRoZSByZWFzb24gdGhpcyBkZXNpZ24gaXMgYWNjZXB0YWJsZSk6CgotIHRoZSBhY2Nlc3MgdG9rZW4gaXMgc3RvcmVkICoqc2VydmVyLXNpZGUgb25seSoqLCBpbiB0aGUgdXNlciBzdG9yZSwKICBhbmQgaXMgbmV2ZXIgcmV0dXJuZWQgYnkgYW55IGVuZHBvaW50IGFmdGVyIGNvbm5lY3Q7Ci0gaXQgaXMgdXNlZCBvbmx5IGZvciBHaXRIdWIgQVBJIGNhbGxzIG1hZGUgb24gYmVoYWxmIG9mIHRoZSBvd25pbmcKICB1c2VyLCBhbmQgZm9yIGNsb25lcyB2aWEgOmZ1bmM6YGN1c3RvbWVyX3JlcG9zLmdpdGh1Yl9hdXRoX2VudmAKICAoZW52aXJvbm1lbnQgY2hhbm5lbCDigJQgbmV2ZXIgYXJndiwgbmV2ZXIgdGhlIFVSTCwgbmV2ZXIgcGVyc2lzdGVkKTsKLSBhIGN1c3RvbWVyIGNhbiBvbmx5IGV2ZXIgbGlzdC9jbG9uZSByZXBvcyAqdGhlaXIgb3duIHRva2VuKiBjYW4KICByZWFjaCwgYW5kIGluZ2VzdGlvbiBsYW5kcyBpbiB0aGUgcmVwbyBidWNrZXQgb2YgKnRoZWlyIG93biogQVBJCiAga2V5LCB2ZXJpZmllZCBhZ2FpbnN0IHRoZSB1c2VyIHN0b3JlIGluIHRoZSByb3V0ZTsKLSB0aGUgc3RvcmVkIHRva2VuIGlzIGVuY3J5cHRlZCBhdCByZXN0IChzZWUgY29yZS90b2tlbl9jcnlwdG8ucHkpOwotIGRpc2Nvbm5lY3QgZGVsZXRlcyB0aGUgc3RvcmVkIHRva2VuIGltbWVkaWF0ZWx5IEFORCByZXZva2VzIGl0IGF0CiAgR2l0SHViIChiZXN0IGVmZm9ydCDigJQgc2VlIDpmdW5jOmByZXZva2VfdG9rZW5gKTsKLSB0aGUgY29ubmVjdCBgYHN0YXRlYGAgaXMgb25lLXRpbWUgYW5kIGluaXRpYXRpb24tYm91bmQ6IHRoZSBub25jZQogIG1pbnRlZCBieSB0aGUgYXV0aGVudGljYXRlZCAvY29ubmVjdC9zdGFydCBjYWxsIGlzIGNvbnN1bWVkIGJ5CiAgdGhlIGNhbGxiYWNrIChzZWUgOmZ1bmM6YGJlZ2luX2Nvbm5lY3RgLzpmdW5jOmBjb25zdW1lX2Nvbm5lY3Rfc3RhdGVgKS4KIiIiCgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgppbXBvcnQgaGFzaGxpYgppbXBvcnQgc2VjcmV0cwppbXBvcnQgdGhyZWFkaW5nCmltcG9ydCB0aW1lCmZyb20gZGF0ZXRpbWUgaW1wb3J0IFVUQywgZGF0ZXRpbWUsIHRpbWVkZWx0YQpmcm9tIHR5cGluZyBpbXBvcnQgQW55CmZyb20gdXJsbGliLnBhcnNlIGltcG9ydCB1cmxlbmNvZGUKCmltcG9ydCBodHRweAppbXBvcnQgand0CmltcG9ydCBzdHJ1Y3Rsb2cKZnJvbSBmYXN0YXBpIGltcG9ydCBIVFRQRXhjZXB0aW9uCgpmcm9tIGFwcHMuYXBpLmNvcmUuY29uZmlnIGltcG9ydCBzZXR0aW5ncwoKbG9nID0gc3RydWN0bG9nLmdldF9sb2dnZXIoX19uYW1lX18pCgpfQVVUSE9SSVpFX1VSTCA9ICJodHRwczovL2dpdGh1Yi5jb20vbG9naW4vb2F1dGgvYXV0aG9yaXplIgpfVE9LRU5fVVJMID0gImh0dHBzOi8vZ2l0aHViLmNvbS9sb2dpbi9vYXV0aC9hY2Nlc3NfdG9rZW4iCl9BUElfQkFTRSA9ICJodHRwczovL2FwaS5naXRodWIuY29tIgpfU1RBVEVfVFlQRSA9ICJnaXRodWJfY29ubmVjdF9zdGF0ZSIKX1NUQVRFX1RUTF9NSU5VVEVTID0gMTAKX1NDT1BFID0gInJlcG8iCgoKY2xhc3MgR2l0SHViQ29ubmVjdEVycm9yKEhUVFBFeGNlcHRpb24pOgogICAgIiIiQSBjb25uZWN0LWZsb3cgZmFpbHVyZSB3aXRoIGEgY2xpZW50LWZhY2luZyBzdGF0dXMgYW5kIGRldGFpbC4iIiIKCgpkZWYgY29ubmVjdF9jb25maWd1cmVkKCkgLT4gYm9vbDoKICAgIHJldHVybiBzZXR0aW5ncy5naXRodWJfY29ubmVjdF9lbmFibGVkCgoKZGVmIHJlZGlyZWN0X3VyaSgpIC0+IHN0cjoKICAgIHJldHVybiBmIntzZXR0aW5ncy5hcGlfcHVibGljX2Jhc2VfdXJsfS92MS9hdXRoL2dpdGh1Yi9jb25uZWN0L2NhbGxiYWNrIgoKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgU2lnbmVkIHN0YXRlIChiaW5kcyB0aGUgT0F1dGggcm91bmQtdHJpcCB0byB0aGUgaW5pdGlhdGluZyB1c2VyKQojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKCmRlZiBtYWtlX3N0YXRlKHVzZXJfaWQ6IHN0ciwgbm9uY2U6IHN0ciA9ICIiKSAtPiBzdHI6CiAgICBub3cgPSBkYXRldGltZS5ub3coVVRDKQogICAgcGF5bG9hZCA9IHsKICAgICAgICAic3ViIjogdXNlcl9pZCwKICAgICAgICAidHlwZSI6IF9TVEFURV9UWVBFLAogICAgICAgICJub25jZSI6IG5vbmNlLAogICAgICAgICJpYXQiOiBub3csCiAgICAgICAgImV4cCI6IG5vdyArIHRpbWVkZWx0YShtaW51dGVzPV9TVEFURV9UVExfTUlOVVRFUyksCiAgICB9CiAgICByZXR1cm4gand0LmVuY29kZShwYXlsb2FkLCBzZXR0aW5ncy5zZWNyZXRfa2V5LCBhbGdvcml0aG09IkhTMjU2IikKCgpkZWYgcGFyc2Vfc3RhdGVfY2xhaW1zKHRva2VuOiBzdHIpIC0+IHR1cGxlW3N0ciwgc3RyXToKICAgICIiIlJldHVybiAodXNlciBpZCwgbm9uY2UpIGEgY29ubmVjdCBzdGF0ZSB0b2tlbiBuYW1lczsgNDAwIG90aGVyd2lzZS4iIiIKICAgIHRyeToKICAgICAgICBwYXlsb2FkID0gand0LmRlY29kZSh0b2tlbiwgc2V0dGluZ3Muc2VjcmV0X2tleSwgYWxnb3JpdGhtcz1bIkhTMjU2Il0pCiAgICBleGNlcHQgand0LlB5SldURXJyb3IgYXMgZXhjOgogICAgICAgIHJhaXNlIEdpdEh1YkNvbm5lY3RFcnJvcig0MDAsICJJbnZhbGlkIG9yIGV4cGlyZWQgR2l0SHViIGNvbm5lY3Qgc3RhdGUuIikgZnJvbSBleGMKICAgIGlmIHBheWxvYWQuZ2V0KCJ0eXBlIikgIT0gX1NUQVRFX1RZUEUgb3Igbm90IGlzaW5zdGFuY2UocGF5bG9hZC5nZXQoInN1YiIpLCBzdHIpOgogICAgICAgIHJhaXNlIEdpdEh1YkNvbm5lY3RFcnJvcig0MDAsICJJbnZhbGlkIG9yIGV4cGlyZWQgR2l0SHViIGNvbm5lY3Qgc3RhdGUuIikKICAgIHJldHVybiBzdHIocGF5bG9hZFsic3ViIl0pLCBzdHIocGF5bG9hZC5nZXQoIm5vbmNlIikgb3IgIiIpCgoKZGVmIHBhcnNlX3N0YXRlKHRva2VuOiBzdHIpIC0+IHN0cjoKICAgICIiIlJldHVybiB0aGUgdXNlciBpZCBhIGNvbm5lY3Qgc3RhdGUgdG9rZW4gbmFtZXM7IDQwMCBvdGhlcndpc2UuIiIiCiAgICByZXR1cm4gcGFyc2Vfc3RhdGVfY2xhaW1zKHRva2VuKVswXQoKCiMgT25lLXRpbWUsIGluaXRpYXRpb24tYm91bmQgc3RhdGUgKGF1ZGl0IGZpbmRpbmcgTS03KTogdGhlIHNvY2lhbAojIGxvZ2luIGZsb3cgYmluZHMgaXRzIHN0YXRlIHRvIHRoZSBpbml0aWF0aW5nIGJyb3dzZXIgd2l0aCBhIGNvb2tpZTsKIyB0aGUgY29ubmVjdCBmbG93IHN0YXJ0cyBmcm9tIGFuIGF1dGhlbnRpY2F0ZWQgQVBJIGNhbGwgKG5vIGJyb3dzZXIKIyBuYXZpZ2F0aW9uIHRvIGNhcnJ5IGEgY29va2llIGZyb20pLCBzbyBpbnN0ZWFkIHRoZSBub25jZSBtaW50ZWQgYXQKIyAvY29ubmVjdC9zdGFydCBpcyByZWNvcmRlZCBzZXJ2ZXItc2lkZSBhZ2FpbnN0IHRoZSBpbml0aWF0aW5nCiMgYWNjb3VudCBhbmQgQ09OU1VNRUQgYnkgdGhlIGNhbGxiYWNrLiBBIHN0YXRlIHRva2VuIHRoZXJlZm9yZSB3b3JrcwojIGV4YWN0bHkgb25jZSwgb25seSB3aXRoaW4gaXRzIFRUTCwgYW5kIG9ubHkgZm9yIGEgZmxvdyBhbgojIGF1dGhlbnRpY2F0ZWQgc2Vzc2lvbiBvZiB0aGUgc2FtZSBhY2NvdW50IGFjdHVhbGx5IHN0YXJ0ZWQg4oCUIGEKIyBsZWFrZWQgb3IgcmVwbGF5ZWQgY2FsbGJhY2sgVVJMIGlzIHVzZWxlc3MuIFRoZSByZWdpc3RyeSBpcwojIHByb2Nlc3MtbG9jYWwgd2l0aCBhIDEwLW1pbnV0ZSBUVEwsIHRoZSBzYW1lIHNpbmdsZS1pbnN0YW5jZQojIGNhdmVhdCBhcyB0aGUgcmF0ZSBsaW1pdGVyIChkb2NzL3Byb2R1Y3Rpb24tcmVhZGluZXNzLm1kKS4KX1BFTkRJTkdfU1RBVEVTOiBkaWN0W3N0ciwgdHVwbGVbc3RyLCBmbG9hdF1dID0ge30KX1BFTkRJTkdfTE9DSyA9IHRocmVhZGluZy5Mb2NrKCkKCgpkZWYgX25vbmNlX2tleShub25jZTogc3RyKSAtPiBzdHI6CiAgICByZXR1cm4gaGFzaGxpYi5zaGEyNTYobm9uY2UuZW5jb2RlKCJ1dGYtOCIpKS5oZXhkaWdlc3QoKQoKCmRlZiBiZWdpbl9jb25uZWN0KHVzZXJfaWQ6IHN0cikgLT4gc3RyOgogICAgIiIiU3RhcnQgYSBjb25uZWN0IGZsb3c6IG1pbnQgYSBvbmUtdGltZSBub25jZSBhbmQgdGhlIGF1dGhvcml6ZSBVUkwuIiIiCiAgICBub25jZSA9IHNlY3JldHMudG9rZW5fdXJsc2FmZSgyNCkKICAgIG5vdyA9IHRpbWUudGltZSgpCiAgICB3aXRoIF9QRU5ESU5HX0xPQ0s6CiAgICAgICAgZXhwaXJlZCA9IFtrIGZvciBrLCAoXywgZXhwKSBpbiBfUEVORElOR19TVEFURVMuaXRlbXMoKSBpZiBleHAgPD0gbm93XQogICAgICAgIGZvciBrZXkgaW4gZXhwaXJlZDoKICAgICAgICAgICAgZGVsIF9QRU5ESU5HX1NUQVRFU1trZXldCiAgICAgICAgX1BFTkRJTkdfU1RBVEVTW19ub25jZV9rZXkobm9uY2UpXSA9ICh1c2VyX2lkLCBub3cgKyBfU1RBVEVfVFRMX01JTlVURVMgKiA2MCkKICAgIHJldHVybiBidWlsZF9hdXRob3JpemVfdXJsKHVzZXJfaWQsIHN0YXRlPW1ha2Vfc3RhdGUodXNlcl9pZCwgbm9uY2UpKQoKCmRlZiBjb25zdW1lX2Nvbm5lY3Rfc3RhdGUodG9rZW46IHN0cikgLT4gc3RyOgogICAgIiIiVmFsaWRhdGUgYSBjYWxsYmFjayBzdGF0ZSBhbmQgYnVybiBpdDsgcmV0dXJuIHRoZSB1c2VyIGlkLgoKICAgIFJhaXNlcyA0MDAgZm9yIGEgYmFkIHNpZ25hdHVyZSwgYW4gdW5rbm93bi9hbHJlYWR5LXVzZWQgbm9uY2UsIGEKICAgIG5vbmNlIG1pbnRlZCBmb3IgYSBkaWZmZXJlbnQgYWNjb3VudCwgb3IgYW4gZXhwaXJlZCBmbG93LgogICAgIiIiCiAgICB1c2VyX2lkLCBub25jZSA9IHBhcnNlX3N0YXRlX2NsYWltcyh0b2tlbikKICAgIGlmIG5vdCBub25jZToKICAgICAgICByYWlzZSBHaXRIdWJDb25uZWN0RXJyb3IoNDAwLCAiSW52YWxpZCBvciBleHBpcmVkIEdpdEh1YiBjb25uZWN0IHN0YXRlLiIpCiAgICB3aXRoIF9QRU5ESU5HX0xPQ0s6CiAgICAgICAgcGVuZGluZyA9IF9QRU5ESU5HX1NUQVRFUy5wb3AoX25vbmNlX2tleShub25jZSksIE5vbmUpCiAgICBpZiBwZW5kaW5nIGlzIE5vbmUgb3IgcGVuZGluZ1swXSAhPSB1c2VyX2lkIG9yIHBlbmRpbmdbMV0gPD0gdGltZS50aW1lKCk6CiAgICAgICAgcmFpc2UgR2l0SHViQ29ubmVjdEVycm9yKDQwMCwgIkludmFsaWQgb3IgZXhwaXJlZCBHaXRIdWIgY29ubmVjdCBzdGF0ZS4iKQogICAgcmV0dXJuIHVzZXJfaWQKCgpkZWYgYnVpbGRfYXV0aG9yaXplX3VybCh1c2VyX2lkOiBzdHIsICosIHN0YXRlOiBzdHIgfCBOb25lID0gTm9uZSkgLT4gc3RyOgogICAgcGFyYW1zID0gewogICAgICAgICJjbGllbnRfaWQiOiBzZXR0aW5ncy5naXRodWJfY29ubmVjdF9jbGllbnRfaWQsCiAgICAgICAgInJlZGlyZWN0X3VyaSI6IHJlZGlyZWN0X3VyaSgpLAogICAgICAgICJzY29wZSI6IF9TQ09QRSwKICAgICAgICAic3RhdGUiOiBzdGF0ZSBpZiBzdGF0ZSBpcyBub3QgTm9uZSBlbHNlIG1ha2Vfc3RhdGUodXNlcl9pZCksCiAgICB9CiAgICByZXR1cm4gZiJ7X0FVVEhPUklaRV9VUkx9P3t1cmxlbmNvZGUocGFyYW1zKX0iCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyBHaXRIdWIgQVBJIChodHRweDsgY2xpZW50IGluamVjdGFibGUgZm9yIHRlc3RzKQojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKCmRlZiBfY2xpZW50KGNsaWVudDogaHR0cHguQ2xpZW50IHwgTm9uZSkgLT4gaHR0cHguQ2xpZW50OgogICAgcmV0dXJuIGNsaWVudCBpZiBjbGllbnQgaXMgbm90IE5vbmUgZWxzZSBodHRweC5DbGllbnQodGltZW91dD0zMC4wKQoKCmRlZiBleGNoYW5nZV9jb2RlKGNvZGU6IHN0ciwgKiwgY2xpZW50OiBodHRweC5DbGllbnQgfCBOb25lID0gTm9uZSkgLT4gZGljdFtzdHIsIEFueV06CiAgICAiIiJTd2FwIHRoZSBPQXV0aCBjb2RlIGZvciBhbiBhY2Nlc3MgdG9rZW47IHJhaXNlcyA1MDIgb24gZmFpbHVyZS4iIiIKICAgIGh0dHAgPSBfY2xpZW50KGNsaWVudCkKICAgIHRyeToKICAgICAgICByZXNwb25zZSA9IGh0dHAucG9zdCgKICAgICAgICAgICAgX1RPS0VOX1VSTCwKICAgICAgICAgICAgZGF0YT17CiAgICAgICAgICAgICAgICAiY2xpZW50X2lkIjogc2V0dGluZ3MuZ2l0aHViX2Nvbm5lY3RfY2xpZW50X2lkLAogICAgICAgICAgICAgICAgImNsaWVudF9zZWNyZXQiOiBzZXR0aW5ncy5naXRodWJfY29ubmVjdF9jbGllbnRfc2VjcmV0LAogICAgICAgICAgICAgICAgImNvZGUiOiBjb2RlLAogICAgICAgICAgICAgICAgInJlZGlyZWN0X3VyaSI6IHJlZGlyZWN0X3VyaSgpLAogICAgICAgICAgICB9LAogICAgICAgICAgICBoZWFkZXJzPXsiQWNjZXB0IjogImFwcGxpY2F0aW9uL2pzb24ifSwKICAgICAgICApCiAgICAgICAgcmVzcG9uc2UucmFpc2VfZm9yX3N0YXR1cygpCiAgICAgICAgZGF0YSA9IHJlc3BvbnNlLmpzb24oKQogICAgZXhjZXB0IChodHRweC5IVFRQRXJyb3IsIFZhbHVlRXJyb3IpIGFzIGV4YzoKICAgICAgICBsb2cud2FybmluZygiZ2l0aHViX2Nvbm5lY3RfdG9rZW5fZXhjaGFuZ2VfZmFpbGVkIiwgZXJyb3I9cmVwcihleGMpKQogICAgICAgIHJhaXNlIEdpdEh1YkNvbm5lY3RFcnJvcig1MDIsICJHaXRIdWIgdG9rZW4gZXhjaGFuZ2UgZmFpbGVkLiIpIGZyb20gZXhjCiAgICBpZiBub3QgaXNpbnN0YW5jZShkYXRhLCBkaWN0KSBvciBub3QgZGF0YS5nZXQoImFjY2Vzc190b2tlbiIpOgogICAgICAgIGxvZy53YXJuaW5nKCJnaXRodWJfY29ubmVjdF90b2tlbl9leGNoYW5nZV9mYWlsZWQiLCBlcnJvcj0ibm8gYWNjZXNzX3Rva2VuIGluIHJlc3BvbnNlIikKICAgICAgICByYWlzZSBHaXRIdWJDb25uZWN0RXJyb3IoNTAyLCAiR2l0SHViIHRva2VuIGV4Y2hhbmdlIGZhaWxlZC4iKQogICAgcmV0dXJuIGRhdGEKCgpkZWYgX2FwaV9nZXQocGF0aDogc3RyLCBhY2Nlc3NfdG9rZW46IHN0ciwgKiwgY2xpZW50OiBodHRweC5DbGllbnQgfCBOb25lID0gTm9uZSkgLT4gQW55OgogICAgaHR0cCA9IF9jbGllbnQoY2xpZW50KQogICAgdHJ5OgogICAgICAgIHJlc3BvbnNlID0gaHR0cC5nZXQoCiAgICAgICAgICAgIGYie19BUElfQkFTRX17cGF0aH0iLAogICAgICAgICAgICBoZWFkZXJzPXsKICAgICAgICAgICAgICAgICJBdXRob3JpemF0aW9uIjogZiJCZWFyZXIge2FjY2Vzc190b2tlbn0iLAogICAgICAgICAgICAgICAgIkFjY2VwdCI6ICJhcHBsaWNhdGlvbi92bmQuZ2l0aHViK2pzb24iLAogICAgICAgICAgICAgICAgIlgtR2l0SHViLUFwaS1WZXJzaW9uIjogIjIwMjItMTEtMjgiLAogICAgICAgICAgICB9LAogICAgICAgICkKICAgICAgICByZXNwb25zZS5yYWlzZV9mb3Jfc3RhdHVzKCkKICAgICAgICByZXR1cm4gcmVzcG9uc2UuanNvbigpCiAgICBleGNlcHQgKGh0dHB4LkhUVFBFcnJvciwgVmFsdWVFcnJvcikgYXMgZXhjOgogICAgICAgIGxvZy53YXJuaW5nKCJnaXRodWJfYXBpX2ZhaWxlZCIsIHBhdGg9cGF0aCwgZXJyb3I9cmVwcihleGMpKQogICAgICAgIHJhaXNlIEdpdEh1YkNvbm5lY3RFcnJvcig1MDIsICJHaXRIdWIgQVBJIHJlcXVlc3QgZmFpbGVkLiIpIGZyb20gZXhjCgoKZGVmIHJldm9rZV90b2tlbihhY2Nlc3NfdG9rZW46IHN0ciwgKiwgY2xpZW50OiBodHRweC5DbGllbnQgfCBOb25lID0gTm9uZSkgLT4gYm9vbDoKICAgICIiIkJlc3QtZWZmb3J0IHJldm9jYXRpb24gb2YgYSBjb25uZWN0IHRva2VuIGF0IEdpdEh1YiAoYXVkaXQgSC0yKS4KCiAgICBgYERFTEVURSAvYXBwbGljYXRpb25zL3tjbGllbnRfaWR9L3Rva2VuYGAgd2l0aCB0aGUgT0F1dGggYXBwJ3MKICAgIG93biBjcmVkZW50aWFscy4gRGlzY29ubmVjdCB1c2VkIHRvIGRlbGV0ZSBvbmx5IHRoZSBsb2NhbCByb3csIHNvCiAgICBhIHRva2VuIHRoZSBjdXN0b21lciBiZWxpZXZlZCBkaXNjb25uZWN0ZWQgc3RheWVkIHZhbGlkIGFueXdoZXJlCiAgICBlbHNlIGl0IG1pZ2h0IGhhdmUgbGVha2VkLiBSZXR1cm5zIFRydWUgd2hlbiBHaXRIdWIgY29uZmlybXMgdGhlCiAgICB0b2tlbiBpcyBnb25lICgyMDQsIG9yIDQwNCDigJQgYWxyZWFkeSBpbnZhbGlkKTsgRmFsc2Ugb24gYW55CiAgICBmYWlsdXJlLCB3aGljaCB0aGUgY2FsbGVyIGxvZ3Mg4oCUIGxvY2FsIGRlbGV0aW9uIHByb2NlZWRzIGVpdGhlcgogICAgd2F5LCBiZWNhdXNlIGtlZXBpbmcgYSB0b2tlbiB3ZSBjYW5ub3QgcmV2b2tlIGhlbHBzIG5vIG9uZS4KICAgICIiIgogICAgaWYgbm90IHNldHRpbmdzLmdpdGh1Yl9jb25uZWN0X2NsaWVudF9pZCBvciBub3Qgc2V0dGluZ3MuZ2l0aHViX2Nvbm5lY3RfY2xpZW50X3NlY3JldDoKICAgICAgICByZXR1cm4gRmFsc2UKICAgIGh0dHAgPSBfY2xpZW50KGNsaWVudCkKICAgIHRyeToKICAgICAgICByZXNwb25zZSA9IGh0dHAucmVxdWVzdCgKICAgICAgICAgICAgIkRFTEVURSIsCiAgICAgICAgICAgIGYie19BUElfQkFTRX0vYXBwbGljYXRpb25zL3tzZXR0aW5ncy5naXRodWJfY29ubmVjdF9jbGllbnRfaWR9L3Rva2VuIiwKICAgICAgICAgICAgYXV0aD0oCiAgICAgICAgICAgICAgICBzZXR0aW5ncy5naXRodWJfY29ubmVjdF9jbGllbnRfaWQsCiAgICAgICAgICAgICAgICBzZXR0aW5ncy5naXRodWJfY29ubmVjdF9jbGllbnRfc2VjcmV0LAogICAgICAgICAgICApLAogICAgICAgICAgICBqc29uPXsiYWNjZXNzX3Rva2VuIjogYWNjZXNzX3Rva2VufSwKICAgICAgICAgICAgaGVhZGVycz17CiAgICAgICAgICAgICAgICAiQWNjZXB0IjogImFwcGxpY2F0aW9uL3ZuZC5naXRodWIranNvbiIsCiAgICAgICAgICAgICAgICAiWC1HaXRIdWItQXBpLVZlcnNpb24iOiAiMjAyMi0xMS0yOCIsCiAgICAgICAgICAgIH0sCiAgICAgICAgKQogICAgZXhjZXB0IGh0dHB4LkhUVFBFcnJvciBhcyBleGM6CiAgICAgICAgbG9nLndhcm5pbmcoImdpdGh1Yl90b2tlbl9yZXZva2VfZmFpbGVkIiwgZXJyb3I9cmVwcihleGMpKQogICAgICAgIHJldHVybiBGYWxzZQogICAgaWYgcmVzcG9uc2Uuc3RhdHVzX2NvZGUgaW4gKDIwNCwgNDA0KToKICAgICAgICByZXR1cm4gVHJ1ZQogICAgbG9nLndhcm5pbmcoImdpdGh1Yl90b2tlbl9yZXZva2VfZmFpbGVkIiwgc3RhdHVzX2NvZGU9cmVzcG9uc2Uuc3RhdHVzX2NvZGUpCiAgICByZXR1cm4gRmFsc2UKCgpkZWYgZmV0Y2hfbG9naW4oYWNjZXNzX3Rva2VuOiBzdHIsICosIGNsaWVudDogaHR0cHguQ2xpZW50IHwgTm9uZSA9IE5vbmUpIC0+IHN0cjoKICAgIGRhdGEgPSBfYXBpX2dldCgiL3VzZXIiLCBhY2Nlc3NfdG9rZW4sIGNsaWVudD1jbGllbnQpCiAgICBsb2dpbiA9IGRhdGEuZ2V0KCJsb2dpbiIpIGlmIGlzaW5zdGFuY2UoZGF0YSwgZGljdCkgZWxzZSBOb25lCiAgICBpZiBub3QgbG9naW46CiAgICAgICAgcmFpc2UgR2l0SHViQ29ubmVjdEVycm9yKDUwMiwgIkdpdEh1YiBBUEkgcmVxdWVzdCBmYWlsZWQuIikKICAgIHJldHVybiBzdHIobG9naW4pCgoKZGVmIGxpc3RfcmVwb3MoYWNjZXNzX3Rva2VuOiBzdHIsICosIGNsaWVudDogaHR0cHguQ2xpZW50IHwgTm9uZSA9IE5vbmUpIC0+IGxpc3RbZGljdFtzdHIsIEFueV1dOgogICAgIiIiVGhlIGNvbm5lY3RlZCBhY2NvdW50J3MgcmVwb3MgKG93bmVyICsgY29sbGFib3JhdG9yKSwgbmV3ZXN0IGZpcnN0LiIiIgogICAgZGF0YSA9IF9hcGlfZ2V0KAogICAgICAgICIvdXNlci9yZXBvcz9wZXJfcGFnZT0xMDAmc29ydD11cGRhdGVkJmFmZmlsaWF0aW9uPW93bmVyLGNvbGxhYm9yYXRvciIsCiAgICAgICAgYWNjZXNzX3Rva2VuLAogICAgICAgIGNsaWVudD1jbGllbnQsCiAgICApCiAgICBpZiBub3QgaXNpbnN0YW5jZShkYXRhLCBsaXN0KToKICAgICAgICByYWlzZSBHaXRIdWJDb25uZWN0RXJyb3IoNTAyLCAiR2l0SHViIEFQSSByZXF1ZXN0IGZhaWxlZC4iKQogICAgcmVwb3M6IGxpc3RbZGljdFtzdHIsIEFueV1dID0gW10KICAgIGZvciBpdGVtIGluIGRhdGE6CiAgICAgICAgaWYgbm90IGlzaW5zdGFuY2UoaXRlbSwgZGljdCkgb3Igbm90IGl0ZW0uZ2V0KCJmdWxsX25hbWUiKToKICAgICAgICAgICAgY29udGludWUKICAgICAgICByZXBvcy5hcHBlbmQoCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAgICJmdWxsX25hbWUiOiBzdHIoaXRlbVsiZnVsbF9uYW1lIl0pLAogICAgICAgICAgICAgICAgIm5hbWUiOiBzdHIoaXRlbS5nZXQoIm5hbWUiKSBvciAiIiksCiAgICAgICAgICAgICAgICAicHJpdmF0ZSI6IGJvb2woaXRlbS5nZXQoInByaXZhdGUiKSksCiAgICAgICAgICAgICAgICAibGFuZ3VhZ2UiOiBzdHIoaXRlbVsibGFuZ3VhZ2UiXSkgaWYgaXRlbS5nZXQoImxhbmd1YWdlIikgZWxzZSBOb25lLAogICAgICAgICAgICAgICAgImNsb25lX3VybCI6IHN0cihpdGVtLmdldCgiY2xvbmVfdXJsIikgb3IgIiIpLAogICAgICAgICAgICAgICAgInVwZGF0ZWRfYXQiOiBzdHIoaXRlbS5nZXQoInVwZGF0ZWRfYXQiKSBvciAiIiksCiAgICAgICAgICAgIH0KICAgICAgICApCiAgICByZXR1cm4gcmVwb3MKCgpkZWYgZmV0Y2hfcmVwbygKICAgIGFjY2Vzc190b2tlbjogc3RyLCBmdWxsX25hbWU6IHN0ciwgKiwgY2xpZW50OiBodHRweC5DbGllbnQgfCBOb25lID0gTm9uZQopIC0+IGRpY3Rbc3RyLCBBbnldOgogICAgIiIiT25lIHJlcG8gYnkgZnVsbCBuYW1lIOKAlCB0aGUgb3duZXJzaGlwL2FjY2VzcyBjaGVjayBiZWZvcmUgaW5nZXN0LiIiIgogICAgZGF0YSA9IF9hcGlfZ2V0KGYiL3JlcG9zL3tmdWxsX25hbWV9IiwgYWNjZXNzX3Rva2VuLCBjbGllbnQ9Y2xpZW50KQogICAgaWYgbm90IGlzaW5zdGFuY2UoZGF0YSwgZGljdCkgb3Igbm90IGRhdGEuZ2V0KCJjbG9uZV91cmwiKToKICAgICAgICByYWlzZSBHaXRIdWJDb25uZWN0RXJyb3IoNTAyLCAiR2l0SHViIEFQSSByZXF1ZXN0IGZhaWxlZC4iKQogICAgcmV0dXJuIHsKICAgICAgICAiZnVsbF9uYW1lIjogc3RyKGRhdGEuZ2V0KCJmdWxsX25hbWUiKSBvciBmdWxsX25hbWUpLAogICAgICAgICJwcml2YXRlIjogYm9vbChkYXRhLmdldCgicHJpdmF0ZSIpKSwKICAgICAgICAiY2xvbmVfdXJsIjogc3RyKGRhdGFbImNsb25lX3VybCJdKSwKICAgIH0KCgpfX2FsbF9fID0gWwogICAgIkdpdEh1YkNvbm5lY3RFcnJvciIsCiAgICAiYmVnaW5fY29ubmVjdCIsCiAgICAiYnVpbGRfYXV0aG9yaXplX3VybCIsCiAgICAiY29ubmVjdF9jb25maWd1cmVkIiwKICAgICJjb25zdW1lX2Nvbm5lY3Rfc3RhdGUiLAogICAgImV4Y2hhbmdlX2NvZGUiLAogICAgImZldGNoX2xvZ2luIiwKICAgICJmZXRjaF9yZXBvIiwKICAgICJsaXN0X3JlcG9zIiwKICAgICJtYWtlX3N0YXRlIiwKICAgICJwYXJzZV9zdGF0ZSIsCiAgICAicGFyc2Vfc3RhdGVfY2xhaW1zIiwKICAgICJyZWRpcmVjdF91cmkiLAogICAgInJldm9rZV90b2tlbiIsCl0K
+"""Connect GitHub — OAuth repo access for customer accounts.
+
+This is deliberately separate from GitHub *social login*
+(``apps/api/core/oauth.py``): social login proves identity and holds
+no repo access, while this flow requests ``repo`` scope so the agent
+can list and clone the customer's own repositories (including private
+ones). It ships as the OAuth fallback described in
+docs/private-repos.md — a GitHub App with installation tokens remains
+the preferred long-term design, but it cannot be registered or tested
+end-to-end from this codebase alone (it needs Samuel to create the
+App in GitHub settings), whereas the OAuth App flow is completable
+with two env vars.
+
+Credential rules (the reason this design is acceptable):
+
+- the access token is stored **server-side only**, in the user store,
+  and is never returned by any endpoint after connect;
+- it is used only for GitHub API calls made on behalf of the owning
+  user, and for clones via :func:`customer_repos.github_auth_env`
+  (environment channel — never argv, never the URL, never persisted);
+- a customer can only ever list/clone repos *their own token* can
+  reach, and ingestion lands in the repo bucket of *their own* API
+  key, verified against the user store in the route;
+- the stored token is encrypted at rest (see core/token_crypto.py);
+- disconnect deletes the stored token immediately AND revokes it at
+  GitHub (best effort — see :func:`revoke_token`);
+- the connect ``state`` is one-time and initiation-bound: the nonce
+  minted by the authenticated /connect/start call is consumed by
+  the callback (see :func:`begin_connect`/:func:`consume_connect_state`).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import secrets
+import threading
+import time
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from urllib.parse import urlencode
+
+import httpx
+import jwt
+import structlog
+from fastapi import HTTPException
+
+from apps.api.core.config import settings
+
+log = structlog.get_logger(__name__)
+
+_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
+_TOKEN_URL = "https://github.com/login/oauth/access_token"
+_API_BASE = "https://api.github.com"
+_STATE_TYPE = "github_connect_state"
+_STATE_TTL_MINUTES = 10
+_SCOPE = "repo"
+
+
+class GitHubConnectError(HTTPException):
+    """A connect-flow failure with a client-facing status and detail."""
+
+
+def connect_configured() -> bool:
+    return settings.github_connect_enabled
+
+
+def redirect_uri() -> str:
+    return f"{settings.api_public_base_url}/v1/auth/github/connect/callback"
+
+
+# ---------------------------------------------------------------------------
+# Signed state (binds the OAuth round-trip to the initiating user)
+# ---------------------------------------------------------------------------
+
+
+def make_state(user_id: str, nonce: str = "") -> str:
+    now = datetime.now(UTC)
+    payload = {
+        "sub": user_id,
+        "type": _STATE_TYPE,
+        "nonce": nonce,
+        "iat": now,
+        "exp": now + timedelta(minutes=_STATE_TTL_MINUTES),
+    }
+    return jwt.encode(payload, settings.secret_key, algorithm="HS256")
+
+
+def parse_state_claims(token: str) -> tuple[str, str]:
+    """Return (user id, nonce) a connect state token names; 400 otherwise."""
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
+    except jwt.PyJWTError as exc:
+        raise GitHubConnectError(400, "Invalid or expired GitHub connect state.") from exc
+    if payload.get("type") != _STATE_TYPE or not isinstance(payload.get("sub"), str):
+        raise GitHubConnectError(400, "Invalid or expired GitHub connect state.")
+    return str(payload["sub"]), str(payload.get("nonce") or "")
+
+
+def parse_state(token: str) -> str:
+    """Return the user id a connect state token names; 400 otherwise."""
+    return parse_state_claims(token)[0]
+
+
+# One-time, initiation-bound state (audit finding M-7): the social
+# login flow binds its state to the initiating browser with a cookie;
+# the connect flow starts from an authenticated API call (no browser
+# navigation to carry a cookie from), so instead the nonce minted at
+# /connect/start is recorded server-side against the initiating
+# account and CONSUMED by the callback. A state token therefore works
+# exactly once, only within its TTL, and only for a flow an
+# authenticated session of the same account actually started — a
+# leaked or replayed callback URL is useless. The registry is
+# process-local with a 10-minute TTL, the same single-instance
+# caveat as the rate limiter (docs/production-readiness.md).
+_PENDING_STATES: dict[str, tuple[str, float]] = {}
+_PENDING_LOCK = threading.Lock()
+
+
+def _nonce_key(nonce: str) -> str:
+    return hashlib.sha256(nonce.encode("utf-8")).hexdigest()
+
+
+def begin_connect(user_id: str) -> str:
+    """Start a connect flow: mint a one-time nonce and the authorize URL."""
+    nonce = secrets.token_urlsafe(24)
+    now = time.time()
+    with _PENDING_LOCK:
+        expired = [k for k, (_, exp) in _PENDING_STATES.items() if exp <= now]
+        for key in expired:
+            del _PENDING_STATES[key]
+        _PENDING_STATES[_nonce_key(nonce)] = (user_id, now + _STATE_TTL_MINUTES * 60)
+    return build_authorize_url(user_id, state=make_state(user_id, nonce))
+
+
+def consume_connect_state(token: str) -> str:
+    """Validate a callback state and burn it; return the user id.
+
+    Raises 400 for a bad signature, an unknown/already-used nonce, a
+    nonce minted for a different account, or an expired flow.
+    """
+    user_id, nonce = parse_state_claims(token)
+    if not nonce:
+        raise GitHubConnectError(400, "Invalid or expired GitHub connect state.")
+    with _PENDING_LOCK:
+        pending = _PENDING_STATES.pop(_nonce_key(nonce), None)
+    if pending is None or pending[0] != user_id or pending[1] <= time.time():
+        raise GitHubConnectError(400, "Invalid or expired GitHub connect state.")
+    return user_id
+
+
+def build_authorize_url(user_id: str, *, state: str | None = None) -> str:
+    params = {
+        "client_id": settings.github_connect_client_id,
+        "redirect_uri": redirect_uri(),
+        "scope": _SCOPE,
+        "state": state if state is not None else make_state(user_id),
+    }
+    return f"{_AUTHORIZE_URL}?{urlencode(params)}"
+
+
+# ---------------------------------------------------------------------------
+# GitHub API (httpx; client injectable for tests)
+# ---------------------------------------------------------------------------
+
+
+def _client(client: httpx.Client | None) -> httpx.Client:
+    return client if client is not None else httpx.Client(timeout=30.0)
+
+
+def exchange_code(code: str, *, client: httpx.Client | None = None) -> dict[str, Any]:
+    """Swap the OAuth code for an access token; raises 502 on failure."""
+    http = _client(client)
+    try:
+        response = http.post(
+            _TOKEN_URL,
+            data={
+                "client_id": settings.github_connect_client_id,
+                "client_secret": settings.github_connect_client_secret,
+                "code": code,
+                "redirect_uri": redirect_uri(),
+            },
+            headers={"Accept": "application/json"},
+        )
+        response.raise_for_status()
+        data = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("github_connect_token_exchange_failed", error=repr(exc))
+        raise GitHubConnectError(502, "GitHub token exchange failed.") from exc
+    if not isinstance(data, dict) or not data.get("access_token"):
+        log.warning("github_connect_token_exchange_failed", error="no access_token in response")
+        raise GitHubConnectError(502, "GitHub token exchange failed.")
+    return data
+
+
+def _api_get(path: str, access_token: str, *, client: httpx.Client | None = None) -> Any:
+    http = _client(client)
+    try:
+        response = http.get(
+            f"{_API_BASE}{path}",
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+        )
+        response.raise_for_status()
+        return response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("github_api_failed", path=path, error=repr(exc))
+        raise GitHubConnectError(502, "GitHub API request failed.") from exc
+
+
+def revoke_token(access_token: str, *, client: httpx.Client | None = None) -> bool:
+    """Best-effort revocation of a connect token at GitHub (audit H-2).
+
+    ``DELETE /applications/{client_id}/token`` with the OAuth app's
+    own credentials. Disconnect used to delete only the local row, so
+    a token the customer believed disconnected stayed valid anywhere
+    else it might have leaked. Returns True when GitHub confirms the
+    token is gone (204, or 404 — already invalid); False on any
+    failure, which the caller logs — local deletion proceeds either
+    way, because keeping a token we cannot revoke helps no one.
+    """
+    if not settings.github_connect_client_id or not settings.github_connect_client_secret:
+        return False
+    http = _client(client)
+    try:
+        response = http.request(
+            "DELETE",
+            f"{_API_BASE}/applications/{settings.github_connect_client_id}/token",
+            auth=(
+                settings.github_connect_client_id,
+                settings.github_connect_client_secret,
+            ),
+            json={"access_token": access_token},
+            headers={
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+        )
+    except httpx.HTTPError as exc:
+        log.warning("github_token_revoke_failed", error=repr(exc))
+        return False
+    if response.status_code in (204, 404):
+        return True
+    log.warning("github_token_revoke_failed", status_code=response.status_code)
+    return False
+
+
+def fetch_login(access_token: str, *, client: httpx.Client | None = None) -> str:
+    data = _api_get("/user", access_token, client=client)
+    login = data.get("login") if isinstance(data, dict) else None
+    if not login:
+        raise GitHubConnectError(502, "GitHub API request failed.")
+    return str(login)
+
+
+def list_repos(access_token: str, *, client: httpx.Client | None = None) -> list[dict[str, Any]]:
+    """The connected account's repos (owner + collaborator), newest first."""
+    data = _api_get(
+        "/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator",
+        access_token,
+        client=client,
+    )
+    if not isinstance(data, list):
+        raise GitHubConnectError(502, "GitHub API request failed.")
+    repos: list[dict[str, Any]] = []
+    for item in data:
+        if not isinstance(item, dict) or not item.get("full_name"):
+            continue
+        repos.append(
+            {
+                "full_name": str(item["full_name"]),
+                "name": str(item.get("name") or ""),
+                "private": bool(item.get("private")),
+                "language": str(item["language"]) if item.get("language") else None,
+                "clone_url": str(item.get("clone_url") or ""),
+                "updated_at": str(item.get("updated_at") or ""),
+            }
+        )
+    return repos
+
+
+def fetch_repo(
+    access_token: str, full_name: str, *, client: httpx.Client | None = None
+) -> dict[str, Any]:
+    """One repo by full name — the ownership/access check before ingest."""
+    data = _api_get(f"/repos/{full_name}", access_token, client=client)
+    if not isinstance(data, dict) or not data.get("clone_url"):
+        raise GitHubConnectError(502, "GitHub API request failed.")
+    return {
+        "full_name": str(data.get("full_name") or full_name),
+        "private": bool(data.get("private")),
+        "clone_url": str(data["clone_url"]),
+    }
+
+
+__all__ = [
+    "GitHubConnectError",
+    "begin_connect",
+    "build_authorize_url",
+    "connect_configured",
+    "consume_connect_state",
+    "exchange_code",
+    "fetch_login",
+    "fetch_repo",
+    "list_repos",
+    "make_state",
+    "parse_state",
+    "parse_state_claims",
+    "redirect_uri",
+    "revoke_token",
+]

@@ -1,1 +1,402 @@
-IiIiQmlsbGluZzogUGF5c3RhY2sgY2hlY2tvdXQvd2ViaG9vay9jYWxsYmFjaywgR29vZ2xlIFBheSBib3VuZGFyeS4KClBheXN0YWNrIGFuZCBTdHJpcGUgYXJlIGZha2VkIHdpdGggaHR0cHggTW9ja1RyYW5zcG9ydCBhdCB0aGUgYWRhcHRlcgpsZXZlbCBhbmQgYnkgbW9ua2V5cGF0Y2hpbmcgYWRhcHRlciBmdW5jdGlvbnMgYXQgdGhlIHJvdXRlIGxldmVsIOKAlAp0aGUgU2t5bGluZSBQaGFzZSA2IG1vY2sgcGF0dGVybi4gTm8gcmVhbCBrZXlzOiB0aGUgdGVzdCBzZWNyZXQgaXMgYQptYXJrZXIgc3RyaW5nIHVzZWQgdG8gY29tcHV0ZSBnZW51aW5lIEhNQUMgc2lnbmF0dXJlcyBsb2NhbGx5LgoiIiIKCmZyb20gX19mdXR1cmVfXyBpbXBvcnQgYW5ub3RhdGlvbnMKCmltcG9ydCBoYXNobGliCmltcG9ydCBobWFjCmltcG9ydCBqc29uCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aApmcm9tIHR5cGluZyBpbXBvcnQgQW55CgppbXBvcnQgaHR0cHgKaW1wb3J0IHB5dGVzdApmcm9tIGFwcHMuYXBpLmNvcmUgaW1wb3J0IHBheW1lbnRzCmZyb20gYXBwcy5hcGkuY29yZS5jb25maWcgaW1wb3J0IHNldHRpbmdzCmZyb20gYXBwcy5hcGkuY29yZS5wZXJzaXN0ZW5jZSBpbXBvcnQgUGF5bWVudFRyYW5zYWN0aW9uUmVjb3JkCmZyb20gYXBwcy5hcGkuY29yZS5zZWN1cml0eSBpbXBvcnQgaGFzaF9hcGlfa2V5CmZyb20gYXBwcy5hcGkubWFpbiBpbXBvcnQgY3JlYXRlX2FwcApmcm9tIGZhc3RhcGkudGVzdGNsaWVudCBpbXBvcnQgVGVzdENsaWVudAoKRU5WX0tFWSA9ICJhbV9lbnZfdGVzdC1rZXkiCkhBU0hFUyA9IGhhc2hfYXBpX2tleShFTlZfS0VZKQpTRUNSRVQgPSAic2tfdGVzdF9GQUtFX1NFQ1JFVCIKUEFTU1dPUkQgPSAiY29ycmVjdCBob3JzZSBiYXR0ZXJ5IgoKCmRlZiBfYmVhcmVyKHRva2VuOiBzdHIpIC0+IGRpY3Rbc3RyLCBzdHJdOgogICAgcmV0dXJuIHsiQXV0aG9yaXphdGlvbiI6IGYiQmVhcmVyIHt0b2tlbn0ifQoKCkBweXRlc3QuZml4dHVyZSgpCmRlZiBjbGllbnQobW9ua2V5cGF0Y2g6IHB5dGVzdC5Nb25rZXlQYXRjaCwgdG1wX3BhdGg6IFBhdGgpIC0+IFRlc3RDbGllbnQ6CiAgICBtb25rZXlwYXRjaC5zZXRhdHRyKHNldHRpbmdzLCAiYXBpX2tleV9oYXNoZXMiLCBIQVNIRVMpCiAgICBtb25rZXlwYXRjaC5zZXRhdHRyKHNldHRpbmdzLCAiY3VzdG9tZXJfd29ya3NwYWNlX3Jvb3QiLCBzdHIodG1wX3BhdGggLyAid3MiKSkKICAgIHJldHVybiBUZXN0Q2xpZW50KGNyZWF0ZV9hcHAoKSkKCgpkZWYgX3JlZ2lzdGVyKGNsaWVudDogVGVzdENsaWVudCwgZW1haWw6IHN0ciA9ICJhZGFAZXhhbXBsZS5jb20iKSAtPiBkaWN0W3N0ciwgQW55XToKICAgIHJlc3BvbnNlID0gY2xpZW50LnBvc3QoIi92MS9hdXRoL3JlZ2lzdGVyIiwganNvbj17ImVtYWlsIjogZW1haWwsICJwYXNzd29yZCI6IFBBU1NXT1JEfSkKICAgIGFzc2VydCByZXNwb25zZS5zdGF0dXNfY29kZSA9PSAyMDEsIHJlc3BvbnNlLnRleHQKICAgIHJldHVybiByZXNwb25zZS5qc29uKCkKCgpkZWYgX3RpZXIoY2xpZW50OiBUZXN0Q2xpZW50LCB0b2tlbjogc3RyKSAtPiBzdHI6CiAgICBtZSA9IGNsaWVudC5nZXQoIi92MS9hdXRoL21lIiwgaGVhZGVycz1fYmVhcmVyKHRva2VuKSkKICAgIGFzc2VydCBtZS5zdGF0dXNfY29kZSA9PSAyMDAKICAgIHJldHVybiBzdHIobWUuanNvbigpWyJ0aWVyIl0pCgoKZGVmIF9zaWduKGJvZHk6IGJ5dGVzKSAtPiBzdHI6CiAgICByZXR1cm4gaG1hYy5uZXcoU0VDUkVULmVuY29kZSgpLCBib2R5LCBoYXNobGliLnNoYTUxMikuaGV4ZGlnZXN0KCkKCgpkZWYgX2V2ZW50KHJlZmVyZW5jZTogc3RyLCBhbW91bnQ6IGludCA9IDE0MDAsIGN1cnJlbmN5OiBzdHIgPSAiVVNEIikgLT4gYnl0ZXM6CiAgICByZXR1cm4ganNvbi5kdW1wcygKICAgICAgICB7CiAgICAgICAgICAgICJldmVudCI6ICJjaGFyZ2Uuc3VjY2VzcyIsCiAgICAgICAgICAgICJkYXRhIjogewogICAgICAgICAgICAgICAgInJlZmVyZW5jZSI6IHJlZmVyZW5jZSwKICAgICAgICAgICAgICAgICJhbW91bnQiOiBhbW91bnQsCiAgICAgICAgICAgICAgICAiY3VycmVuY3kiOiBjdXJyZW5jeSwKICAgICAgICAgICAgICAgICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgICAgICAgICAgIH0sCiAgICAgICAgfQogICAgKS5lbmNvZGUoKQoKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgQWRhcHRlciBsZXZlbCAoTW9ja1RyYW5zcG9ydCkKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCgpkZWYgX3JlY29yZChyZWZlcmVuY2U6IHN0ciA9ICJhbV9yZWYxMjMiKSAtPiBQYXltZW50VHJhbnNhY3Rpb25SZWNvcmQ6CiAgICByZXR1cm4gUGF5bWVudFRyYW5zYWN0aW9uUmVjb3JkKAogICAgICAgIHJlZmVyZW5jZT1yZWZlcmVuY2UsCiAgICAgICAgdXNlcl9pZD0idXNlci0xIiwKICAgICAgICBwcm92aWRlcj0icGF5c3RhY2siLAogICAgICAgIHBsYW49InN0YXJ0ZXIiLAogICAgICAgIGFtb3VudF9taW5vcj0xNDAwLAogICAgICAgIGN1cnJlbmN5PSJVU0QiLAogICAgICAgIHN0YXR1cz0iaW5pdGlhbGl6ZWQiLAogICAgICAgIGNyZWF0ZWRfYXQ9IjIwMjYtMTItMDRUMDA6MDA6MDArMDA6MDAiLAogICAgICAgIHBhaWRfYXQ9Tm9uZSwKICAgICkKCgpkZWYgdGVzdF9wYXlzdGFja19pbml0aWFsaXplX3ZpYV9tb2NrX3RyYW5zcG9ydChtb25rZXlwYXRjaDogcHl0ZXN0Lk1vbmtleVBhdGNoKSAtPiBOb25lOgogICAgbW9ua2V5cGF0Y2guc2V0YXR0cihzZXR0aW5ncywgInBheXN0YWNrX3NlY3JldF9rZXkiLCBTRUNSRVQpCiAgICBzZWVuOiBkaWN0W3N0ciwgQW55XSA9IHt9CgogICAgZGVmIGhhbmRsZXIocmVxdWVzdDogaHR0cHguUmVxdWVzdCkgLT4gaHR0cHguUmVzcG9uc2U6CiAgICAgICAgc2VlblsiYXV0aCJdID0gcmVxdWVzdC5oZWFkZXJzWyJBdXRob3JpemF0aW9uIl0KICAgICAgICBzZWVuWyJib2R5Il0gPSBqc29uLmxvYWRzKHJlcXVlc3QuY29udGVudCkKICAgICAgICByZXR1cm4gaHR0cHguUmVzcG9uc2UoCiAgICAgICAgICAgIDIwMCwKICAgICAgICAgICAganNvbj17CiAgICAgICAgICAgICAgICAic3RhdHVzIjogVHJ1ZSwKICAgICAgICAgICAgICAgICJkYXRhIjogeyJhdXRob3JpemF0aW9uX3VybCI6ICJodHRwczovL2NoZWNrb3V0LnBheXN0YWNrLmNvbS9hYmMifSwKICAgICAgICAgICAgfSwKICAgICAgICApCgogICAgaHR0cCA9IGh0dHB4LkNsaWVudCh0cmFuc3BvcnQ9aHR0cHguTW9ja1RyYW5zcG9ydChoYW5kbGVyKSkKICAgIHVybCA9IHBheW1lbnRzLnBheXN0YWNrX2luaXRpYWxpemUoZW1haWw9ImFkYUBleGFtcGxlLmNvbSIsIHJlY29yZD1fcmVjb3JkKCksIGNsaWVudD1odHRwKQogICAgYXNzZXJ0IHVybCA9PSAiaHR0cHM6Ly9jaGVja291dC5wYXlzdGFjay5jb20vYWJjIgogICAgYXNzZXJ0IHNlZW5bImF1dGgiXSA9PSBmIkJlYXJlciB7U0VDUkVUfSIKICAgIGFzc2VydCBzZWVuWyJib2R5Il1bImFtb3VudCJdID09IDE0MDAKICAgIGFzc2VydCBzZWVuWyJib2R5Il1bInJlZmVyZW5jZSJdID09ICJhbV9yZWYxMjMiCiAgICBhc3NlcnQgc2VlblsiYm9keSJdWyJjaGFubmVscyJdID09IFsiY2FyZCJdCgoKZGVmIHRlc3RfcGF5c3RhY2tfaW5pdGlhbGl6ZV9nb29nbGVfcGF5X2NoYW5uZWxfZmxhZyhtb25rZXlwYXRjaDogcHl0ZXN0Lk1vbmtleVBhdGNoKSAtPiBOb25lOgogICAgbW9ua2V5cGF0Y2guc2V0YXR0cihzZXR0aW5ncywgInBheXN0YWNrX3NlY3JldF9rZXkiLCBTRUNSRVQpCiAgICBtb25rZXlwYXRjaC5zZXRhdHRyKHNldHRpbmdzLCAicGF5c3RhY2tfZ29vZ2xlX3BheV9jaGFubmVsIiwgVHJ1ZSkKICAgIHNlZW46IGRpY3Rbc3RyLCBBbnldID0ge30KCiAgICBkZWYgaGFuZGxlcihyZXF1ZXN0OiBodHRweC5SZXF1ZXN0KSAtPiBodHRweC5SZXNwb25zZToKICAgICAgICBzZWVuWyJib2R5Il0gPSBqc29uLmxvYWRzKHJlcXVlc3QuY29udGVudCkKICAgICAgICByZXR1cm4gaHR0cHguUmVzcG9uc2UoMjAwLCBqc29uPXsiZGF0YSI6IHsiYXV0aG9yaXphdGlvbl91cmwiOiAiaHR0cHM6Ly94In19KQoKICAgIGh0dHAgPSBodHRweC5DbGllbnQodHJhbnNwb3J0PWh0dHB4Lk1vY2tUcmFuc3BvcnQoaGFuZGxlcikpCiAgICBwYXltZW50cy5wYXlzdGFja19pbml0aWFsaXplKGVtYWlsPSJhQGIuYyIsIHJlY29yZD1fcmVjb3JkKCksIGNsaWVudD1odHRwKQogICAgYXNzZXJ0IHNlZW5bImJvZHkiXVsiY2hhbm5lbHMiXSA9PSBbImNhcmQiLCAiZ29vZ2xlX3BheSJdCgoKZGVmIHRlc3Rfc2lnbmF0dXJlX3ZlcmlmaWNhdGlvbihtb25rZXlwYXRjaDogcHl0ZXN0Lk1vbmtleVBhdGNoKSAtPiBOb25lOgogICAgbW9ua2V5cGF0Y2guc2V0YXR0cihzZXR0aW5ncywgInBheXN0YWNrX3NlY3JldF9rZXkiLCBTRUNSRVQpCiAgICBib2R5ID0gYid7ImV2ZW50IjoiY2hhcmdlLnN1Y2Nlc3MifScKICAgIGdvb2QgPSBobWFjLm5ldyhTRUNSRVQuZW5jb2RlKCksIGJvZHksIGhhc2hsaWIuc2hhNTEyKS5oZXhkaWdlc3QoKQogICAgYXNzZXJ0IHBheW1lbnRzLnZlcmlmeV9wYXlzdGFja19zaWduYXR1cmUoYm9keSwgZ29vZCkgaXMgVHJ1ZQogICAgYXNzZXJ0IHBheW1lbnRzLnZlcmlmeV9wYXlzdGFja19zaWduYXR1cmUoYm9keSwgImRlYWRiZWVmIikgaXMgRmFsc2UKICAgIGFzc2VydCBwYXltZW50cy52ZXJpZnlfcGF5c3RhY2tfc2lnbmF0dXJlKGJvZHksIE5vbmUpIGlzIEZhbHNlCgoKZGVmIHRlc3RfY2hlY2tfYW1vdW50KCkgLT4gTm9uZToKICAgIHJlY29yZCA9IF9yZWNvcmQoKQogICAgYXNzZXJ0IHBheW1lbnRzLmNoZWNrX2Ftb3VudCgKICAgICAgICByZWNvcmQsIHsiYW1vdW50IjogMTQwMCwgImN1cnJlbmN5IjogIlVTRCIsICJyZWZlcmVuY2UiOiAiYW1fcmVmMTIzIn0KICAgICkKICAgIGFzc2VydCBub3QgcGF5bWVudHMuY2hlY2tfYW1vdW50KAogICAgICAgIHJlY29yZCwgeyJhbW91bnQiOiAxMDAsICJjdXJyZW5jeSI6ICJVU0QiLCAicmVmZXJlbmNlIjogImFtX3JlZjEyMyJ9CiAgICApCiAgICBhc3NlcnQgbm90IHBheW1lbnRzLmNoZWNrX2Ftb3VudCgKICAgICAgICByZWNvcmQsIHsiYW1vdW50IjogMTQwMCwgImN1cnJlbmN5IjogIk5HTiIsICJyZWZlcmVuY2UiOiAiYW1fcmVmMTIzIn0KICAgICkKICAgIGFzc2VydCBub3QgcGF5bWVudHMuY2hlY2tfYW1vdW50KAogICAgICAgIHJlY29yZCwgeyJhbW91bnQiOiAieCIsICJjdXJyZW5jeSI6ICJVU0QiLCAicmVmZXJlbmNlIjogImFtX3JlZjEyMyJ9CiAgICApCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyBSb3V0ZSBsZXZlbDogbm90IGNvbmZpZ3VyZWQKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCgpkZWYgdGVzdF9jaGVja291dF9ub3RfY29uZmlndXJlZF9pc19ob25lc3QoY2xpZW50OiBUZXN0Q2xpZW50KSAtPiBOb25lOgogICAgYm9keSA9IF9yZWdpc3RlcihjbGllbnQpCiAgICBwbGFucyA9IGNsaWVudC5nZXQoIi92MS9hdXRoL2JpbGxpbmcvcGxhbnMiLCBoZWFkZXJzPV9iZWFyZXIoYm9keVsiYWNjZXNzX3Rva2VuIl0pKQogICAgYXNzZXJ0IHBsYW5zLnN0YXR1c19jb2RlID09IDIwMAogICAgZGF0YSA9IHBsYW5zLmpzb24oKQogICAgYXNzZXJ0IGRhdGFbInBheXN0YWNrX2NvbmZpZ3VyZWQiXSBpcyBGYWxzZQogICAgYXNzZXJ0IGRhdGFbImdvb2dsZV9wYXlfdmlhX3BheXN0YWNrIl0gaXMgRmFsc2UKICAgIGFzc2VydCBkYXRhWyJnb29nbGVfcGF5Il1bImF2YWlsYWJsZSJdIGlzIEZhbHNlCiAgICBieV9wbGFuID0ge3BbInBsYW4iXTogcCBmb3IgcCBpbiBkYXRhWyJwbGFucyJdfQogICAgYXNzZXJ0IGJ5X3BsYW5bInN0YXJ0ZXIiXVsiYW1vdW50X21pbm9yIl0gPT0gMTQwMAogICAgYXNzZXJ0IGJ5X3BsYW5bInBybyJdWyJhbW91bnRfbWlub3IiXSA9PSA0NTAwCiAgICBhc3NlcnQgYnlfcGxhblsiY3VzdG9tIl1bInB1cmNoYXNhYmxlIl0gaXMgRmFsc2UKCiAgICBjaGVja291dCA9IGNsaWVudC5wb3N0KAogICAgICAgICIvdjEvYXV0aC9iaWxsaW5nL2NoZWNrb3V0IiwKICAgICAgICBqc29uPXsicGxhbiI6ICJzdGFydGVyIn0sCiAgICAgICAgaGVhZGVycz1fYmVhcmVyKGJvZHlbImFjY2Vzc190b2tlbiJdKSwKICAgICkKICAgIGFzc2VydCBjaGVja291dC5zdGF0dXNfY29kZSA9PSA1MDMKICAgIGFzc2VydCBjaGVja291dC5qc29uKClbImRldGFpbCJdWyJlcnJvciJdID09ICJwYXltZW50c19ub3RfY29uZmlndXJlZCIKCgpkZWYgdGVzdF9nb29nbGVwYXlfY2hhcmdlX25vdF9jb25maWd1cmVkKGNsaWVudDogVGVzdENsaWVudCkgLT4gTm9uZToKICAgIGJvZHkgPSBfcmVnaXN0ZXIoY2xpZW50KQogICAgY2hhcmdlID0gY2xpZW50LnBvc3QoCiAgICAgICAgIi92MS9hdXRoL2JpbGxpbmcvZ29vZ2xlcGF5L2NoYXJnZSIsCiAgICAgICAganNvbj17InBsYW4iOiAic3RhcnRlciIsICJwYXltZW50X3Rva2VuIjogInRva19mYWtlIn0sCiAgICAgICAgaGVhZGVycz1fYmVhcmVyKGJvZHlbImFjY2Vzc190b2tlbiJdKSwKICAgICkKICAgIGFzc2VydCBjaGFyZ2Uuc3RhdHVzX2NvZGUgPT0gNTAzCiAgICBhc3NlcnQgY2hhcmdlLmpzb24oKVsiZGV0YWlsIl1bImVycm9yIl0gPT0gImdvb2dsZV9wYXlfbm90X2NvbmZpZ3VyZWQiCiAgICBoaXN0b3J5ID0gY2xpZW50LmdldCgiL3YxL2F1dGgvYmlsbGluZy9oaXN0b3J5IiwgaGVhZGVycz1fYmVhcmVyKGJvZHlbImFjY2Vzc190b2tlbiJdKSkKICAgIGFzc2VydCBoaXN0b3J5Lmpzb24oKVsidHJhbnNhY3Rpb25zIl0gPT0gW10gICMgbm8gY2hhcmdlIHdhcyBhdHRlbXB0ZWQgb3IgcmVjb3JkZWQKCgojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQojIFJvdXRlIGxldmVsOiBQYXlzdGFjayBjb25maWd1cmVkIChhZGFwdGVyIGZha2VkKQojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKCkBweXRlc3QuZml4dHVyZSgpCmRlZiBwYWlkX2NsaWVudChtb25rZXlwYXRjaDogcHl0ZXN0Lk1vbmtleVBhdGNoLCBjbGllbnQ6IFRlc3RDbGllbnQpIC0+IFRlc3RDbGllbnQ6CiAgICBtb25rZXlwYXRjaC5zZXRhdHRyKHNldHRpbmdzLCAicGF5c3RhY2tfc2VjcmV0X2tleSIsIFNFQ1JFVCkKICAgIG1vbmtleXBhdGNoLnNldGF0dHIoCiAgICAgICAgcGF5bWVudHMsCiAgICAgICAgInBheXN0YWNrX2luaXRpYWxpemUiLAogICAgICAgIGxhbWJkYSAqLCBlbWFpbCwgcmVjb3JkLCBjbGllbnQ9Tm9uZTogImh0dHBzOi8vY2hlY2tvdXQucGF5c3RhY2suY29tL2Zha2UiLAogICAgKQogICAgcmV0dXJuIGNsaWVudAoKCmRlZiBfY2hlY2tvdXQoY2xpZW50OiBUZXN0Q2xpZW50LCB0b2tlbjogc3RyLCBwbGFuOiBzdHIgPSAic3RhcnRlciIpIC0+IHN0cjoKICAgIHJlc3BvbnNlID0gY2xpZW50LnBvc3QoIi92MS9hdXRoL2JpbGxpbmcvY2hlY2tvdXQiLCBqc29uPXsicGxhbiI6IHBsYW59LCBoZWFkZXJzPV9iZWFyZXIodG9rZW4pKQogICAgYXNzZXJ0IHJlc3BvbnNlLnN0YXR1c19jb2RlID09IDIwMCwgcmVzcG9uc2UudGV4dAogICAgcmV0dXJuIHN0cihyZXNwb25zZS5qc29uKClbInJlZmVyZW5jZSJdKQoKCmRlZiB0ZXN0X2NoZWNrb3V0X2FuZF93ZWJob29rX2hhcHB5X3BhdGhfdXBncmFkZXNfdGllcihwYWlkX2NsaWVudDogVGVzdENsaWVudCkgLT4gTm9uZToKICAgIGJvZHkgPSBfcmVnaXN0ZXIocGFpZF9jbGllbnQpCiAgICB0b2tlbiA9IGJvZHlbImFjY2Vzc190b2tlbiJdCiAgICBhc3NlcnQgX3RpZXIocGFpZF9jbGllbnQsIHRva2VuKSA9PSAidHJpYWwiCiAgICByZWZlcmVuY2UgPSBfY2hlY2tvdXQocGFpZF9jbGllbnQsIHRva2VuKQoKICAgIGhpc3RvcnkgPSBwYWlkX2NsaWVudC5nZXQoIi92MS9hdXRoL2JpbGxpbmcvaGlzdG9yeSIsIGhlYWRlcnM9X2JlYXJlcih0b2tlbikpCiAgICBhc3NlcnQgaGlzdG9yeS5qc29uKClbInRyYW5zYWN0aW9ucyJdWzBdWyJzdGF0dXMiXSA9PSAiaW5pdGlhbGl6ZWQiCgogICAgZXZlbnQgPSBfZXZlbnQocmVmZXJlbmNlKQogICAgd2ViaG9vayA9IHBhaWRfY2xpZW50LnBvc3QoCiAgICAgICAgIi92MS9hdXRoL2JpbGxpbmcvcGF5c3RhY2svd2ViaG9vayIsCiAgICAgICAgY29udGVudD1ldmVudCwKICAgICAgICBoZWFkZXJzPXsieC1wYXlzdGFjay1zaWduYXR1cmUiOiBfc2lnbihldmVudCksICJDb250ZW50LVR5cGUiOiAiYXBwbGljYXRpb24vanNvbiJ9LAogICAgKQogICAgYXNzZXJ0IHdlYmhvb2suc3RhdHVzX2NvZGUgPT0gMjAwCiAgICBhc3NlcnQgX3RpZXIocGFpZF9jbGllbnQsIHRva2VuKSA9PSAic3RhcnRlciIKICAgIGhpc3RvcnkgPSBwYWlkX2NsaWVudC5nZXQoIi92MS9hdXRoL2JpbGxpbmcvaGlzdG9yeSIsIGhlYWRlcnM9X2JlYXJlcih0b2tlbikpCiAgICBhc3NlcnQgaGlzdG9yeS5qc29uKClbInRyYW5zYWN0aW9ucyJdWzBdWyJzdGF0dXMiXSA9PSAicGFpZCIKICAgIHBhaWRfYXQgPSBoaXN0b3J5Lmpzb24oKVsidHJhbnNhY3Rpb25zIl1bMF1bInBhaWRfYXQiXQogICAgYXNzZXJ0IHBhaWRfYXQKCiAgICAjIER1cGxpY2F0ZSBkZWxpdmVyeTogaWRlbXBvdGVudCDigJQgc3RpbGwgMjAwLCBub3RoaW5nIGNoYW5nZXMuCiAgICBhZ2FpbiA9IHBhaWRfY2xpZW50LnBvc3QoCiAgICAgICAgIi92MS9hdXRoL2JpbGxpbmcvcGF5c3RhY2svd2ViaG9vayIsCiAgICAgICAgY29udGVudD1ldmVudCwKICAgICAgICBoZWFkZXJzPXsieC1wYXlzdGFjay1zaWduYXR1cmUiOiBfc2lnbihldmVudCksICJDb250ZW50LVR5cGUiOiAiYXBwbGljYXRpb24vanNvbiJ9LAogICAgKQogICAgYXNzZXJ0IGFnYWluLnN0YXR1c19jb2RlID09IDIwMAogICAgaGlzdG9yeSA9IHBhaWRfY2xpZW50LmdldCgiL3YxL2F1dGgvYmlsbGluZy9oaXN0b3J5IiwgaGVhZGVycz1fYmVhcmVyKHRva2VuKSkKICAgIHJvd3MgPSBoaXN0b3J5Lmpzb24oKVsidHJhbnNhY3Rpb25zIl0KICAgIGFzc2VydCBsZW4ocm93cykgPT0gMSBhbmQgcm93c1swXVsicGFpZF9hdCJdID09IHBhaWRfYXQKCgpkZWYgdGVzdF93ZWJob29rX2JhZF9zaWduYXR1cmVfcmVqZWN0ZWQocGFpZF9jbGllbnQ6IFRlc3RDbGllbnQpIC0+IE5vbmU6CiAgICBib2R5ID0gX3JlZ2lzdGVyKHBhaWRfY2xpZW50KQogICAgcmVmZXJlbmNlID0gX2NoZWNrb3V0KHBhaWRfY2xpZW50LCBib2R5WyJhY2Nlc3NfdG9rZW4iXSkKICAgIGV2ZW50ID0gX2V2ZW50KHJlZmVyZW5jZSkKICAgIHdlYmhvb2sgPSBwYWlkX2NsaWVudC5wb3N0KAogICAgICAgICIvdjEvYXV0aC9iaWxsaW5nL3BheXN0YWNrL3dlYmhvb2siLAogICAgICAgIGNvbnRlbnQ9ZXZlbnQsCiAgICAgICAgaGVhZGVycz17IngtcGF5c3RhY2stc2lnbmF0dXJlIjogIjAiICogMTI4LCAiQ29udGVudC1UeXBlIjogImFwcGxpY2F0aW9uL2pzb24ifSwKICAgICkKICAgIGFzc2VydCB3ZWJob29rLnN0YXR1c19jb2RlID09IDQwMQogICAgYXNzZXJ0IF90aWVyKHBhaWRfY2xpZW50LCBib2R5WyJhY2Nlc3NfdG9rZW4iXSkgPT0gInRyaWFsIgoKCmRlZiB0ZXN0X3dlYmhvb2tfYW1vdW50X21pc21hdGNoX2RvZXNfbm90X3VwZ3JhZGUocGFpZF9jbGllbnQ6IFRlc3RDbGllbnQpIC0+IE5vbmU6CiAgICBib2R5ID0gX3JlZ2lzdGVyKHBhaWRfY2xpZW50KQogICAgcmVmZXJlbmNlID0gX2NoZWNrb3V0KHBhaWRfY2xpZW50LCBib2R5WyJhY2Nlc3NfdG9rZW4iXSkKICAgIGV2ZW50ID0gX2V2ZW50KHJlZmVyZW5jZSwgYW1vdW50PTEwMCkgICMgcGFpZCwgYnV0IG5vdCB0aGUgcGxhbiBwcmljZQogICAgd2ViaG9vayA9IHBhaWRfY2xpZW50LnBvc3QoCiAgICAgICAgIi92MS9hdXRoL2JpbGxpbmcvcGF5c3RhY2svd2ViaG9vayIsCiAgICAgICAgY29udGVudD1ldmVudCwKICAgICAgICBoZWFkZXJzPXsieC1wYXlzdGFjay1zaWduYXR1cmUiOiBfc2lnbihldmVudCksICJDb250ZW50LVR5cGUiOiAiYXBwbGljYXRpb24vanNvbiJ9LAogICAgKQogICAgYXNzZXJ0IHdlYmhvb2suc3RhdHVzX2NvZGUgPT0gMjAwICAjIGFja25vd2xlZGdlZCwgYnV0IG5vdCBmdWxmaWxsZWQKICAgIGFzc2VydCBfdGllcihwYWlkX2NsaWVudCwgYm9keVsiYWNjZXNzX3Rva2VuIl0pID09ICJ0cmlhbCIKICAgIGhpc3RvcnkgPSBwYWlkX2NsaWVudC5nZXQoIi92MS9hdXRoL2JpbGxpbmcvaGlzdG9yeSIsIGhlYWRlcnM9X2JlYXJlcihib2R5WyJhY2Nlc3NfdG9rZW4iXSkpCiAgICBhc3NlcnQgaGlzdG9yeS5qc29uKClbInRyYW5zYWN0aW9ucyJdWzBdWyJzdGF0dXMiXSA9PSAiaW5pdGlhbGl6ZWQiCgoKZGVmIHRlc3RfY2FsbGJhY2tfdmVyaWZ5X3VwZ3JhZGVzX2FuZF9taXNtYXRjaF9mYWlscygKICAgIHBhaWRfY2xpZW50OiBUZXN0Q2xpZW50LCBtb25rZXlwYXRjaDogcHl0ZXN0Lk1vbmtleVBhdGNoCikgLT4gTm9uZToKICAgIGJvZHkgPSBfcmVnaXN0ZXIocGFpZF9jbGllbnQpCiAgICB0b2tlbiA9IGJvZHlbImFjY2Vzc190b2tlbiJdCiAgICByZWZlcmVuY2UgPSBfY2hlY2tvdXQocGFpZF9jbGllbnQsIHRva2VuLCBwbGFuPSJwcm8iKQogICAgbW9ua2V5cGF0Y2guc2V0YXR0cigKICAgICAgICBwYXltZW50cywKICAgICAgICAicGF5c3RhY2tfdmVyaWZ5IiwKICAgICAgICBsYW1iZGEgcmVmLCBjbGllbnQ9Tm9uZTogewogICAgICAgICAgICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICAgICAgICAgICAiYW1vdW50IjogNDUwMCwKICAgICAgICAgICAgImN1cnJlbmN5IjogIlVTRCIsCiAgICAgICAgICAgICJyZWZlcmVuY2UiOiByZWYsCiAgICAgICAgfSwKICAgICkKICAgIGNhbGxiYWNrID0gcGFpZF9jbGllbnQuZ2V0KAogICAgICAgICIvdjEvYXV0aC9iaWxsaW5nL3BheXN0YWNrL2NhbGxiYWNrIiwKICAgICAgICBwYXJhbXM9eyJyZWZlcmVuY2UiOiByZWZlcmVuY2V9LAogICAgICAgIGZvbGxvd19yZWRpcmVjdHM9RmFsc2UsCiAgICApCiAgICBhc3NlcnQgY2FsbGJhY2suc3RhdHVzX2NvZGUgPT0gMzAyCiAgICBhc3NlcnQgY2FsbGJhY2suaGVhZGVyc1sibG9jYXRpb24iXS5lbmRzd2l0aCgiI3BheW1lbnQ9c3VjY2VzcyIpCiAgICBhc3NlcnQgX3RpZXIocGFpZF9jbGllbnQsIHRva2VuKSA9PSAicHJvIgoKICAgICMgU2Vjb25kIHRyYW5zYWN0aW9uLCBwcm92aWRlciBzYXlzIHN1Y2Nlc3MgYnV0IHdyb25nIGFtb3VudC4KICAgICMgKEEgZnJlc2ggYWNjb3VudDogdGhlIGZpcnN0IHVzZXIgaXMgbm93IFBybywgYW5kIHRoZSBhdWRpdAogICAgIyB1cGRhdGUncyBkb3duZ3JhZGUgZ3VhcmQgcmlnaHRseSByZWZ1c2VzIHRoZW0gYSBTdGFydGVyCiAgICAjIGNoZWNrb3V0IOKAlCB0aGF0IGJlaGF2aW91ciBoYXMgaXRzIG93biB0ZXN0LikKICAgIHRva2VuMiA9IF9yZWdpc3RlcihwYWlkX2NsaWVudCwgImdyYWNlQGV4YW1wbGUuY29tIilbImFjY2Vzc190b2tlbiJdCiAgICByZWZlcmVuY2UyID0gX2NoZWNrb3V0KHBhaWRfY2xpZW50LCB0b2tlbjIsIHBsYW49InN0YXJ0ZXIiKQogICAgbW9ua2V5cGF0Y2guc2V0YXR0cigKICAgICAgICBwYXltZW50cywKICAgICAgICAicGF5c3RhY2tfdmVyaWZ5IiwKICAgICAgICBsYW1iZGEgcmVmLCBjbGllbnQ9Tm9uZTogewogICAgICAgICAgICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICAgICAgICAgICAiYW1vdW50IjogMSwKICAgICAgICAgICAgImN1cnJlbmN5IjogIlVTRCIsCiAgICAgICAgICAgICJyZWZlcmVuY2UiOiByZWYsCiAgICAgICAgfSwKICAgICkKICAgIGNhbGxiYWNrMiA9IHBhaWRfY2xpZW50LmdldCgKICAgICAgICAiL3YxL2F1dGgvYmlsbGluZy9wYXlzdGFjay9jYWxsYmFjayIsCiAgICAgICAgcGFyYW1zPXsicmVmZXJlbmNlIjogcmVmZXJlbmNlMn0sCiAgICAgICAgZm9sbG93X3JlZGlyZWN0cz1GYWxzZSwKICAgICkKICAgIGFzc2VydCBjYWxsYmFjazIuaGVhZGVyc1sibG9jYXRpb24iXS5lbmRzd2l0aCgiI3BheW1lbnQ9ZmFpbGVkIikKCgpkZWYgdGVzdF9jaGVja291dF9jdXN0b21fcGxhbl9yZWplY3RlZChwYWlkX2NsaWVudDogVGVzdENsaWVudCkgLT4gTm9uZToKICAgIGJvZHkgPSBfcmVnaXN0ZXIocGFpZF9jbGllbnQpCiAgICByZXNwb25zZSA9IHBhaWRfY2xpZW50LnBvc3QoCiAgICAgICAgIi92MS9hdXRoL2JpbGxpbmcvY2hlY2tvdXQiLAogICAgICAgIGpzb249eyJwbGFuIjogImN1c3RvbSJ9LAogICAgICAgIGhlYWRlcnM9X2JlYXJlcihib2R5WyJhY2Nlc3NfdG9rZW4iXSksCiAgICApCiAgICBhc3NlcnQgcmVzcG9uc2Uuc3RhdHVzX2NvZGUgPT0gNDAwCgoKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyBHb29nbGUgUGF5IHZpYSBjb25maWd1cmVkIHByb2Nlc3NvciAoU3RyaXBlIGZha2VkKQojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKCmRlZiB0ZXN0X2dvb2dsZXBheV9jaGFyZ2Vfd2l0aF9wcm9jZXNzb3IoCiAgICBjbGllbnQ6IFRlc3RDbGllbnQsIG1vbmtleXBhdGNoOiBweXRlc3QuTW9ua2V5UGF0Y2gKKSAtPiBOb25lOgogICAgbW9ua2V5cGF0Y2guc2V0YXR0cihzZXR0aW5ncywgImdvb2dsZV9wYXlfZW5hYmxlZCIsIFRydWUpCiAgICBtb25rZXlwYXRjaC5zZXRhdHRyKHNldHRpbmdzLCAiZ29vZ2xlX3BheV9wcm9jZXNzb3IiLCAic3RyaXBlIikKICAgIG1vbmtleXBhdGNoLnNldGF0dHIoc2V0dGluZ3MsICJzdHJpcGVfc2VjcmV0X2tleSIsICJza190ZXN0X2Zha2UiKQogICAgbW9ua2V5cGF0Y2guc2V0YXR0cihzZXR0aW5ncywgInN0cmlwZV9wdWJsaXNoYWJsZV9rZXkiLCAicGtfdGVzdF9mYWtlIikKICAgIGJvZHkgPSBfcmVnaXN0ZXIoY2xpZW50KQogICAgdG9rZW4gPSBib2R5WyJhY2Nlc3NfdG9rZW4iXQoKICAgIHBsYW5zID0gY2xpZW50LmdldCgiL3YxL2F1dGgvYmlsbGluZy9wbGFucyIsIGhlYWRlcnM9X2JlYXJlcih0b2tlbikpCiAgICBhc3NlcnQgcGxhbnMuanNvbigpWyJnb29nbGVfcGF5Il1bImF2YWlsYWJsZSJdIGlzIFRydWUKICAgIGFzc2VydCBwbGFucy5qc29uKClbImdvb2dsZV9wYXkiXVsiZ2F0ZXdheV9tZXJjaGFudF9pZCJdID09ICJwa190ZXN0X2Zha2UiCgogICAgbW9ua2V5cGF0Y2guc2V0YXR0cigKICAgICAgICBwYXltZW50cywgInN0cmlwZV9jaGFyZ2VfZ29vZ2xlX3BheV90b2tlbiIsIGxhbWJkYSAqLCB0b2tlbl9pZCwgcmVjb3JkLCBjbGllbnQ9Tm9uZTogVHJ1ZQogICAgKQogICAgY2hhcmdlID0gY2xpZW50LnBvc3QoCiAgICAgICAgIi92MS9hdXRoL2JpbGxpbmcvZ29vZ2xlcGF5L2NoYXJnZSIsCiAgICAgICAganNvbj17InBsYW4iOiAicHJvIiwgInBheW1lbnRfdG9rZW4iOiAidG9rX2dvb2dsZXBheSJ9LAogICAgICAgIGhlYWRlcnM9X2JlYXJlcih0b2tlbiksCiAgICApCiAgICBhc3NlcnQgY2hhcmdlLnN0YXR1c19jb2RlID09IDIwMCwgY2hhcmdlLnRleHQKICAgIGFzc2VydCBjaGFyZ2UuanNvbigpWyJzdGF0dXMiXSA9PSAicGFpZCIKICAgIGFzc2VydCBfdGllcihjbGllbnQsIHRva2VuKSA9PSAicHJvIgoKICAgIG1vbmtleXBhdGNoLnNldGF0dHIoCiAgICAgICAgcGF5bWVudHMsICJzdHJpcGVfY2hhcmdlX2dvb2dsZV9wYXlfdG9rZW4iLCBsYW1iZGEgKiwgdG9rZW5faWQsIHJlY29yZCwgY2xpZW50PU5vbmU6IEZhbHNlCiAgICApCiAgICAjIEEgZnJlc2ggYWNjb3VudCBmb3IgdGhlIGZhaWxpbmcgY2hhcmdlOiB0aGUgZmlyc3QgdXNlciBpcyBub3cKICAgICMgUHJvIGFuZCB0aGUgZG93bmdyYWRlIGd1YXJkIHJlZnVzZXMgdGhlbSBhIFN0YXJ0ZXIgcHVyY2hhc2UuCiAgICB0b2tlbjIgPSBfcmVnaXN0ZXIoY2xpZW50LCAiZ3JhY2VAZXhhbXBsZS5jb20iKVsiYWNjZXNzX3Rva2VuIl0KICAgIGZhaWxlZCA9IGNsaWVudC5wb3N0KAogICAgICAgICIvdjEvYXV0aC9iaWxsaW5nL2dvb2dsZXBheS9jaGFyZ2UiLAogICAgICAgIGpzb249eyJwbGFuIjogInN0YXJ0ZXIiLCAicGF5bWVudF90b2tlbiI6ICJ0b2tfYmFkIn0sCiAgICAgICAgaGVhZGVycz1fYmVhcmVyKHRva2VuMiksCiAgICApCiAgICBhc3NlcnQgZmFpbGVkLnN0YXR1c19jb2RlID09IDUwMgogICAgaGlzdG9yeSA9IGNsaWVudC5nZXQoIi92MS9hdXRoL2JpbGxpbmcvaGlzdG9yeSIsIGhlYWRlcnM9X2JlYXJlcih0b2tlbikpCiAgICBzdGF0dXNlcyA9IHNvcnRlZCh0WyJzdGF0dXMiXSBmb3IgdCBpbiBoaXN0b3J5Lmpzb24oKVsidHJhbnNhY3Rpb25zIl0pCiAgICBhc3NlcnQgc3RhdHVzZXMgPT0gWyJwYWlkIl0KICAgIGhpc3RvcnkyID0gY2xpZW50LmdldCgiL3YxL2F1dGgvYmlsbGluZy9oaXN0b3J5IiwgaGVhZGVycz1fYmVhcmVyKHRva2VuMikpCiAgICBhc3NlcnQgW3RbInN0YXR1cyJdIGZvciB0IGluIGhpc3RvcnkyLmpzb24oKVsidHJhbnNhY3Rpb25zIl1dID09IFsiZmFpbGVkIl0KCgpkZWYgdGVzdF9zdHJpcGVfY2hhcmdlX2FkYXB0ZXJfdmlhX21vY2tfdHJhbnNwb3J0KG1vbmtleXBhdGNoOiBweXRlc3QuTW9ua2V5UGF0Y2gpIC0+IE5vbmU6CiAgICBtb25rZXlwYXRjaC5zZXRhdHRyKHNldHRpbmdzLCAic3RyaXBlX3NlY3JldF9rZXkiLCAic2tfdGVzdF9mYWtlIikKCiAgICBkZWYgaGFuZGxlcihyZXF1ZXN0OiBodHRweC5SZXF1ZXN0KSAtPiBodHRweC5SZXNwb25zZToKICAgICAgICBpZiByZXF1ZXN0LnVybC5wYXRoID09ICIvdjEvcGF5bWVudF9tZXRob2RzIjoKICAgICAgICAgICAgcmV0dXJuIGh0dHB4LlJlc3BvbnNlKDIwMCwganNvbj17ImlkIjogInBtXzEyMyJ9KQogICAgICAgIGlmIHJlcXVlc3QudXJsLnBhdGggPT0gIi92MS9wYXltZW50X2ludGVudHMiOgogICAgICAgICAgICByZXR1cm4gaHR0cHguUmVzcG9uc2UoMjAwLCBqc29uPXsic3RhdHVzIjogInN1Y2NlZWRlZCJ9KQogICAgICAgIHJldHVybiBodHRweC5SZXNwb25zZSg0MDQsIGpzb249e30pCgogICAgaHR0cCA9IGh0dHB4LkNsaWVudCh0cmFuc3BvcnQ9aHR0cHguTW9ja1RyYW5zcG9ydChoYW5kbGVyKSkKICAgIGFzc2VydCAoCiAgICAgICAgcGF5bWVudHMuc3RyaXBlX2NoYXJnZV9nb29nbGVfcGF5X3Rva2VuKHRva2VuX2lkPSJ0b2tfeCIsIHJlY29yZD1fcmVjb3JkKCksIGNsaWVudD1odHRwKQogICAgICAgIGlzIFRydWUKICAgICkK
+"""Billing: Paystack checkout/webhook/callback, Google Pay boundary.
+
+Paystack and Stripe are faked with httpx MockTransport at the adapter
+level and by monkeypatching adapter functions at the route level —
+the Skyline Phase 6 mock pattern. No real keys: the test secret is a
+marker string used to compute genuine HMAC signatures locally.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from apps.api.core import payments
+from apps.api.core.config import settings
+from apps.api.core.persistence import PaymentTransactionRecord
+from apps.api.core.security import hash_api_key
+from apps.api.main import create_app
+from fastapi.testclient import TestClient
+
+ENV_KEY = "am_env_test-key"
+HASHES = hash_api_key(ENV_KEY)
+SECRET = "sk_test_FAKE_SECRET"
+PASSWORD = "correct horse battery"
+
+
+def _bearer(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> TestClient:
+    monkeypatch.setattr(settings, "api_key_hashes", HASHES)
+    monkeypatch.setattr(settings, "customer_workspace_root", str(tmp_path / "ws"))
+    return TestClient(create_app())
+
+
+def _register(client: TestClient, email: str = "ada@example.com") -> dict[str, Any]:
+    response = client.post("/v1/auth/register", json={"email": email, "password": PASSWORD})
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _tier(client: TestClient, token: str) -> str:
+    me = client.get("/v1/auth/me", headers=_bearer(token))
+    assert me.status_code == 200
+    return str(me.json()["tier"])
+
+
+def _sign(body: bytes) -> str:
+    return hmac.new(SECRET.encode(), body, hashlib.sha512).hexdigest()
+
+
+def _event(reference: str, amount: int = 1400, currency: str = "USD") -> bytes:
+    return json.dumps(
+        {
+            "event": "charge.success",
+            "data": {
+                "reference": reference,
+                "amount": amount,
+                "currency": currency,
+                "status": "success",
+            },
+        }
+    ).encode()
+
+
+# ---------------------------------------------------------------------------
+# Adapter level (MockTransport)
+# ---------------------------------------------------------------------------
+
+
+def _record(reference: str = "am_ref123") -> PaymentTransactionRecord:
+    return PaymentTransactionRecord(
+        reference=reference,
+        user_id="user-1",
+        provider="paystack",
+        plan="starter",
+        amount_minor=1400,
+        currency="USD",
+        status="initialized",
+        created_at="2026-12-04T00:00:00+00:00",
+        paid_at=None,
+    )
+
+
+def test_paystack_initialize_via_mock_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "paystack_secret_key", SECRET)
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["auth"] = request.headers["Authorization"]
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "status": True,
+                "data": {"authorization_url": "https://checkout.paystack.com/abc"},
+            },
+        )
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    url = payments.paystack_initialize(email="ada@example.com", record=_record(), client=http)
+    assert url == "https://checkout.paystack.com/abc"
+    assert seen["auth"] == f"Bearer {SECRET}"
+    assert seen["body"]["amount"] == 1400
+    assert seen["body"]["reference"] == "am_ref123"
+    assert seen["body"]["channels"] == ["card"]
+
+
+def test_paystack_initialize_google_pay_channel_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "paystack_secret_key", SECRET)
+    monkeypatch.setattr(settings, "paystack_google_pay_channel", True)
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"data": {"authorization_url": "https://x"}})
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    payments.paystack_initialize(email="a@b.c", record=_record(), client=http)
+    assert seen["body"]["channels"] == ["card", "google_pay"]
+
+
+def test_signature_verification(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "paystack_secret_key", SECRET)
+    body = b'{"event":"charge.success"}'
+    good = hmac.new(SECRET.encode(), body, hashlib.sha512).hexdigest()
+    assert payments.verify_paystack_signature(body, good) is True
+    assert payments.verify_paystack_signature(body, "deadbeef") is False
+    assert payments.verify_paystack_signature(body, None) is False
+
+
+def test_check_amount() -> None:
+    record = _record()
+    assert payments.check_amount(
+        record, {"amount": 1400, "currency": "USD", "reference": "am_ref123"}
+    )
+    assert not payments.check_amount(
+        record, {"amount": 100, "currency": "USD", "reference": "am_ref123"}
+    )
+    assert not payments.check_amount(
+        record, {"amount": 1400, "currency": "NGN", "reference": "am_ref123"}
+    )
+    assert not payments.check_amount(
+        record, {"amount": "x", "currency": "USD", "reference": "am_ref123"}
+    )
+
+
+# ---------------------------------------------------------------------------
+# Route level: not configured
+# ---------------------------------------------------------------------------
+
+
+def test_checkout_not_configured_is_honest(client: TestClient) -> None:
+    body = _register(client)
+    plans = client.get("/v1/auth/billing/plans", headers=_bearer(body["access_token"]))
+    assert plans.status_code == 200
+    data = plans.json()
+    assert data["paystack_configured"] is False
+    assert data["google_pay_via_paystack"] is False
+    assert data["google_pay"]["available"] is False
+    by_plan = {p["plan"]: p for p in data["plans"]}
+    assert by_plan["starter"]["amount_minor"] == 1400
+    assert by_plan["pro"]["amount_minor"] == 4500
+    assert by_plan["custom"]["purchasable"] is False
+
+    checkout = client.post(
+        "/v1/auth/billing/checkout",
+        json={"plan": "starter"},
+        headers=_bearer(body["access_token"]),
+    )
+    assert checkout.status_code == 503
+    assert checkout.json()["detail"]["error"] == "payments_not_configured"
+
+
+def test_googlepay_charge_not_configured(client: TestClient) -> None:
+    body = _register(client)
+    charge = client.post(
+        "/v1/auth/billing/googlepay/charge",
+        json={"plan": "starter", "payment_token": "tok_fake"},
+        headers=_bearer(body["access_token"]),
+    )
+    assert charge.status_code == 503
+    assert charge.json()["detail"]["error"] == "google_pay_not_configured"
+    history = client.get("/v1/auth/billing/history", headers=_bearer(body["access_token"]))
+    assert history.json()["transactions"] == []  # no charge was attempted or recorded
+
+
+# ---------------------------------------------------------------------------
+# Route level: Paystack configured (adapter faked)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def paid_client(monkeypatch: pytest.MonkeyPatch, client: TestClient) -> TestClient:
+    monkeypatch.setattr(settings, "paystack_secret_key", SECRET)
+    monkeypatch.setattr(
+        payments,
+        "paystack_initialize",
+        lambda *, email, record, client=None: "https://checkout.paystack.com/fake",
+    )
+    return client
+
+
+def _checkout(client: TestClient, token: str, plan: str = "starter") -> str:
+    response = client.post("/v1/auth/billing/checkout", json={"plan": plan}, headers=_bearer(token))
+    assert response.status_code == 200, response.text
+    return str(response.json()["reference"])
+
+
+def test_checkout_and_webhook_happy_path_upgrades_tier(paid_client: TestClient) -> None:
+    body = _register(paid_client)
+    token = body["access_token"]
+    assert _tier(paid_client, token) == "trial"
+    reference = _checkout(paid_client, token)
+
+    history = paid_client.get("/v1/auth/billing/history", headers=_bearer(token))
+    assert history.json()["transactions"][0]["status"] == "initialized"
+
+    event = _event(reference)
+    webhook = paid_client.post(
+        "/v1/auth/billing/paystack/webhook",
+        content=event,
+        headers={"x-paystack-signature": _sign(event), "Content-Type": "application/json"},
+    )
+    assert webhook.status_code == 200
+    assert _tier(paid_client, token) == "starter"
+    history = paid_client.get("/v1/auth/billing/history", headers=_bearer(token))
+    assert history.json()["transactions"][0]["status"] == "paid"
+    paid_at = history.json()["transactions"][0]["paid_at"]
+    assert paid_at
+
+    # Duplicate delivery: idempotent — still 200, nothing changes.
+    again = paid_client.post(
+        "/v1/auth/billing/paystack/webhook",
+        content=event,
+        headers={"x-paystack-signature": _sign(event), "Content-Type": "application/json"},
+    )
+    assert again.status_code == 200
+    history = paid_client.get("/v1/auth/billing/history", headers=_bearer(token))
+    rows = history.json()["transactions"]
+    assert len(rows) == 1 and rows[0]["paid_at"] == paid_at
+
+
+def test_webhook_bad_signature_rejected(paid_client: TestClient) -> None:
+    body = _register(paid_client)
+    reference = _checkout(paid_client, body["access_token"])
+    event = _event(reference)
+    webhook = paid_client.post(
+        "/v1/auth/billing/paystack/webhook",
+        content=event,
+        headers={"x-paystack-signature": "0" * 128, "Content-Type": "application/json"},
+    )
+    assert webhook.status_code == 401
+    assert _tier(paid_client, body["access_token"]) == "trial"
+
+
+def test_webhook_amount_mismatch_does_not_upgrade(paid_client: TestClient) -> None:
+    body = _register(paid_client)
+    reference = _checkout(paid_client, body["access_token"])
+    event = _event(reference, amount=100)  # paid, but not the plan price
+    webhook = paid_client.post(
+        "/v1/auth/billing/paystack/webhook",
+        content=event,
+        headers={"x-paystack-signature": _sign(event), "Content-Type": "application/json"},
+    )
+    assert webhook.status_code == 200  # acknowledged, but not fulfilled
+    assert _tier(paid_client, body["access_token"]) == "trial"
+    history = paid_client.get("/v1/auth/billing/history", headers=_bearer(body["access_token"]))
+    assert history.json()["transactions"][0]["status"] == "initialized"
+
+
+def test_callback_verify_upgrades_and_mismatch_fails(
+    paid_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = _register(paid_client)
+    token = body["access_token"]
+    reference = _checkout(paid_client, token, plan="pro")
+    monkeypatch.setattr(
+        payments,
+        "paystack_verify",
+        lambda ref, client=None: {
+            "status": "success",
+            "amount": 4500,
+            "currency": "USD",
+            "reference": ref,
+        },
+    )
+    callback = paid_client.get(
+        "/v1/auth/billing/paystack/callback",
+        params={"reference": reference},
+        follow_redirects=False,
+    )
+    assert callback.status_code == 302
+    assert callback.headers["location"].endswith("#payment=success")
+    assert _tier(paid_client, token) == "pro"
+
+    # Second transaction, provider says success but wrong amount.
+    # (A fresh account: the first user is now Pro, and the audit
+    # update's downgrade guard rightly refuses them a Starter
+    # checkout — that behaviour has its own test.)
+    token2 = _register(paid_client, "grace@example.com")["access_token"]
+    reference2 = _checkout(paid_client, token2, plan="starter")
+    monkeypatch.setattr(
+        payments,
+        "paystack_verify",
+        lambda ref, client=None: {
+            "status": "success",
+            "amount": 1,
+            "currency": "USD",
+            "reference": ref,
+        },
+    )
+    callback2 = paid_client.get(
+        "/v1/auth/billing/paystack/callback",
+        params={"reference": reference2},
+        follow_redirects=False,
+    )
+    assert callback2.headers["location"].endswith("#payment=failed")
+
+
+def test_checkout_custom_plan_rejected(paid_client: TestClient) -> None:
+    body = _register(paid_client)
+    response = paid_client.post(
+        "/v1/auth/billing/checkout",
+        json={"plan": "custom"},
+        headers=_bearer(body["access_token"]),
+    )
+    assert response.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# Google Pay via configured processor (Stripe faked)
+# ---------------------------------------------------------------------------
+
+
+def test_googlepay_charge_with_processor(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "google_pay_enabled", True)
+    monkeypatch.setattr(settings, "google_pay_processor", "stripe")
+    monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_fake")
+    monkeypatch.setattr(settings, "stripe_publishable_key", "pk_test_fake")
+    body = _register(client)
+    token = body["access_token"]
+
+    plans = client.get("/v1/auth/billing/plans", headers=_bearer(token))
+    assert plans.json()["google_pay"]["available"] is True
+    assert plans.json()["google_pay"]["gateway_merchant_id"] == "pk_test_fake"
+
+    monkeypatch.setattr(
+        payments, "stripe_charge_google_pay_token", lambda *, token_id, record, client=None: True
+    )
+    charge = client.post(
+        "/v1/auth/billing/googlepay/charge",
+        json={"plan": "pro", "payment_token": "tok_googlepay"},
+        headers=_bearer(token),
+    )
+    assert charge.status_code == 200, charge.text
+    assert charge.json()["status"] == "paid"
+    assert _tier(client, token) == "pro"
+
+    monkeypatch.setattr(
+        payments, "stripe_charge_google_pay_token", lambda *, token_id, record, client=None: False
+    )
+    # A fresh account for the failing charge: the first user is now
+    # Pro and the downgrade guard refuses them a Starter purchase.
+    token2 = _register(client, "grace@example.com")["access_token"]
+    failed = client.post(
+        "/v1/auth/billing/googlepay/charge",
+        json={"plan": "starter", "payment_token": "tok_bad"},
+        headers=_bearer(token2),
+    )
+    assert failed.status_code == 502
+    history = client.get("/v1/auth/billing/history", headers=_bearer(token))
+    statuses = sorted(t["status"] for t in history.json()["transactions"])
+    assert statuses == ["paid"]
+    history2 = client.get("/v1/auth/billing/history", headers=_bearer(token2))
+    assert [t["status"] for t in history2.json()["transactions"]] == ["failed"]
+
+
+def test_stripe_charge_adapter_via_mock_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_fake")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/payment_methods":
+            return httpx.Response(200, json={"id": "pm_123"})
+        if request.url.path == "/v1/payment_intents":
+            return httpx.Response(200, json={"status": "succeeded"})
+        return httpx.Response(404, json={})
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    assert (
+        payments.stripe_charge_google_pay_token(token_id="tok_x", record=_record(), client=http)
+        is True
+    )

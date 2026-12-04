@@ -1,1 +1,28 @@
-IyBBZXRoZXJNaW5kIGxhdW5jaCBzaXRlCgpTZXZlbiBzZWxmLWNvbnRhaW5lZCBwYWdlczogaW5saW5lIENTUywgbm8gZXh0ZXJuYWwgYXNzZXRzLCBubyBidWlsZApzdGVwLiBgaW5kZXguaHRtbGAgaXMgdGhlIGxhdW5jaCBwYWdlIChhbmltYXRlZCBhdXJvcmEgZGVzaWduLCBzZXR0bGVkCnByaWNpbmcpOyBgbG9naW4uaHRtbGAgaXMgdGhlIHNwbGl0LXNjcmVlbiBjdXN0b21lciBzaWduLWluIC8KcmVnaXN0cmF0aW9uIHBhZ2U7IGBkYXNoYm9hcmQuaHRtbGAgdGhlIHNpZ25lZC1pbiBhY2NvdW50IHZpZXc7IHBsdXMKYHN0YXR1cy5odG1sYCwgYHRlcm1zLmh0bWxgLCBgcHJpdmFjeS5odG1sYCBhbmQgYGNoYW5nZWxvZy5odG1sYCwgYW5kCmBmYXZpY29uLnN2Z2AsIGByb2JvdHMudHh0YCwgYHNpdGVtYXAueG1sYC4gVGhlIHBhZ2VzIGNhbGwgdGhlCnByb2R1Y3Rpb24gQVBJIGF0IGh0dHBzOi8vYWV0aGVybWluZC1hcGktNXhtMi5vbnJlbmRlci5jb20gKHNlZQpgZG9jcy9jdXN0b21lci1hY2NvdW50cy5tZGAgZm9yIHRoZSBhY2NvdW50cyBkZXNpZ24pLiBUaGUgZGFzaGJvYXJkCnNlY3Rpb24gb24gYGluZGV4Lmh0bWxgIHJlbWFpbnMgYSBjbGVhcmx5LWxhYmVsbGVkIHNhbXBsZSBwcmV2aWV3LgoKIyMgRGVwbG95bWVudAoKKipMaXZlOioqIHRoZSBSZW5kZXIgU3RhdGljIFNpdGUgYGFldGhlcm1pbmQtc2l0ZWAgc2VydmVzIHRoaXMgZm9sZGVyCmZyb20gYnJhbmNoIGBtYXJrZXQtc2FsZWAgKHB1Ymxpc2ggZGlyZWN0b3J5IGBzaXRlYCwgbm8gYnVpbGQKY29tbWFuZCkgYXQgaHR0cHM6Ly9hZXRoZXJtaW5kLXNpdGUub25yZW5kZXIuY29tIOKAlCBwdXNoZXMgdG8KYG1hcmtldC1zYWxlYCByZWRlcGxveSBpdCBhdXRvbWF0aWNhbGx5LgoKKipIdWdnaW5nIEZhY2UgU3RhdGljIFNwYWNlIChmcmVlLCBubyBQUk8gbmVlZGVkIGZvciBzdGF0aWMgU3BhY2VzKToqKgoxLiBDcmVhdGUgYSBTcGFjZSB3aXRoIFNESyAqKlN0YXRpYyoqLCBuYW1lIGUuZy4gYGFldGhlcm1pbmRgLgoyLiBQdXQgYGluZGV4Lmh0bWxgIGF0IHRoZSBTcGFjZSByZXBvIHJvb3QgKHBsdXMgYSBSRUFETUUgd2l0aCB0aGUKICAgU3BhY2VzIGZyb250bWF0dGVyIGBzZGs6IHN0YXRpY2ApIGFuZCBwdXNoIOKAlCB0aGUgcGFnZSBpcyBzZXJ2ZWQKICAgYXMtaXMuIFRoaXMga2VlcHMgQWV0aGVyTWluZCBkaXNjb3ZlcmFibGUgb24gSHVnZ2luZyBGYWNlIHdpdGhvdXQKICAgdGhlIHBhaWQgRG9ja2VyIFNwYWNlIHBsYW4uCgpFaXRoZXIgaG9zdCBzZXJ2ZXMgdGhlIGZpbGUgdW5jaGFuZ2VkOyBubyBjb25maWd1cmF0aW9uIGluIHRoZSBwYWdlCmRlcGVuZHMgb24gdGhlIGhvc3QuCg==
+# AetherMind launch site
+
+Seven self-contained pages: inline CSS, no external assets, no build
+step. `index.html` is the launch page (animated aurora design, settled
+pricing); `login.html` is the split-screen customer sign-in /
+registration page; `dashboard.html` the signed-in account view; plus
+`status.html`, `terms.html`, `privacy.html` and `changelog.html`, and
+`favicon.svg`, `robots.txt`, `sitemap.xml`. The pages call the
+production API at https://aethermind-api-5xm2.onrender.com (see
+`docs/customer-accounts.md` for the accounts design). The dashboard
+section on `index.html` remains a clearly-labelled sample preview.
+
+## Deployment
+
+**Live:** the Render Static Site `aethermind-site` serves this folder
+from branch `market-sale` (publish directory `site`, no build
+command) at https://aethermind-site.onrender.com — pushes to
+`market-sale` redeploy it automatically.
+
+**Hugging Face Static Space (free, no PRO needed for static Spaces):**
+1. Create a Space with SDK **Static**, name e.g. `aethermind`.
+2. Put `index.html` at the Space repo root (plus a README with the
+   Spaces frontmatter `sdk: static`) and push — the page is served
+   as-is. This keeps AetherMind discoverable on Hugging Face without
+   the paid Docker Space plan.
+
+Either host serves the file unchanged; no configuration in the page
+depends on the host.

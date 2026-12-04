@@ -1,1 +1,84 @@
-IiIiRW5jcnlwdGlvbiBhdCByZXN0IGZvciBzdG9yZWQgdGhpcmQtcGFydHkgYWNjZXNzIHRva2VucyAoYXVkaXQgSC0yKS4KCkdpdEh1YiBDb25uZWN0IGFjY2VzcyB0b2tlbnMgYXJlIHRoZSBsYXJnZXN0LWJsYXN0LXJhZGl1cyBjcmVkZW50aWFsCmluIHRoZSBzeXN0ZW06IGBgcmVwb2BgIHNjb3BlLCByZWFkL3dyaXRlLCBubyBleHBpcnkuIFRoZXkgdXNlZCB0byBzaXQKaW4gdGhlIGBgZ2l0aHViX2Nvbm5lY3Rpb25zYGAgdGFibGUgYXMgcGxhaW50ZXh0LCBzbyBhbnkgZGF0YWJhc2UKZGlzY2xvc3VyZSAoYmFja3VwLCBTUUwgaW5qZWN0aW9uIGVsc2V3aGVyZSwgYSBsZWFrZWQgY29ubmVjdGlvbgpzdHJpbmcpIGhhbmRlZCBvdXQgd3JpdGUgYWNjZXNzIHRvIGV2ZXJ5IGNvbm5lY3RlZCBjdXN0b21lcidzCnJlcG9zaXRvcmllcy4gUGFzc3dvcmRzIGFyZSBiY3J5cHQtaGFzaGVkIGFuZCBBUEkga2V5cyBhcmUgU0hBLTI1NgpoYXNoZXM7IHRva2VucyBjYW5ub3QgYmUgaGFzaGVkICh0aGUgQVBJIG11c3QgcHJlc2VudCB0aGVtIHRvCkdpdEh1YiksIHNvIHRoZXkgYXJlIGVuY3J5cHRlZCBpbnN0ZWFkLgoKU2NoZW1lOiBGZXJuZXQgKEFFUy0xMjgtQ0JDICsgSE1BQy1TSEEyNTYsIGZyb20gYGBjcnlwdG9ncmFwaHlgYCDigJQKYWxyZWFkeSBhIHJ1bnRpbWUgZGVwZW5kZW5jeSB2aWEgYGBweWp3dFtjcnlwdG9dYGApIHdpdGggYSBrZXkKZGVyaXZlZCBmcm9tIGBgU0VDUkVUX0tFWWBgIGJ5IFNIQS0yNTYgb3ZlciBhIGRvbWFpbi1zZXBhcmF0aW9uCmxhYmVsLiBEZXJpdmluZyBmcm9tIHRoZSBzZXNzaW9uIHNlY3JldCBpcyB0aGUgdHJhZGUgdGhlIGF1ZGl0CmFjY2VwdGVkOiBubyBuZXcgZW52IHZhciBTYW11ZWwgbXVzdCBzZXQgYmVmb3JlIHRoaXMgY2FuIHNoaXAsIGFuZAp0aGUgcHJvZHVjdGlvbiBib290IGd1YXJkIGFscmVhZHkgcmVmdXNlcyBhIHBsYWNlaG9sZGVyL3Nob3J0CmBgU0VDUkVUX0tFWWBgLiAoQSBkZWRpY2F0ZWQgYGBUT0tFTl9FTkNSWVBUSU9OX0tFWWBgIGVudiB2YXIgcmVtYWlucwphIHBvc3NpYmxlIGZ1dHVyZSBzcGxpdDsgcm90YXRpbmcgYGBTRUNSRVRfS0VZYGAgaW52YWxpZGF0ZXMgc3RvcmVkCnRva2VucyBlaXRoZXIgd2F5IOKAlCBhZmZlY3RlZCBjdXN0b21lcnMgc2ltcGx5IHJlY29ubmVjdCwgYW5kCjpmdW5jOmBkZWNyeXB0X3Rva2VuYCBmYWlsdXJlcyBzdXJmYWNlIGFzICJub3QgY29ubmVjdGVkIiByYXRoZXIKdGhhbiBhIGNyYXNoLikKClN0b3JlZCBmb3JtIGlzIGBgZW5jOnYxOjxmZXJuZXQgdG9rZW4+YGAgc28gbGVnYWN5IHBsYWludGV4dCByb3dzCih3cml0dGVuIGJlZm9yZSB0aGlzIHNoaXBwZWQpIGFyZSBkaXN0aW5ndWlzaGFibGU6IHJlYWRzIHJldHVybiB0aGVtCmFzLWlzLCBhbmQgYSBzdGFydHVwIG1pZ3JhdGlvbiByZXdyaXRlcyB0aGVtIGVuY3J5cHRlZCAoc2VlCmBgcGVyc2lzdGVuY2VgYCDigJQgYGBtaWdyYXRlX2dpdGh1Yl9jb25uZWN0aW9uX3Rva2Vuc2BgKS4KIiIiCgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgppbXBvcnQgYmFzZTY0CmltcG9ydCBoYXNobGliCgppbXBvcnQgc3RydWN0bG9nCmZyb20gY3J5cHRvZ3JhcGh5LmZlcm5ldCBpbXBvcnQgRmVybmV0LCBJbnZhbGlkVG9rZW4KCmZyb20gYXBwcy5hcGkuY29yZS5jb25maWcgaW1wb3J0IHNldHRpbmdzCgpsb2cgPSBzdHJ1Y3Rsb2cuZ2V0X2xvZ2dlcihfX25hbWVfXykKCl9QUkVGSVggPSAiZW5jOnYxOiIKX0xBQkVMID0gYiJhZXRoZXJtaW5kL3N0b3JlZC10b2tlbi1lbmNyeXB0aW9uL3YxIgoKCmNsYXNzIFRva2VuRGVjcnlwdEVycm9yKFJ1bnRpbWVFcnJvcik6CiAgICAiIiJBIHN0b3JlZCB0b2tlbiBjb3VsZCBub3QgYmUgZGVjcnlwdGVkIChrZXkgcm90YXRlZCAvIGNvcnJ1cHQpLiIiIgoKCmRlZiBfZmVybmV0KCkgLT4gRmVybmV0OgogICAgZGlnZXN0ID0gaGFzaGxpYi5zaGEyNTYoX0xBQkVMICsgYiI6IiArIHNldHRpbmdzLnNlY3JldF9rZXkuZW5jb2RlKCJ1dGYtOCIpKS5kaWdlc3QoKQogICAgcmV0dXJuIEZlcm5ldChiYXNlNjQudXJsc2FmZV9iNjRlbmNvZGUoZGlnZXN0KSkKCgpkZWYgaXNfZW5jcnlwdGVkKHN0b3JlZDogc3RyKSAtPiBib29sOgogICAgcmV0dXJuIHN0b3JlZC5zdGFydHN3aXRoKF9QUkVGSVgpCgoKZGVmIGVuY3J5cHRfdG9rZW4ocGxhaW50ZXh0OiBzdHIpIC0+IHN0cjoKICAgICIiIkVuY3J5cHQgYSB0b2tlbiBmb3Igc3RvcmFnZTsgYWxyZWFkeS1lbmNyeXB0ZWQgdmFsdWVzIHBhc3MgdGhyb3VnaC4iIiIKICAgIGlmIGlzX2VuY3J5cHRlZChwbGFpbnRleHQpOgogICAgICAgIHJldHVybiBwbGFpbnRleHQKICAgIHJldHVybiBfUFJFRklYICsgX2Zlcm5ldCgpLmVuY3J5cHQocGxhaW50ZXh0LmVuY29kZSgidXRmLTgiKSkuZGVjb2RlKCJhc2NpaSIpCgoKZGVmIGRlY3J5cHRfdG9rZW4oc3RvcmVkOiBzdHIpIC0+IHN0cjoKICAgICIiIlJlY292ZXIgYSB0b2tlbiBmcm9tIGl0cyBzdG9yZWQgZm9ybS4KCiAgICBMZWdhY3kgcGxhaW50ZXh0IChubyBwcmVmaXgpIGlzIHJldHVybmVkIHVuY2hhbmdlZC4gQW4gZW5jcnlwdGVkCiAgICB2YWx1ZSB0aGF0IGZhaWxzIHRvIGRlY3J5cHQgcmFpc2VzIDpjbGFzczpgVG9rZW5EZWNyeXB0RXJyb3JgIOKAlAogICAgY2FsbGVycyB0cmVhdCB0aGF0IGFzICJubyB1c2FibGUgY29ubmVjdGlvbiIgYW5kIGxvZyBsb3VkbHksCiAgICBiZWNhdXNlIGl0IG1lYW5zIHRoZSBlbmNyeXB0aW9uIGtleSBjaGFuZ2VkIHVuZGVyIGV4aXN0aW5nIHJvd3MuCiAgICAiIiIKICAgIGlmIG5vdCBpc19lbmNyeXB0ZWQoc3RvcmVkKToKICAgICAgICByZXR1cm4gc3RvcmVkCiAgICB0cnk6CiAgICAgICAgcmV0dXJuIF9mZXJuZXQoKS5kZWNyeXB0KHN0b3JlZFtsZW4oX1BSRUZJWCkgOl0uZW5jb2RlKCJhc2NpaSIpKS5kZWNvZGUoInV0Zi04IikKICAgIGV4Y2VwdCAoSW52YWxpZFRva2VuLCBWYWx1ZUVycm9yKSBhcyBleGM6CiAgICAgICAgcmFpc2UgVG9rZW5EZWNyeXB0RXJyb3IoCiAgICAgICAgICAgICJTdG9yZWQgYWNjZXNzIHRva2VuIGNvdWxkIG5vdCBiZSBkZWNyeXB0ZWQgKFNFQ1JFVF9LRVkgbWF5IGhhdmUgcm90YXRlZCkuIgogICAgICAgICkgZnJvbSBleGMKCgpfX2FsbF9fID0gWyJUb2tlbkRlY3J5cHRFcnJvciIsICJkZWNyeXB0X3Rva2VuIiwgImVuY3J5cHRfdG9rZW4iLCAiaXNfZW5jcnlwdGVkIl0K
+"""Encryption at rest for stored third-party access tokens (audit H-2).
+
+GitHub Connect access tokens are the largest-blast-radius credential
+in the system: ``repo`` scope, read/write, no expiry. They used to sit
+in the ``github_connections`` table as plaintext, so any database
+disclosure (backup, SQL injection elsewhere, a leaked connection
+string) handed out write access to every connected customer's
+repositories. Passwords are bcrypt-hashed and API keys are SHA-256
+hashes; tokens cannot be hashed (the API must present them to
+GitHub), so they are encrypted instead.
+
+Scheme: Fernet (AES-128-CBC + HMAC-SHA256, from ``cryptography`` —
+already a runtime dependency via ``pyjwt[crypto]``) with a key
+derived from ``SECRET_KEY`` by SHA-256 over a domain-separation
+label. Deriving from the session secret is the trade the audit
+accepted: no new env var Samuel must set before this can ship, and
+the production boot guard already refuses a placeholder/short
+``SECRET_KEY``. (A dedicated ``TOKEN_ENCRYPTION_KEY`` env var remains
+a possible future split; rotating ``SECRET_KEY`` invalidates stored
+tokens either way — affected customers simply reconnect, and
+:func:`decrypt_token` failures surface as "not connected" rather
+than a crash.)
+
+Stored form is ``enc:v1:<fernet token>`` so legacy plaintext rows
+(written before this shipped) are distinguishable: reads return them
+as-is, and a startup migration rewrites them encrypted (see
+``persistence`` — ``migrate_github_connection_tokens``).
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+
+import structlog
+from cryptography.fernet import Fernet, InvalidToken
+
+from apps.api.core.config import settings
+
+log = structlog.get_logger(__name__)
+
+_PREFIX = "enc:v1:"
+_LABEL = b"aethermind/stored-token-encryption/v1"
+
+
+class TokenDecryptError(RuntimeError):
+    """A stored token could not be decrypted (key rotated / corrupt)."""
+
+
+def _fernet() -> Fernet:
+    digest = hashlib.sha256(_LABEL + b":" + settings.secret_key.encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def is_encrypted(stored: str) -> bool:
+    return stored.startswith(_PREFIX)
+
+
+def encrypt_token(plaintext: str) -> str:
+    """Encrypt a token for storage; already-encrypted values pass through."""
+    if is_encrypted(plaintext):
+        return plaintext
+    return _PREFIX + _fernet().encrypt(plaintext.encode("utf-8")).decode("ascii")
+
+
+def decrypt_token(stored: str) -> str:
+    """Recover a token from its stored form.
+
+    Legacy plaintext (no prefix) is returned unchanged. An encrypted
+    value that fails to decrypt raises :class:`TokenDecryptError` —
+    callers treat that as "no usable connection" and log loudly,
+    because it means the encryption key changed under existing rows.
+    """
+    if not is_encrypted(stored):
+        return stored
+    try:
+        return _fernet().decrypt(stored[len(_PREFIX) :].encode("ascii")).decode("utf-8")
+    except (InvalidToken, ValueError) as exc:
+        raise TokenDecryptError(
+            "Stored access token could not be decrypted (SECRET_KEY may have rotated)."
+        ) from exc
+
+
+__all__ = ["TokenDecryptError", "decrypt_token", "encrypt_token", "is_encrypted"]

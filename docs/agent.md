@@ -1,1 +1,258 @@
-IyBBZXRoZXJNaW5kIEFnZW50IOKAlCB0aGUgY29kaW5nIGFnZW50CgpgUE9TVCAvdjEvYWdlbnQvcnVuYCBydW5zIGEgY29kaW5nIGFnZW50IGFnYWluc3QgYSByZXBvc2l0b3J5IHRoZQpjYWxsZXIgaGFzIGluZ2VzdGVkLiBJdCBpcyBhbHNvIGF2YWlsYWJsZSBmcm9tIHRoZSBkYXNoYm9hcmQncwoqKkFnZW50Kiogc2VjdGlvbi4gVGhpcyBkb2N1bWVudCBkZXNjcmliZXMgaG93IGl0IHdvcmtzLCBpdHMgbGltaXRzLAppdHMgcXVvdGEgYWNjb3VudGluZywgaXRzIGJ1aWxkIHN0ZXAsIGFuZCBpdHMgc2FmZXR5IG1vZGVsLgoKLS0tCgojIyAxLiBXaGF0IGl0IGRvZXMKCkdpdmUgdGhlIGFnZW50IGEgcmVwbyBhbmQgYSB0YXNrIGluIG5hdHVyYWwgbGFuZ3VhZ2U6CgpgYGBqc29uCnsgInJlcG9faWQiOiAi4oCmIiwgInRhc2siOiAiYWRkIGlucHV0IHZhbGlkYXRpb24gdG8gdGhlIHNpZ251cCBoYW5kbGVyIiB9CmBgYAoKSXQgcmV0dXJucyBzdHJ1Y3R1cmVkIEpTT046CgpgYGBqc29uCnsKICAicGxhbiI6ICAgIFsgeyAidGl0bGUiOiAi4oCmIiwgInF1ZXJ5IjogIuKApiIsICJmaWxlIjogIuKApiIgfSBdLAogICJwYXRjaGVzIjogWyB7ICJmaWxlIjogImFwcC5weSIsICJkaWZmIjogIi0tLSBhL2FwcC5weSDigKYiLCAiZXhwbGFuYXRpb24iOiAi4oCmIiB9IF0sCiAgInJldmlld19ub3RlcyI6ICLigKYiLAogICJub3RlcyI6ICAgWyAi4oCmIiBdLAogICJ1c2FnZSI6ICAgeyAibGxtX2NhbGxzIjogNCwgInNlYXJjaGVzIjogMSwgInN0ZXBzX2NvbXBsZXRlZCI6IDEsCiAgICAgICAgICAgICAgICJnZW5lcmF0aW9uc19jaGFyZ2VkIjogNCB9LAogICJidWlsZCI6ICAgeyAic3RhdHVzIjogInBhc3NlZCIsICJzdGFjayI6ICJweXRob24iLAogICAgICAgICAgICAgICAibG9nX3RhaWwiOiAi4oCmIiwgImZpeF9hdHRlbXB0ZWQiOiBmYWxzZSB9Cn0KYGBgCgojIyMgVGhlIGxvb3AKCjEuICoqUExBTioqIOKAlCBvbmUgTExNIGNhbGwgYnJlYWtzIHRoZSB0YXNrIGludG8gYW4gb3JkZXJlZCBsaXN0IG9mCiAgIHN0ZXBzICh0aXRsZSwgc2VhcmNoIHF1ZXJ5LCBsaWtlbHkgZmlsZSksIGZyb20gdGhlIHJlcG8ncyBmaWxlCiAgIGxpc3RpbmcuIElmIHRoZSBtb2RlbCdzIHBsYW4gY2Fubm90IGJlIHBhcnNlZCwgdGhlIHJ1biBkZWdyYWRlcyB0bwogICBhIHNpbmdsZSBzdGVwICh0aGUgdGFzayBpdHNlbGYpIGFuZCBzYXlzIHNvIGluIGBub3Rlc2Ag4oCUIGl0IG5ldmVyCiAgIGNyYXNoZXMgb24gbWFsZm9ybWVkIG1vZGVsIG91dHB1dC4KMi4gKipSRVRSSUVWRSArIEFDVCoqIOKAlCBwZXIgc3RlcCwgdGhlIHJlcG8ncyBleGlzdGluZyBCTTI1IGluZGV4CiAgIHB1bGxzIHRoZSBtb3N0IHJlbGV2YW50IGNvZGUgY2h1bmtzLiBPbmUgTExNIGNhbGwgcHJvcG9zZXMgYQogICBjb25jcmV0ZSBjaGFuZ2UgdG8gb25lIGZpbGUgYXMgYSAqKnVuaWZpZWQgZGlmZioqIHBsdXMgYSBzaG9ydAogICBleHBsYW5hdGlvbi4gRXZlcnkgcHJvcG9zZWQgZGlmZiBpcyBwYXJzZWQgYW5kICptYWNoaW5lLWFwcGxpZWQqCiAgIHRvIGFuIGluLW1lbW9yeSB3b3JraW5nIGNvcHk6IGEgZGlmZiB0aGF0IGlzIG1hbGZvcm1lZCwgdGFyZ2V0cyBhbgogICB1bmtub3duIGZpbGUsIG9yIGRvZXMgbm90IGFwcGx5IGNsZWFubHkgaXMgKipkaXNjYXJkZWQqKiAoYW5kIG5vdGVkKSwKICAgbmV2ZXIgcmV0dXJuZWQuIFJldHVybmVkIHBhdGNoZXMgYXJlIHRoZXJlZm9yZSBndWFyYW50ZWVkIHRvIGFwcGx5CiAgIHRvIHRoZSBpbmRleGVkIHNuYXBzaG90LCBpbiBvcmRlci4KMy4gKipSRVZJRVcqKiDigJQgb25lIExMTSBjYWxsIHNlbGYtcmV2aWV3cyB0aGUgY29tYmluZWQgcGF0Y2hlcy4gSWYgaXQKICAgcmV0dXJucyBjb3JyZWN0ZWQgcGF0Y2hlcywgdGhleSBhcmUgdmFsaWRhdGVkIHRoZSBzYW1lIHdheSBhZ2FpbnN0CiAgIHRoZSAqb3JpZ2luYWwqIGZpbGUgY29udGVudHMgYW5kIHJlcGxhY2UgdGhlIG9yaWdpbmFscyBvbmx5IGlmCiAgIGV2ZXJ5IG9uZSBhcHBsaWVzLiBBdCBtb3N0ICoqb25lKiogY29ycmVjdGlvbiByb3VuZC4KNC4gKipCVUlMRCoqIOKAlCBzZWUgwqczLgoKV29ya2luZyBmaWxlcyBjb21lIGZyb20gdGhlICoqaW5kZXggc25hcHNob3QqKiAoY2h1bmtzIG1lcmdlZCBieSBsaW5lCm51bWJlciksIG5vdCB0aGUgb24tZGlzayBjbG9uZSwgc28gdGhlIGFnZW50IGJlaGF2ZXMgaWRlbnRpY2FsbHkgZm9yCmZyZXNobHkgaW5nZXN0ZWQgcmVwb3MgYW5kIHJlcG9zIHJlc3RvcmVkIGZyb20gdGhlIHBlcnNpc3RlbnQKcmVnaXN0cnkgYWZ0ZXIgYSByZXN0YXJ0LiBUaGUgaW5kZXhlciBhbHJlYWR5IGV4Y2x1ZGVzIGZpbGVzCmNvbnRhaW5pbmcgZGV0ZWN0ZWQgc2VjcmV0cywgc28gdGhlIGFnZW50IG5ldmVyIHNlZXMgdGhlbS4KCiMjIDIuIExpbWl0cyBhbmQgcXVvdGEgYWNjb3VudGluZwoKSGFyZCBsaW1pdHMsIGFsbCBlbnYtY29uZmlndXJhYmxlIChgYXBwcy9hcGkvY29yZS9jb25maWcucHlgKToKCnwgU2V0dGluZyB8IERlZmF1bHQgfCBNZWFuaW5nIHwKfC0tLXwtLS18LS0tfAp8IGBBR0VOVF9NQVhfU1RFUFNfREVGQVVMVGAgfCA1IHwgcGxhbiBzdGVwcyB3aGVuIHRoZSByZXF1ZXN0IGRvZXNuJ3Qgc2F5IHwKfCBgQUdFTlRfTUFYX1NURVBTX0NBUGAgfCAxMCB8IGhhcmQgY2FwIG9uIHN0ZXBzIHBlciBydW4gfAp8IGBBR0VOVF9NQVhfTExNX0NBTExTYCB8IDEyIHwgaGFyZCBjYXAgb24gTExNIGNhbGxzIHBlciBydW4gfAp8IGBBR0VOVF9DSFVOS1NfUEVSX1NURVBgIHwgNSB8IEJNMjUgY2h1bmtzIHJldHJpZXZlZCBwZXIgc3RlcCB8CnwgYEFHRU5UX01BWF9ORVdfVE9LRU5TYCB8IDEyMDAgfCBwZXIgTExNIGNhbGwgfAp8IGBBR0VOVF9CVUlMRF9USU1FT1VUX1NFQ09ORFNgIHwgMTIwIHwgcGVyIGJ1aWxkL3Rlc3QgY29tbWFuZCB8CnwgYEFHRU5UX0JVSUxEX0lOU1RBTExfVElNRU9VVF9TRUNPTkRTYCB8IDE4MCB8IHBlciBpbnN0YWxsIGNvbW1hbmQgfAp8IGBBR0VOVF9FTkFCTEVEYCAvIGBBR0VOVF9CVUlMRF9FTkFCTEVEYCB8IHRydWUgfCBraWxsIHN3aXRjaGVzIHwKCkEgZGVmYXVsdCBydW4gY29zdHMgYXQgbW9zdCAxIChwbGFuKSArIHN0ZXBzIChhY3QpICsgMSAocmV2aWV3KSArCjEgKHBvc3NpYmxlIGJ1aWxkIGZpeCkgTExNIGNhbGxzLgoKKipRdW90YSBhY2NvdW50aW5nIGRlY2lzaW9uOioqIGV2ZXJ5ICpzdWNjZXNzZnVsKiBMTE0gY2FsbCB0aGUgcnVuCm1ha2VzIGlzIGNoYXJnZWQgKioxOjEgYWdhaW5zdCB0aGUgY2FsbGVyJ3MgbW9udGhseSBnZW5lcmF0aW9uCnF1b3RhKiosIHJlY29yZGVkIHRocm91Z2ggdGhlIHNhbWUgYGFwaV91c2FnZWAgYWNjb3VudGluZyBhcwpgL3YxL2dlbmVyYXRlYCAoZmFpbGVkIGNhbGxzIGFyZSBub3QgY2hhcmdlZCwgbWF0Y2hpbmcgdGhlIGdlbmVyYXRlCnJvdXRlJ3MgIm9ubHkgc3VjY2Vzc2Z1bCByZXF1ZXN0cyBjb3VudCIgcnVsZSkuIGB1c2FnZS5nZW5lcmF0aW9uc19jaGFyZ2VkYAppbiB0aGUgcmVzcG9uc2UgaXMgZXhhY3RseSB0aGUgbnVtYmVyIHJlY29yZGVkLiBUaGUgcnVuIGNoZWNrcyBxdW90YQp1cCBmcm9udCAoNDI5IHdoZW4gZXhoYXVzdGVkKSBhbmQgY2xhbXBzIGl0cyBjYWxsIGNhcCB0byB0aGUgY2FsbGVyJ3MKcmVtYWluaW5nIGdlbmVyYXRpb24gYWxsb3dhbmNlLCBzbyBhIHJ1biBjYW4gbmV2ZXIgcHVzaCBhIGN1c3RvbWVyCm92ZXIgdGhlaXIgdGllciBsaW1pdC4gVGhlIGFnZW50J3MgaW50ZXJuYWwgQk0yNSByZXRyaWV2YWxzIGFyZQoqKm5vdCoqIGJpbGxlZCBhcyBzZWFyY2hlcyDigJQgdGhleSBhcmUgcGFydCBvZiB0aGUgYWdlbnQgcnVuLCBub3QKYC92MS9zZWFyY2hgIGNhbGxzLgoKKipGcmVlLW1vZGVsIHJlYWxpdHk6KiogcHJvZHVjdGlvbiBnZW5lcmF0aW9uIHJ1bnMgb24gT3BlblJvdXRlcidzCmZyZWUgdGllciwgfjUwIGdlbmVyYXRpb25zL2RheSAqYWNjb3VudC13aWRlKi4gQWdlbnQgcnVucyBzaGFyZSB0aGF0CmJ1ZGdldCB3aXRoIGAvdjEvZ2VuZXJhdGVgLCBzbyBoZWF2eSBhZ2VudCB1c2Ugd2lsbCBoaXQgcHJvdmlkZXIKcmF0ZSBsaW1pdHMgKHN1cmZhY2luZyBhcyA1MDJzKSB1bnRpbCBPcGVuUm91dGVyIGNyZWRpdCBpcyBhZGRlZC4KVGhlIGNhcHMgYWJvdmUgYXJlIGRlbGliZXJhdGVseSBlY29ub21pY2FsIGZvciB0aGlzIHJlYXNvbi4KCiMjIDMuIFRoZSBidWlsZCBzdGVwCgpXaXRoIHBhdGNoZXMgcHJvcG9zZWQsIHRoZSBhZ2VudCBhcHBsaWVzIHRoZW0gdG8gYW4gKippc29sYXRlZCBjb3B5KioKb2YgdGhlIHJlcG8gKG1hdGVyaWFsaXNlZCBmcm9tIHRoZSBpbmRleCBzbmFwc2hvdCBpbnRvIGEgZnJlc2ggdGVtcApkaXJlY3Rvcnkg4oCUIG5ldmVyIHRoZSBjdXN0b21lcidzIGNsb25lLCBuZXZlciB0aGVpciBHaXRIdWIpLCBkZXRlY3RzCnRoZSBzdGFjaywgYW5kIHJ1bnMgdGhlIHByb2plY3QncyBvd24gY29tbWFuZHM6Cgp8IFN0YWNrIHwgRGV0ZWN0aW9uIHwgQ29tbWFuZHMgfAp8LS0tfC0tLXwtLS18CnwgTm9kZSB8IGBwYWNrYWdlLmpzb25gIHwgYG5wbSBjaWAvYG5wbSBpbnN0YWxsYCwgYG5wbSBydW4gYnVpbGRgIGlmIGRlZmluZWQsIGBucG0gdGVzdGAgaWYgZGVmaW5lZCB8CnwgUHl0aG9uIHwgYHB5cHJvamVjdC50b21sYCAvIGByZXF1aXJlbWVudHMudHh0YCAvIGBzZXR1cC5weWAgLyBgLnB5YCBmaWxlcyB8IHRocm93YXdheSB2ZW52ICsgaW5zdGFsbCwgYHB5dGVzdGAgaWYgdGVzdHMgZXhpc3QsIGVsc2UgYGNvbXBpbGVhbGxgIHN5bnRheCBwYXNzIHwKfCBHbyB8IGBnby5tb2RgIHwgYGdvIGJ1aWxkIC4vLi4uYCwgYGdvIHRlc3QgLi8uLi5gIGlmIHRlc3RzIGV4aXN0IHwKfCBSdXN0IHwgYENhcmdvLnRvbWxgIHwgYGNhcmdvIGJ1aWxkYCwgYGNhcmdvIHRlc3RgIGlmIHRlc3RzIGV4aXN0IHwKClRoZSByZXNwb25zZSdzIGBidWlsZGAgb2JqZWN0IHJlcG9ydHMgYHN0YXR1c2AKKGBwYXNzZWRgIC8gYGZhaWxlZGAgLyBgbm90X2RldGVjdGVkYCAvIGBub3RfcnVuYCAvCmBzYW5kYm94X3VuYXZhaWxhYmxlYCksIHRoZSBzdGFjaywgdGhlIGNvbW1hbmQgbGlzdCdzIG91dHB1dAoqKnRhaWwqKiwgd2hldGhlciBhIGZpeCByb3VuZCByYW4sIGFuZCB0aGUgKipzYW5kYm94IHByb3ZpZGVyIGFuZAppc29sYXRpb24gZGVzY3JpcHRpb24qKiBmb3IgdGhlIGJ1aWxkLiBJZiB0aGUgYnVpbGQgZmFpbHMsIHRoZSBhZ2VudApnZXRzIHRoZSBvdXRwdXQgdGFpbCBhbmQgbWF5IGF0dGVtcHQgKipvbmUqKiBib3VuZGVkIGZpeCByb3VuZCAob25lCm1vcmUgTExNIGNhbGwsIG9uZSB2YWxpZGF0ZWQgcGF0Y2gsIG9uZSByZWJ1aWxkKTsgdGhlIHNlY29uZCByZXN1bHQKaXMgZmluYWwgYW5kIGlzIHJlcG9ydGVkIGFzLWlzLgoKIyMjIFNhbmRib3hpbmcg4oCUIHN0YXRlZCBob25lc3RseQoKQnVpbGRzIGV4ZWN1dGUgKipvbmx5IGluc2lkZSBhIHNhbmRib3ggYm91bmRhcnkqKiDigJQgbmV2ZXIgaW4gdGhlIEFQSQpwcm9jZXNzJ3Mgb3duIGNvbnRleHQgKHRoaXMgd2FzIGF1ZGl0IGZpbmRpbmcgQy0xOyB0aGUgZnVsbAphcmNoaXRlY3R1cmUsIG9wdGlvbiBjb21wYXJpc29uIGFuZCByZXNpZHVhbCByaXNrcyBsaXZlIGluCmRvY3Mvc2FuZGJveGVkLWJ1aWxkcy5tZCk6CgotICoqSXNvbGF0aW9uIChkZWZhdWx0LCBsb2NhbCBwcm92aWRlcik6KiogZWFjaCBjb21tYW5kIHJ1bnMgaW4KICBmcmVzaCB1c2VyL21vdW50L1BJRC9JUEMvVVRTIG5hbWVzcGFjZXMgd2l0aCBhbiBlbXB0eSB0bXBmcwogIGAvcHJvY2AgKHRoZSBBUEkgcHJvY2VzcyBpcyBub3QgdmlzaWJsZSBpbiB0aGVyZSBhdCBhbGwpLCBkcm9wcGVkCiAgdG8gYSBkZWRpY2F0ZWQgdW5wcml2aWxlZ2VkIHVpZCB0aGF0IGlzIGRpZmZlcmVudCBmb3IgZXZlcnkgYnVpbGQsCiAgdW5kZXIgcmxpbWl0cyAoQ1BVLCBhZGRyZXNzIHNwYWNlLCBwcm9jZXNzIGNvdW50LCBmaWxlIHNpemUpLiBJZgogIHVzZXIgbmFtZXNwYWNlcyBhcmUgdW5hdmFpbGFibGUgb24gdGhlIGhvc3QsIHRoZSBmYWxsYmFjayBpcyB0aGUKICBzYW1lIHVpZCArIHJsaW1pdHMgd2l0aG91dCBuYW1lc3BhY2VzIOKAlCB0aGUgcmVzcG9uc2UncwogIGBpc29sYXRpb25gIGZpZWxkIGFsd2F5cyBzdGF0ZXMgd2hpY2ggbGV2ZWwgYWN0dWFsbHkgcmFuLiBUd28KICBzdHJvbmdlciBwcm92aWRlcnMgYXJlIGJ1aWx0IGluOiBhICoqZGVkaWNhdGVkIGJ1aWxkIHNlcnZpY2UqKgogIHdob3NlIGVudmlyb25tZW50IGNvbnRhaW5zIG5vIHBsYXRmb3JtIHNlY3JldHMgYXQgYWxsLCBhbmQgKipFMkIqKgogIEZpcmVjcmFja2VyIG1pY3JvVk1zIChuZWVkcyBhbiBFMkIgYWNjb3VudCBrZXkpLgotICoqRmFpbCBjbG9zZWQ6KiogaWYgdGhlIGNvbmZpZ3VyZWQgc2FuZGJveCBpcyB1bmF2YWlsYWJsZSBvcgogIG1pc2NvbmZpZ3VyZWQsIHRoZSBidWlsZCByZXBvcnRzIGBzYW5kYm94X3VuYXZhaWxhYmxlYCBhbmQgKipubwogIGNvZGUgZXhlY3V0ZXMqKiDigJQgdGhlcmUgaXMgbm8gZmFsbGJhY2sgdG8gcnVubmluZyBidWlsZHMgaW4gdGhlCiAgQVBJIHByb2Nlc3MuCi0gKipDcmVkZW50aWFsczoqKiB0aGUgY2hpbGQgZW52aXJvbm1lbnQgaXMgYSB3aGl0ZWxpc3QgKFBBVEgsIEhPTUUsCiAgQ0ksIGxvY2FsZSwgcGFja2FnZS10b29sIGZsYWdzKS4gTm8gQWV0aGVyTWluZCBzZWNyZXRzLCBubyBBUEkKICBrZXlzLCBhbmQgKipubyBjdXN0b21lciBHaXRIdWIgdG9rZW4qKiBhcmUgcGFzc2VkIHRvIGJ1aWxkCiAgY29tbWFuZHMsIGFuZCB0aGUgd29ya3NwYWNlIGNvcHkgY29udGFpbnMgbm8gYC5naXRgIOKAlCBhIGJ1aWxkCiAgY2Fubm90IHB1c2ggdG8gdGhlIGN1c3RvbWVyJ3MgR2l0SHViIGJlY2F1c2UgaXQgaG9sZHMgbm8gY3JlZGVudGlhbAogIGFuZCBubyByZW1vdGUuIFBsYXRmb3JtIHNlY3JldHMgYXJlIGFkZGl0aW9uYWxseSB1bnJlYWNoYWJsZSBmcm9tCiAgaW5zaWRlIHRoZSBib3VuZGFyeSAobm90IGluIGAvcHJvY2AsIG5vdCBpbiBhbnkgZmlsZSB0aGUgc2FuZGJveAogIHVpZCBjYW4gcmVhZCkg4oCUIGEgcHJvYmUgdGVzdCBpbiBgdGVzdHMvdW5pdC90ZXN0X3NhbmRib3gucHlgCiAgdmVyaWZpZXMgdGhpcyBvbiBldmVyeSBydW4uCi0gKipOZXR3b3JrOioqIGVncmVzcyBpcyAqKm5vdCoqIGJsb2NrZWQgaW4gdGhlIGxvY2FsIGFuZCBzZXJ2aWNlCiAgcHJvdmlkZXJzOiBpbnN0YWxsIHN0ZXBzIG5lZWQgdGhlIHB1YmxpYyBwYWNrYWdlIHJlZ2lzdHJpZXMgKG5wbSwKICBQeVBJLCBjcmF0ZXMuaW8sIHRoZSBHbyBtb2R1bGUgcHJveHkpLiBUaGVyZSBhcmUgbm8gcGxhdGZvcm0KICBzZWNyZXRzIGluc2lkZSB0aGUgYm91bmRhcnkgZm9yIGVncmVzcyB0byBzdGVhbDsgdGhlIHJlc2lkdWFsIHJpc2sKICAoYm91bmRlZCBhYnVzZSBvZiB0aGUgaG9zdCBhcyBhIG5ldHdvcmsgcHJveHksIGNhcHBlZCBieSB0aW1lb3V0cwogIGFuZCByZXNvdXJjZSBsaW1pdHMpIGlzIHN0YXRlZCBpbiBkb2NzL3NhbmRib3hlZC1idWlsZHMubWQuIFRoZQogIEUyQiBwcm92aWRlciBzdXBwb3J0cyBlZ3Jlc3MgYWxsb3dsaXN0cy4KLSAqKkxpbWl0czoqKiBoYXJkIHBlci1jb21tYW5kIHRpbWVvdXRzICh3aG9sZSBwcm9jZXNzIHRyZWUga2lsbGVkCiAgb24gZXhwaXJ5KSwgdGhlIHJsaW1pdHMgYWJvdmUsIGNhcHR1cmVkIG91dHB1dCBjYXBwZWQgcGVyIGNvbW1hbmQKICBhbmQgdHJ1bmNhdGVkIHRvIGEgdGFpbCBmb3IgdGhlIHJlc3BvbnNlLCB3b3Jrc3BhY2UgbGltaXRlZCB0byB0aGUKICBpbmRleCBzbmFwc2hvdCAocmVwb3MgYXJlIHNpemUtY2FwcGVkIGF0IGluZ2VzdCksIG9uZS1vZmYgdGVtcAogIGRpcmVjdG9yeSBkZWxldGVkIGFmdGVyd2FyZHMuCgojIyA0LiBTYWZldHkgbW9kZWwKCi0gKipCeSBkZWZhdWx0KiogdGhlIGFnZW50IG5ldmVyIHdyaXRlcyB0byB0aGUgY3VzdG9tZXIncyByZXBvc2l0b3J5CiAgb3IgR2l0SHViLCBuZXZlciBjb21taXRzLCBhbmQgbmV2ZXIgcHVzaGVzOyBvdXRwdXQgaXMgKipwYXRjaAogIHByb3Bvc2FscyBmb3IgaHVtYW4gcmV2aWV3KiosIGFuZCBhcHBseWluZyB0aGVtIGlzIHRoZSBjdXN0b21lcidzCiAgb3duIGFjdGlvbiwgaW4gdGhlaXIgb3duIGVudmlyb25tZW50LiBJdCBuZXZlciBleGVjdXRlcyBjb2RlIGZyb20KICB0aGUgcmVwbyBvdXRzaWRlIHRoZSBidWlsZCBzdGVwJ3MgaXNvbGF0ZWQgY29weSBkZXNjcmliZWQgYWJvdmUuCi0gKipUaGUgb25lIGV4Y2VwdGlvbiBpcyB0aGUgb3B0LWluIHB1c2gtYmFjayoqIChuZXh0IHNlY3Rpb24pLAogIGF1dGhvcmlzZWQgYnkgU2FtdWVsIG9uIDIwMjYtMTItMDQ6IGEgcGVyLXJ1biBjaGVja2JveCwgZGVmYXVsdAogIG9mZi4gRXZlbiB0aGVuIHRoZSBhZ2VudCBjYW4gb25seSBjcmVhdGUgYSBuZXcgYnJhbmNoIGFuZCBvcGVuIGEKICBwdWxsIHJlcXVlc3Qg4oCUIG5ldmVyIHB1c2ggdG8gdGhlIGRlZmF1bHQgYnJhbmNoLCBuZXZlciBmb3JjZS1wdXNoLAogIG5ldmVyIG1lcmdlLgoKIyMgNGEuIFB1c2gtYmFjayB0byBHaXRIdWIgKG9wdC1pbiBwdWxsIHJlcXVlc3RzKQoKYFBPU1QgL3YxL2FnZW50L3J1bmAgYWNjZXB0cyBgcHVzaF90b19naXRodWI6IHRydWVgIChkZWZhdWx0CmBmYWxzZWA7IHRoZSBkYXNoYm9hcmQncyBBZ2VudCBmb3JtIGhhcyB0aGUgbWF0Y2hpbmcgY2hlY2tib3gsIGFsc28KZGVmYXVsdCBvZmYpLiBXaGVuIOKAlCBhbmQgb25seSB3aGVuIOKAlCBpdCBpcyBzZXQ6CgotICoqRWxpZ2liaWxpdHk6KiogdGhlIHJlcG8gbXVzdCBoYXZlIGJlZW4gaW5nZXN0ZWQgdGhyb3VnaCB0aGUKICBjYWxsZXIncyBvd24gR2l0SHViIENvbm5lY3QgY29ubmVjdGlvbiAocmVnaXN0cnkgcm93cyBjYXJyeQogIGBzb3VyY2U6ICJnaXRodWIiYDsgcHVibGljLVVSTCBpbmdlc3RzIGFyZSBgc291cmNlOiAicHVibGljImAgYW5kCiAgYXJlIHJlZnVzZWQgd2l0aCBgcHVzaC5zdGF0dXMgPSAibm90X2VsaWdpYmxlImApLCB0aGUgcnVuIG11c3QgdXNlCiAgb25lIG9mIHRoZSBhY2NvdW50J3Mgb3duIEFQSSBrZXlzLCBHaXRIdWIgbXVzdCBjdXJyZW50bHkgYmUKICBjb25uZWN0ZWQsIGFuZCB0aGUgcnVuIG11c3QgaGF2ZSBwcm9kdWNlZCBhIHZhbGlkIHBhdGNoIHNldAogIChvdGhlcndpc2UgYHB1c2guc3RhdHVzID0gIm5vX3BhdGNoImAg4oCUIGEgZGlzY2FyZGVkL2ludmFsaWQgcGF0Y2gKICBpcyBuZXZlciBwdXNoZWQpLgotICoqTWVjaGFuaWNzKiogKGBhcHBzL2FwaS9jb3JlL2dpdGh1Yl9wdXNoLnB5YCk6IGFmdGVyIHRoZSByZXZpZXcKICBzdGVwLCB0aGUgZmluYWwgKHBvc3QtZml4LXJvdW5kKSBmaWxlIGNvbnRlbnRzIGFyZSBjb21taXR0ZWQgdmlhCiAgdGhlIEdpdEh1YiBnaXQtZGF0YSBBUEkgdG8gYSAqKm5ldyBicmFuY2gqKgogIGBhZXRoZXJtaW5kL2FnZW50LTxydW5faWQ+YCBjcmVhdGVkIGZyb20gdGhlIGRlZmF1bHQgYnJhbmNoLCBhbmQgYQogIHB1bGwgcmVxdWVzdCBpcyBvcGVuZWQgYWdhaW5zdCB0aGUgZGVmYXVsdCBicmFuY2guIFRoZSBQUiBib2R5CiAgY2FycmllcyB0aGUgcGxhbiwgcGVyLWZpbGUgZXhwbGFuYXRpb25zLCB0aGUgc2VsZi1yZXZpZXcgbm90ZXMgYW5kCiAgdGhlIGJ1aWxkIG91dGNvbWUg4oCUIHN0YXRlZCBob25lc3RseSwgaW5jbHVkaW5nICJidWlsZCBmYWlsZWQiIHdpdGgKICB0aGUgbG9nIHRhaWwgd2hlbiBpdCBmYWlsZWQuIE9ubHkgZmlsZXMgdGhlIHZhbGlkYXRlZCBwYXRjaGVzCiAgYWN0dWFsbHkgY2hhbmdlIGFyZSBjb21taXR0ZWQuCi0gKipSYWlsczoqKiBubyBkaXJlY3QgcHVzaGVzIHRvIHRoZSBkZWZhdWx0IGJyYW5jaCwgbm8gZm9yY2UtcHVzaAogIChyZWYgdXBkYXRlcyBhcmUgY3JlYXRlZC9gZm9yY2U6IGZhbHNlYCksIG5vIGF1dG8tbWVyZ2UsIGV4YWN0bHkKICBvbmUgcHVzaCBhdHRlbXB0IHBlciBydW4uIEEgR2l0SHViIHJlZnVzYWwgKHRva2VuIGxhY2tzIHdyaXRlCiAgYWNjZXNzLCBhbiBvcmdhbmlzYXRpb24gaGFzIG5vdCBhcHByb3ZlZCB0aGUgQ29ubmVjdCBPQXV0aCBhcHAsCiAgYnJhbmNoIHByb3RlY3Rpb24pIGNvbWVzIGJhY2sgYXMgYHB1c2guc3RhdHVzID0gImZhaWxlZCJgIHdpdGggdGhlCiAgcmVhc29uIOKAlCB0aGUgcnVuIGl0c2VsZiBzdGlsbCBzdWNjZWVkcyBhbmQgcmV0dXJucyBpdHMgcGF0Y2hlcy4KLSAqKkNyZWRlbnRpYWxzICYgYXVkaXQ6KiogdGhlIHdyaXRlIHVzZXMgdGhlIHN0b3JlZCBDb25uZWN0IHRva2VuCiAgdmlhIHRoZSBBUEkgQXV0aG9yaXphdGlvbiBoZWFkZXIgb25seSDigJQgbm8gY2xvbmUgaXMgbWFkZSwgc28gdGhlCiAgdG9rZW4gbmV2ZXIgdG91Y2hlcyBhIGdpdCByZW1vdGUsIFVSTCwgYXJndiBvciBkaXNrLCBhbmQgaXQgbmV2ZXIKICBhcHBlYXJzIGluIHJlc3BvbnNlcywgbG9ncyBvciB0aGUgUFIgYm9keS4gRXZlcnkgYXR0ZW1wdCBpcwogIGF1ZGl0LWxvZ2dlZCAoc3RydWN0dXJlZCBsb2cgKyBhbiBgYWdlbnRfcHVzaF9sb2dgIHJvdzogdXNlciwKICByZXBvLCBicmFuY2gsIFBSIFVSTCwgb3V0Y29tZSkuCi0gKipJc29sYXRpb246KiogdGhlIHJlcG8gbG9va3VwIGlzIGtleWVkIGJ5IHRoZSBjYWxsZXIncyBBUEkta2V5CiAgaWRlbnRpdHkgaW4gdGhlIHNhbWUgcGVyLWN1c3RvbWVyIHN0b3JlIGFzIHNlYXJjaCDigJQgYW4gdW5rbm93biBvcgogIGZvcmVpZ24gYHJlcG9faWRgIGlzIGEgcGxhaW4gNDA0LgotIFRoZSBhZ2VudCBvbmx5IGV2ZXIgc2VlcyBpbmRleGVkIGNvbnRlbnQgKHNlY3JldC1iZWFyaW5nIGZpbGVzIGFyZQogIGV4Y2x1ZGVkIGJ5IHRoZSBpbmRleGVyKSwgYW5kIG9ubHkgdGhlIGV4dGVybmFsIG1vZGVsIHRoZSBjdXN0b21lcgogIGFscmVhZHkgb3B0ZWQgaW50byBieSB1c2luZyBnZW5lcmF0aW9uLWJhY2tlZCBmZWF0dXJlczogYWdlbnQgcnVucwogIGFsd2F5cyB1c2UgdGhlIGNvbmZpZ3VyZWQgZXh0ZXJuYWwgcHJvdmlkZXIgKHRoZXJlIGlzIG5vIGxvY2FsLW1vZGVsCiAgYWdlbnQgbW9kZSksIHdoaWNoIHRoZSBlbmRwb2ludCBzdGF0ZXMgdmlhIGl0cyA1MDMgd2hlbiBubyBwcm92aWRlcgogIGlzIGNvbmZpZ3VyZWQuCgojIyA1LiBHaXRIdWIgY29ubmVjdGlvbiAocHJpdmF0ZSByZXBvcykKClRoZSBkYXNoYm9hcmQncyAqKkdpdEh1YioqIHNlY3Rpb24gY29ubmVjdHMgYSBjdXN0b21lcidzIEdpdEh1YgphY2NvdW50IChPQXV0aCwgYHJlcG9gIHNjb3BlIOKAlCBhIHNlcGFyYXRlIGFwcCBmcm9tIHNvY2lhbCBsb2dpbjsKZG9jcy9wcml2YXRlLXJlcG9zLm1kIHJlY29yZHMgdGhlIGRlc2lnbiDigJQgdGhlIGZlYXR1cmUgaGFzIHNpbmNlCnNoaXBwZWQsIGluY2x1ZGluZyBvcHQtaW4gcHVzaC1iYWNrKS4gQ29ubmVjdGVkIGN1c3RvbWVycyBjYW4KbGlzdCB0aGVpciBHaXRIdWIgcmVwb3MgYW5kIGluZ2VzdCBhbnkgb2YgdGhlbSDigJQgaW5jbHVkaW5nIHByaXZhdGUKcmVwb3Mg4oCUIGludG8gdGhlIHNhbWUgaXNvbGF0ZWQgYnVja2V0IGFzIHB1YmxpYyBpbmdlc3Rpb24sIGFmdGVyCndoaWNoIHNlYXJjaCBhbmQgdGhlIGFnZW50IHdvcmsgb24gdGhlbSB1bmNoYW5nZWQuIFRoZSB0b2tlbiBpcwpzdG9yZWQgc2VydmVyLXNpZGUgb25seSwgZW5jcnlwdGVkIGF0IHJlc3QsIG5ldmVyIHJldHVybmVkIHRvIHRoZQpmcm9udGVuZCwgcGFzc2VkIHRvIGdpdCB2aWEgZW52aXJvbm1lbnQgKG5ldmVyIGFyZ3YvVVJMKSwgYW5kCmRlbGV0ZWQgYW5kIHJldm9rZWQgYXQgR2l0SHViIG9uIGRpc2Nvbm5lY3QuCgojIyA2LiBVc2luZyBpdAoKRGFzaGJvYXJkOiBzaWduIGluIOKGkiBhY3RpdmF0ZSBvbmUgb2YgeW91ciBBUEkga2V5cyBpbiB0aGUgYnJvd3NlciDihpIKKipBZ2VudCoqIHNlY3Rpb24g4oaSIHBpY2sgdGhlIHJlcG8sIGRlc2NyaWJlIHRoZSB0YXNrLCBydW4uIFJlc3VsdHMKc2hvdyB0aGUgcGxhbiwgcGVyLWZpbGUgZGlmZnMgd2l0aCBjb3B5IGJ1dHRvbnMsIHJldmlldyBub3RlcywgYnVpbGQKc3RhdHVzIGFuZCBsb2cgdGFpbC4gVG8gYWxzbyBnZXQgYSBwdWxsIHJlcXVlc3Q6IGluZ2VzdCB0aGUgcmVwbyB2aWEKKipHaXRIdWIgQ29ubmVjdCoqIChhYm92ZSksIHRpY2sgKioiUHVzaCByZXN1bHQgdG8gR2l0SHViIGFzIGEgcHVsbApyZXF1ZXN0IioqIG9uIHRoZSBydW4sIGFuZCB0aGUgcmVzdWx0IHNob3dzIHRoZSBQUiBsaW5rIChvciB0aGUKcmVhc29uIG5vIFBSIHdhcyBjcmVhdGVkKS4KCkFQSToKCmBgYGJhc2gKY3VybCAtWCBQT1NUIGh0dHBzOi8vYWV0aGVybWluZC1hcGktNXhtMi5vbnJlbmRlci5jb20vdjEvYWdlbnQvcnVuIFwKICAtSCAiWC1BUEktS2V5OiAkQUVUSEVSTUlORF9LRVkiIFwKICAtSCAiQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uIiBcCiAgLWQgJ3sicmVwb19pZCI6ICJZT1VSX1JFUE9fSUQiLAogICAgICAgInRhc2siOiAiYWRkIGlucHV0IHZhbGlkYXRpb24gdG8gdGhlIHNpZ251cCBoYW5kbGVyIiwKICAgICAgICJtYXhfc3RlcHMiOiA1LCAiYnVpbGQiOiB0cnVlfScKYGBgCgpFcnJvcnM6IGA0MDFgIG5vL2ludmFsaWQga2V5IMK3IGA0MDRgIHJlcG8gbm90IGZvdW5kIGZvciB0aGlzIGtleSDCtwpgNDI5YCBtb250aGx5IGdlbmVyYXRpb24gcXVvdGEgZXhoYXVzdGVkIChib2R5IGNhcnJpZXMgdGhlIHF1b3RhCmRldGFpbCkgwrcgYDUwM2AgYWdlbnQgZGlzYWJsZWQgb3Igbm8gZXh0ZXJuYWwgcHJvdmlkZXIgY29uZmlndXJlZCDCtwpgNTAyYCB0aGUgcHJvdmlkZXIgZmFpbGVkIGR1cmluZyBwbGFubmluZy4K
+# AetherMind Agent — the coding agent
+
+`POST /v1/agent/run` runs a coding agent against a repository the
+caller has ingested. It is also available from the dashboard's
+**Agent** section. This document describes how it works, its limits,
+its quota accounting, its build step, and its safety model.
+
+---
+
+## 1. What it does
+
+Give the agent a repo and a task in natural language:
+
+```json
+{ "repo_id": "…", "task": "add input validation to the signup handler" }
+```
+
+It returns structured JSON:
+
+```json
+{
+  "plan":    [ { "title": "…", "query": "…", "file": "…" } ],
+  "patches": [ { "file": "app.py", "diff": "--- a/app.py …", "explanation": "…" } ],
+  "review_notes": "…",
+  "notes":   [ "…" ],
+  "usage":   { "llm_calls": 4, "searches": 1, "steps_completed": 1,
+               "generations_charged": 4 },
+  "build":   { "status": "passed", "stack": "python",
+               "log_tail": "…", "fix_attempted": false }
+}
+```
+
+### The loop
+
+1. **PLAN** — one LLM call breaks the task into an ordered list of
+   steps (title, search query, likely file), from the repo's file
+   listing. If the model's plan cannot be parsed, the run degrades to
+   a single step (the task itself) and says so in `notes` — it never
+   crashes on malformed model output.
+2. **RETRIEVE + ACT** — per step, the repo's existing BM25 index
+   pulls the most relevant code chunks. One LLM call proposes a
+   concrete change to one file as a **unified diff** plus a short
+   explanation. Every proposed diff is parsed and *machine-applied*
+   to an in-memory working copy: a diff that is malformed, targets an
+   unknown file, or does not apply cleanly is **discarded** (and noted),
+   never returned. Returned patches are therefore guaranteed to apply
+   to the indexed snapshot, in order.
+3. **REVIEW** — one LLM call self-reviews the combined patches. If it
+   returns corrected patches, they are validated the same way against
+   the *original* file contents and replace the originals only if
+   every one applies. At most **one** correction round.
+4. **BUILD** — see §3.
+
+Working files come from the **index snapshot** (chunks merged by line
+number), not the on-disk clone, so the agent behaves identically for
+freshly ingested repos and repos restored from the persistent
+registry after a restart. The indexer already excludes files
+containing detected secrets, so the agent never sees them.
+
+## 2. Limits and quota accounting
+
+Hard limits, all env-configurable (`apps/api/core/config.py`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `AGENT_MAX_STEPS_DEFAULT` | 5 | plan steps when the request doesn't say |
+| `AGENT_MAX_STEPS_CAP` | 10 | hard cap on steps per run |
+| `AGENT_MAX_LLM_CALLS` | 12 | hard cap on LLM calls per run |
+| `AGENT_CHUNKS_PER_STEP` | 5 | BM25 chunks retrieved per step |
+| `AGENT_MAX_NEW_TOKENS` | 1200 | per LLM call |
+| `AGENT_BUILD_TIMEOUT_SECONDS` | 120 | per build/test command |
+| `AGENT_BUILD_INSTALL_TIMEOUT_SECONDS` | 180 | per install command |
+| `AGENT_ENABLED` / `AGENT_BUILD_ENABLED` | true | kill switches |
+
+A default run costs at most 1 (plan) + steps (act) + 1 (review) +
+1 (possible build fix) LLM calls.
+
+**Quota accounting decision:** every *successful* LLM call the run
+makes is charged **1:1 against the caller's monthly generation
+quota**, recorded through the same `api_usage` accounting as
+`/v1/generate` (failed calls are not charged, matching the generate
+route's "only successful requests count" rule). `usage.generations_charged`
+in the response is exactly the number recorded. The run checks quota
+up front (429 when exhausted) and clamps its call cap to the caller's
+remaining generation allowance, so a run can never push a customer
+over their tier limit. The agent's internal BM25 retrievals are
+**not** billed as searches — they are part of the agent run, not
+`/v1/search` calls.
+
+**Free-model reality:** production generation runs on OpenRouter's
+free tier, ~50 generations/day *account-wide*. Agent runs share that
+budget with `/v1/generate`, so heavy agent use will hit provider
+rate limits (surfacing as 502s) until OpenRouter credit is added.
+The caps above are deliberately economical for this reason.
+
+## 3. The build step
+
+With patches proposed, the agent applies them to an **isolated copy**
+of the repo (materialised from the index snapshot into a fresh temp
+directory — never the customer's clone, never their GitHub), detects
+the stack, and runs the project's own commands:
+
+| Stack | Detection | Commands |
+|---|---|---|
+| Node | `package.json` | `npm ci`/`npm install`, `npm run build` if defined, `npm test` if defined |
+| Python | `pyproject.toml` / `requirements.txt` / `setup.py` / `.py` files | throwaway venv + install, `pytest` if tests exist, else `compileall` syntax pass |
+| Go | `go.mod` | `go build ./...`, `go test ./...` if tests exist |
+| Rust | `Cargo.toml` | `cargo build`, `cargo test` if tests exist |
+
+The response's `build` object reports `status`
+(`passed` / `failed` / `not_detected` / `not_run` /
+`sandbox_unavailable`), the stack, the command list's output
+**tail**, whether a fix round ran, and the **sandbox provider and
+isolation description** for the build. If the build fails, the agent
+gets the output tail and may attempt **one** bounded fix round (one
+more LLM call, one validated patch, one rebuild); the second result
+is final and is reported as-is.
+
+### Sandboxing — stated honestly
+
+Builds execute **only inside a sandbox boundary** — never in the API
+process's own context (this was audit finding C-1; the full
+architecture, option comparison and residual risks live in
+docs/sandboxed-builds.md):
+
+- **Isolation (default, local provider):** each command runs in
+  fresh user/mount/PID/IPC/UTS namespaces with an empty tmpfs
+  `/proc` (the API process is not visible in there at all), dropped
+  to a dedicated unprivileged uid that is different for every build,
+  under rlimits (CPU, address space, process count, file size). If
+  user namespaces are unavailable on the host, the fallback is the
+  same uid + rlimits without namespaces — the response's
+  `isolation` field always states which level actually ran. Two
+  stronger providers are built in: a **dedicated build service**
+  whose environment contains no platform secrets at all, and **E2B**
+  Firecracker microVMs (needs an E2B account key).
+- **Fail closed:** if the configured sandbox is unavailable or
+  misconfigured, the build reports `sandbox_unavailable` and **no
+  code executes** — there is no fallback to running builds in the
+  API process.
+- **Credentials:** the child environment is a whitelist (PATH, HOME,
+  CI, locale, package-tool flags). No AetherMind secrets, no API
+  keys, and **no customer GitHub token** are passed to build
+  commands, and the workspace copy contains no `.git` — a build
+  cannot push to the customer's GitHub because it holds no credential
+  and no remote. Platform secrets are additionally unreachable from
+  inside the boundary (not in `/proc`, not in any file the sandbox
+  uid can read) — a probe test in `tests/unit/test_sandbox.py`
+  verifies this on every run.
+- **Network:** egress is **not** blocked in the local and service
+  providers: install steps need the public package registries (npm,
+  PyPI, crates.io, the Go module proxy). There are no platform
+  secrets inside the boundary for egress to steal; the residual risk
+  (bounded abuse of the host as a network proxy, capped by timeouts
+  and resource limits) is stated in docs/sandboxed-builds.md. The
+  E2B provider supports egress allowlists.
+- **Limits:** hard per-command timeouts (whole process tree killed
+  on expiry), the rlimits above, captured output capped per command
+  and truncated to a tail for the response, workspace limited to the
+  index snapshot (repos are size-capped at ingest), one-off temp
+  directory deleted afterwards.
+
+## 4. Safety model
+
+- **By default** the agent never writes to the customer's repository
+  or GitHub, never commits, and never pushes; output is **patch
+  proposals for human review**, and applying them is the customer's
+  own action, in their own environment. It never executes code from
+  the repo outside the build step's isolated copy described above.
+- **The one exception is the opt-in push-back** (next section),
+  authorised by Samuel on 2026-12-04: a per-run checkbox, default
+  off. Even then the agent can only create a new branch and open a
+  pull request — never push to the default branch, never force-push,
+  never merge.
+
+## 4a. Push-back to GitHub (opt-in pull requests)
+
+`POST /v1/agent/run` accepts `push_to_github: true` (default
+`false`; the dashboard's Agent form has the matching checkbox, also
+default off). When — and only when — it is set:
+
+- **Eligibility:** the repo must have been ingested through the
+  caller's own GitHub Connect connection (registry rows carry
+  `source: "github"`; public-URL ingests are `source: "public"` and
+  are refused with `push.status = "not_eligible"`), the run must use
+  one of the account's own API keys, GitHub must currently be
+  connected, and the run must have produced a valid patch set
+  (otherwise `push.status = "no_patch"` — a discarded/invalid patch
+  is never pushed).
+- **Mechanics** (`apps/api/core/github_push.py`): after the review
+  step, the final (post-fix-round) file contents are committed via
+  the GitHub git-data API to a **new branch**
+  `aethermind/agent-<run_id>` created from the default branch, and a
+  pull request is opened against the default branch. The PR body
+  carries the plan, per-file explanations, the self-review notes and
+  the build outcome — stated honestly, including "build failed" with
+  the log tail when it failed. Only files the validated patches
+  actually change are committed.
+- **Rails:** no direct pushes to the default branch, no force-push
+  (ref updates are created/`force: false`), no auto-merge, exactly
+  one push attempt per run. A GitHub refusal (token lacks write
+  access, an organisation has not approved the Connect OAuth app,
+  branch protection) comes back as `push.status = "failed"` with the
+  reason — the run itself still succeeds and returns its patches.
+- **Credentials & audit:** the write uses the stored Connect token
+  via the API Authorization header only — no clone is made, so the
+  token never touches a git remote, URL, argv or disk, and it never
+  appears in responses, logs or the PR body. Every attempt is
+  audit-logged (structured log + an `agent_push_log` row: user,
+  repo, branch, PR URL, outcome).
+- **Isolation:** the repo lookup is keyed by the caller's API-key
+  identity in the same per-customer store as search — an unknown or
+  foreign `repo_id` is a plain 404.
+- The agent only ever sees indexed content (secret-bearing files are
+  excluded by the indexer), and only the external model the customer
+  already opted into by using generation-backed features: agent runs
+  always use the configured external provider (there is no local-model
+  agent mode), which the endpoint states via its 503 when no provider
+  is configured.
+
+## 5. GitHub connection (private repos)
+
+The dashboard's **GitHub** section connects a customer's GitHub
+account (OAuth, `repo` scope — a separate app from social login;
+docs/private-repos.md records the design — the feature has since
+shipped, including opt-in push-back). Connected customers can
+list their GitHub repos and ingest any of them — including private
+repos — into the same isolated bucket as public ingestion, after
+which search and the agent work on them unchanged. The token is
+stored server-side only, encrypted at rest, never returned to the
+frontend, passed to git via environment (never argv/URL), and
+deleted and revoked at GitHub on disconnect.
+
+## 6. Using it
+
+Dashboard: sign in → activate one of your API keys in the browser →
+**Agent** section → pick the repo, describe the task, run. Results
+show the plan, per-file diffs with copy buttons, review notes, build
+status and log tail. To also get a pull request: ingest the repo via
+**GitHub Connect** (above), tick **"Push result to GitHub as a pull
+request"** on the run, and the result shows the PR link (or the
+reason no PR was created).
+
+API:
+
+```bash
+curl -X POST https://aethermind-api-5xm2.onrender.com/v1/agent/run \
+  -H "X-API-Key: $AETHERMIND_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"repo_id": "YOUR_REPO_ID",
+       "task": "add input validation to the signup handler",
+       "max_steps": 5, "build": true}'
+```
+
+Errors: `401` no/invalid key · `404` repo not found for this key ·
+`429` monthly generation quota exhausted (body carries the quota
+detail) · `503` agent disabled or no external provider configured ·
+`502` the provider failed during planning.

@@ -1,1 +1,375 @@
-IiIiCkFldGhlck1pbmQgQVBJIOKAlCBhcHBsaWNhdGlvbiBlbnRyeXBvaW50LgoKVGhpcyBtb2R1bGUgYnVpbGRzIHRoZSBGYXN0QVBJIGFwcCB2aWEgYSBmYWN0b3J5IGZ1bmN0aW9uIHNvIHRlc3RzIGNhbiBzcGluCnVwIGlzb2xhdGVkIGluc3RhbmNlcywgYW5kIHNvIGxpZmVzcGFuLW1hbmFnZWQgcmVzb3VyY2VzIChEQiBwb29scywgbW9kZWwKbG9hZGVycywgZXRjLikgaGF2ZSBvbmUgY2xlYXIgcGxhY2UgdG8gbGl2ZSBhcyB0aGUgcHJvamVjdCBncm93cy4KIiIiCgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgppbXBvcnQgYXN5bmNpbwpmcm9tIGNvbGxlY3Rpb25zLmFiYyBpbXBvcnQgQXN5bmNJdGVyYXRvcgpmcm9tIGNvbnRleHRsaWIgaW1wb3J0IGFzeW5jY29udGV4dG1hbmFnZXIsIHN1cHByZXNzCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aApmcm9tIHR5cGluZyBpbXBvcnQgVFlQRV9DSEVDS0lORywgQW55CgppbXBvcnQgc3RydWN0bG9nCmZyb20gZmFzdGFwaSBpbXBvcnQgRmFzdEFQSQpmcm9tIGZhc3RhcGkubWlkZGxld2FyZS5jb3JzIGltcG9ydCBDT1JTTWlkZGxld2FyZQoKZnJvbSBhcHBzLmFwaS5jb3JlIGltcG9ydCBjdXN0b21lcl9yZXBvcywgcGVyc2lzdGVuY2UKZnJvbSBhcHBzLmFwaS5jb3JlLmNvbmZpZyBpbXBvcnQgKAogICAgbm9ybWFsaXplX2RhdGFiYXNlX3VybCwKICAgIHByb2R1Y3Rpb25fZGVidWdfZXJyb3IsCiAgICBwcm9kdWN0aW9uX3NlY3JldF9lcnJvciwKICAgIHNldHRpbmdzLAopCmZyb20gYXBwcy5hcGkuY29yZS5sb2dnaW5nIGltcG9ydCBjb25maWd1cmVfbG9nZ2luZwpmcm9tIGFwcHMuYXBpLmNvcmUucm91dGluZyBpbXBvcnQgYnVpbGRfZXh0ZXJuYWxfYmFja2VuZApmcm9tIGFwcHMuYXBpLmNvcmUuc2VjdXJpdHkgaW1wb3J0ICgKICAgIEFwaUtleUF1dGhNaWRkbGV3YXJlLAogICAgUmF0ZUxpbWl0TWlkZGxld2FyZSwKICAgIFNlY3VyaXR5SGVhZGVyc01pZGRsZXdhcmUsCiAgICB3YXJuX2lmX2F1dGhfZGlzYWJsZWQsCikKZnJvbSBhcHBzLmFwaS5yb3V0ZXMuYWRtaW4gaW1wb3J0IHJvdXRlciBhcyBhZG1pbl9yb3V0ZXIKZnJvbSBhcHBzLmFwaS5yb3V0ZXMuYWdlbnQgaW1wb3J0IHJvdXRlciBhcyBhZ2VudF9yb3V0ZXIKZnJvbSBhcHBzLmFwaS5yb3V0ZXMuYXV0aCBpbXBvcnQgcm91dGVyIGFzIGF1dGhfcm91dGVyCmZyb20gYXBwcy5hcGkucm91dGVzLmJpbGxpbmcgaW1wb3J0IHJvdXRlciBhcyBiaWxsaW5nX3JvdXRlcgpmcm9tIGFwcHMuYXBpLnJvdXRlcy5nZW5lcmF0ZSBpbXBvcnQgcm91dGVyIGFzIGdlbmVyYXRlX3JvdXRlcgpmcm9tIGFwcHMuYXBpLnJvdXRlcy5naXRodWJfY29ubmVjdCBpbXBvcnQgcm91dGVyIGFzIGdpdGh1Yl9jb25uZWN0X3JvdXRlcgpmcm9tIGFwcHMuYXBpLnJvdXRlcy5oZWFsdGggaW1wb3J0IHJvdXRlciBhcyBoZWFsdGhfcm91dGVyCmZyb20gYXBwcy5hcGkucm91dGVzLm9hdXRoIGltcG9ydCByb3V0ZXIgYXMgb2F1dGhfcm91dGVyCmZyb20gYXBwcy5hcGkucm91dGVzLnJlcG9zIGltcG9ydCByb3V0ZXIgYXMgcmVwb3Nfcm91dGVyCmZyb20gYXBwcy5hcGkucm91dGVzLnNlYXJjaCBpbXBvcnQgcm91dGVyIGFzIHNlYXJjaF9yb3V0ZXIKZnJvbSBhcHBzLmFwaS5yb3V0ZXMudXNhZ2UgaW1wb3J0IHJvdXRlciBhcyB1c2FnZV9yb3V0ZXIKCmlmIFRZUEVfQ0hFQ0tJTkc6CiAgICBmcm9tIHBhY2thZ2VzLmluZmVyZW5jZSBpbXBvcnQgSW5mZXJlbmNlRW5naW5lCgpsb2cgPSBzdHJ1Y3Rsb2cuZ2V0X2xvZ2dlcihfX25hbWVfXykKCl9JTklUX1RJTUVPVVRfUyA9IDMuMAoKCmRlZiBfdHJ5X2xvYWRfZW5naW5lKCkgLT4gSW5mZXJlbmNlRW5naW5lIHwgTm9uZToKICAgICIiIkxvYWQgSW5mZXJlbmNlRW5naW5lIGlmIGEgY2hlY2twb2ludCBleGlzdHM7IG90aGVyd2lzZSBsZWF2ZSB1bmxvYWRlZC4iIiIKICAgIGNoZWNrcG9pbnQgPSBQYXRoKHNldHRpbmdzLm1vZGVsX2NoZWNrcG9pbnRfZGlyKSAvICJsbV90aW55IgogICAgdG9rZW5pemVyID0gUGF0aChzZXR0aW5ncy5tb2RlbF9jaGVja3BvaW50X2RpcikgLyAidG9rZW5pemVyIiAvICJ0b2tlbml6ZXIuanNvbiIKCiAgICAjIEFsc28gYWNjZXB0IHRoZSBleHBsaWNpdCBwYXRoIHVzZWQgYnkgdHJhaW5fbG0gZGVmYXVsdHMKICAgIGlmIG5vdCBjaGVja3BvaW50LmV4aXN0cygpOgogICAgICAgIGNoZWNrcG9pbnQgPSBQYXRoKCJ0cmFpbmluZy9jaGVja3BvaW50cy9sbV90aW55IikKICAgIGlmIG5vdCB0b2tlbml6ZXIuZXhpc3RzKCk6CiAgICAgICAgdG9rZW5pemVyID0gUGF0aCgidHJhaW5pbmcvY2hlY2twb2ludHMvdG9rZW5pemVyL3Rva2VuaXplci5qc29uIikKCiAgICBpZiBub3QgY2hlY2twb2ludC5leGlzdHMoKSBvciBub3QgdG9rZW5pemVyLmV4aXN0cygpOgogICAgICAgIHJldHVybiBOb25lCgogICAgZnJvbSBwYWNrYWdlcy5pbmZlcmVuY2UgaW1wb3J0IEluZmVyZW5jZUVuZ2luZQoKICAgIHJldHVybiBJbmZlcmVuY2VFbmdpbmUoCiAgICAgICAgY2hlY2twb2ludF9kaXI9Y2hlY2twb2ludCwKICAgICAgICB0b2tlbml6ZXJfcGF0aD10b2tlbml6ZXIsCiAgICAgICAgZGV2aWNlPXNldHRpbmdzLmRldmljZSwKICAgICkKCgojIEhvc3RlZCBQb3N0Z3JlcyAoTmVvbiBmcmVlIHRpZXIpIHN1c3BlbmRzIGl0cyBjb21wdXRlIHdoZW4gaWRsZSwgYW5kIGEKIyBjb2xkIHdha2UgcGx1cyBUTFMgaGFuZHNoYWtlIGNhbiB0YWtlIHdlbGwgb3ZlciBhIHNpbmdsZSBzaG9ydCB0aW1lb3V0IOKAlAojIHNvIHRoZSBpbml0aWFsIGNvbm5lY3QgaXMgcmV0cmllZCB3aXRoIGdyb3dpbmcgcGVyLWF0dGVtcHQgdGltZW91dHMgYW5kCiMgYmFja29mZiAofjQ1IHMgd29yc3QgY2FzZSkgaW5zdGVhZCBvZiBnaXZpbmcgdXAgYWZ0ZXIgb25lIGF0dGVtcHQgYW5kCiMgcnVubmluZyB3aXRob3V0IGEgZGF0YWJhc2UgZm9yIHRoZSBsaWZlIG9mIHRoZSBwcm9jZXNzLgpfREJfQ09OTkVDVF9USU1FT1VUU19TID0gKDMuMCwgNS4wLCA4LjAsIDguMCwgOC4wKQpfREJfQ09OTkVDVF9CQUNLT0ZGX1MgPSAoMS4wLCAyLjAsIDMuMCwgNS4wKQoKCmFzeW5jIGRlZiBfdHJ5X2luaXRfZGIoKSAtPiBBbnkgfCBOb25lOgogICAgIiIiQ3JlYXRlIHRoZSBhc3luYyBEQiBlbmdpbmUgYW5kIHZlcmlmeSBjb25uZWN0aXZpdHk7IE5vbmUgd2hlbiB1bmF2YWlsYWJsZS4KCiAgICBNaXJyb3JzIF90cnlfbG9hZF9lbmdpbmU6IFBvc3RncmVzIGlzIG9wdGlvbmFsIGluZnJhc3RydWN0dXJlIGluIHRoZQogICAgY3VycmVudCBkZXYgc3RhZ2UsIHNvIGEgbWlzc2luZy91bnJlYWNoYWJsZSBkYXRhYmFzZSBtdXN0IG5ldmVyIHN0b3AKICAgIHRoZSBBUEkgZnJvbSBzdGFydGluZyDigJQgcmVhZGluZXNzIHJlcG9ydHMgaXQgYXMgZGVncmFkZWQgaW5zdGVhZC4KICAgICIiIgogICAgdHJ5OgogICAgICAgIGZyb20gc3FsYWxjaGVteSBpbXBvcnQgdGV4dAogICAgICAgIGZyb20gc3FsYWxjaGVteS5leHQuYXN5bmNpbyBpbXBvcnQgY3JlYXRlX2FzeW5jX2VuZ2luZQoKICAgICAgICAjIFByb3ZpZGVyIFVSTHMgKGUuZy4gTmVvbikgY2FycnkgbGlicHEgcGFyYW1zIGFzeW5jcGcgcmVqZWN0czsKICAgICAgICAjIG5vcm1hbGl6ZSBiZWZvcmUgaGFuZGluZyB0aGUgVVJMIHRvIFNRTEFsY2hlbXkuCiAgICAgICAgZW5naW5lID0gY3JlYXRlX2FzeW5jX2VuZ2luZSgKICAgICAgICAgICAgbm9ybWFsaXplX2RhdGFiYXNlX3VybChzZXR0aW5ncy5kYXRhYmFzZV91cmwpLCBwb29sX3ByZV9waW5nPVRydWUKICAgICAgICApCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGV4YzogICMgYmFkIFVSTCwgbWlzc2luZyBkcml2ZXIsIC4uLgogICAgICAgIGxvZy53YXJuaW5nKCJkYl91bmF2YWlsYWJsZSIsIGVycm9yPXJlcHIoZXhjKSkKICAgICAgICByZXR1cm4gTm9uZQoKICAgIGxhc3RfZXhjOiBFeGNlcHRpb24gfCBOb25lID0gTm9uZQogICAgZm9yIGF0dGVtcHQsIHRpbWVvdXRfcyBpbiBlbnVtZXJhdGUoX0RCX0NPTk5FQ1RfVElNRU9VVFNfUywgc3RhcnQ9MSk6CiAgICAgICAgdHJ5OgogICAgICAgICAgICBhc3luYyB3aXRoIGFzeW5jaW8udGltZW91dCh0aW1lb3V0X3MpOgogICAgICAgICAgICAgICAgYXN5bmMgd2l0aCBlbmdpbmUuY29ubmVjdCgpIGFzIGNvbm46CiAgICAgICAgICAgICAgICAgICAgYXdhaXQgY29ubi5leGVjdXRlKHRleHQoIlNFTEVDVCAxIikpCiAgICAgICAgICAgIHJldHVybiBlbmdpbmUKICAgICAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGV4YzogICMgY29ubmVjdGlvbiByZWZ1c2VkLCBjb2xkLXN0YXJ0IHRpbWVvdXQsIC4uLgogICAgICAgICAgICBsYXN0X2V4YyA9IGV4YwogICAgICAgICAgICBpZiBhdHRlbXB0IDwgbGVuKF9EQl9DT05ORUNUX1RJTUVPVVRTX1MpOgogICAgICAgICAgICAgICAgbG9nLndhcm5pbmcoCiAgICAgICAgICAgICAgICAgICAgImRiX2Nvbm5lY3RfcmV0cnkiLAogICAgICAgICAgICAgICAgICAgIGF0dGVtcHQ9YXR0ZW1wdCwKICAgICAgICAgICAgICAgICAgICBuZXh0X3RpbWVvdXRfcz1fREJfQ09OTkVDVF9USU1FT1VUU19TW2F0dGVtcHRdLAogICAgICAgICAgICAgICAgICAgIGVycm9yPXJlcHIoZXhjKSwKICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgIGF3YWl0IGFzeW5jaW8uc2xlZXAoX0RCX0NPTk5FQ1RfQkFDS09GRl9TW2F0dGVtcHQgLSAxXSkKICAgICMgcmVwcigpLCBub3Qgc3RyKCk6IGFzeW5jaW8gVGltZW91dEVycm9yIHN0cmluZ2lmaWVzIHRvICIiLCB3aGljaCBoaWQKICAgICMgdGhlIGNhdXNlIG9mIGEgbGl2ZSBmYWlsdXJlIGJlaGluZCBhbiBlbXB0eSBlcnJvciBmaWVsZC4KICAgIGxvZy53YXJuaW5nKCJkYl91bmF2YWlsYWJsZSIsIGVycm9yPXJlcHIobGFzdF9leGMpKQogICAgd2l0aCBzdXBwcmVzcyhFeGNlcHRpb24pOgogICAgICAgIGF3YWl0IGVuZ2luZS5kaXNwb3NlKCkKICAgIHJldHVybiBOb25lCgoKYXN5bmMgZGVmIF90cnlfaW5pdF9yZWRpcygpIC0+IEFueSB8IE5vbmU6CiAgICAiIiJDcmVhdGUgdGhlIFJlZGlzIGNsaWVudCBhbmQgdmVyaWZ5IGNvbm5lY3Rpdml0eTsgTm9uZSB3aGVuIHVuYXZhaWxhYmxlLiIiIgogICAgY2xpZW50OiBBbnkgfCBOb25lID0gTm9uZQogICAgdHJ5OgogICAgICAgIGltcG9ydCByZWRpcy5hc3luY2lvIGFzIHJlZGlzX2FzeW5jCgogICAgICAgIGNsaWVudCA9IHJlZGlzX2FzeW5jLmZyb21fdXJsKAogICAgICAgICAgICBzZXR0aW5ncy5yZWRpc191cmwsCiAgICAgICAgICAgIHNvY2tldF9jb25uZWN0X3RpbWVvdXQ9X0lOSVRfVElNRU9VVF9TLAogICAgICAgICAgICBzb2NrZXRfdGltZW91dD1fSU5JVF9USU1FT1VUX1MsCiAgICAgICAgKQogICAgICAgIGFzeW5jIHdpdGggYXN5bmNpby50aW1lb3V0KF9JTklUX1RJTUVPVVRfUyk6CiAgICAgICAgICAgIGF3YWl0IGNsaWVudC5waW5nKCkKICAgICAgICByZXR1cm4gY2xpZW50CiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGV4YzogICMgY29ubmVjdGlvbiByZWZ1c2VkLCB0aW1lb3V0LCAuLi4KICAgICAgICBsb2cud2FybmluZygicmVkaXNfdW5hdmFpbGFibGUiLCBlcnJvcj1yZXByKGV4YykpCiAgICAgICAgaWYgY2xpZW50IGlzIG5vdCBOb25lOgogICAgICAgICAgICB3aXRoIHN1cHByZXNzKEV4Y2VwdGlvbik6CiAgICAgICAgICAgICAgICBhd2FpdCBjbGllbnQuYWNsb3NlKCkKICAgICAgICByZXR1cm4gTm9uZQoKCmFzeW5jIGRlZiBfcmVzdG9yZV9jdXN0b21lcl9yZXBvcygKICAgIGFwcDogRmFzdEFQSSwKKSAtPiBkaWN0W3N0ciwgZGljdFtzdHIsIGN1c3RvbWVyX3JlcG9zLkluZ2VzdGVkUmVwb11dOgogICAgIiIiUmVidWlsZCB0aGUgcGVyLWN1c3RvbWVyIHJlcG8gc3RvcmUgYWZ0ZXIgYSAocmUpc3RhcnQuCgogICAgTGF5ZXJzLCBpbiBwcmlvcml0eSBvcmRlciAobGF0ZXIgbGF5ZXJzIG9ubHkgZmlsbCBnYXBzKToKICAgIDEuIHRoZSBwZXJzaXN0ZW50IHJlZ2lzdHJ5IChQb3N0Z3JlcyBpbiBwcm9kdWN0aW9uKTogZWFjaCByb3cncwogICAgICAgc3RvcmVkIGluZGV4IHBheWxvYWQgcmVidWlsZHMgdGhlIHNlYXJjaGFibGUgaW5kZXggaW4gbWVtb3J5IOKAlAogICAgICAgbm8gcmUtY2xvbmUsIG5vIG5ldHdvcms7CiAgICAyLiByb3dzIHdpdGhvdXQgYW4gaW5kZXggcGF5bG9hZCAobGVnYWN5KSBhbmQgZGlzay1yZWdpc3RyeQogICAgICAgZW50cmllcyBhcmUgcmVzdG9yZWQgZnJvbSB0aGUgb24tZGlzayBzYXZlZCBpbmRleCB3aGVuIHByZXNlbnQ7CiAgICAzLiBhbnl0aGluZyBzdGlsbCBtaXNzaW5nIGlzIHJlLWNsb25lZCArIHJlLWluZGV4ZWQgZnJvbSBpdHMKICAgICAgIHJlZ2lzdGVyZWQgcHVibGljIFVSTCwgc28gc2VhcmNoIHdvcmtzIGFnYWluIHdpdGhvdXQgdGhlCiAgICAgICBjdXN0b21lciByZS1zdWJtaXR0aW5nLgogICAgIiIiCiAgICBmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKCiAgICBmcm9tIHBhY2thZ2VzLmNvZGVfaW50ZWxsaWdlbmNlIGltcG9ydCBSZXBvSW5kZXgKCiAgICBzdG9yZTogcGVyc2lzdGVuY2UuU3RvcmVGYWNhZGUgPSBhcHAuc3RhdGUudXNhZ2Vfc3RvcmUKICAgIHJlc3RvcmVkOiBkaWN0W3N0ciwgZGljdFtzdHIsIGN1c3RvbWVyX3JlcG9zLkluZ2VzdGVkUmVwb11dID0ge30KICAgIHdvcmtzcGFjZSA9IFBhdGgoc2V0dGluZ3MuY3VzdG9tZXJfd29ya3NwYWNlX3Jvb3QpCgogICAgZGVmIF9hZGQocmVjb3JkX2N1c3RvbWVyOiBzdHIsIHJlcG86IGN1c3RvbWVyX3JlcG9zLkluZ2VzdGVkUmVwbykgLT4gTm9uZToKICAgICAgICByZXN0b3JlZC5zZXRkZWZhdWx0KHJlY29yZF9jdXN0b21lciwge30pW3JlcG8ucmVwb19pZF0gPSByZXBvCgogICAgbmVlZHNfcmVjbG9uZTogbGlzdFtwZXJzaXN0ZW5jZS5SZXBvUmVjb3JkXSA9IFtdCiAgICBmb3IgcmVjb3JkIGluIGF3YWl0IGFzeW5jaW8udG9fdGhyZWFkKHN0b3JlLmxvYWRfcmVwb3MpOgogICAgICAgIHJvb3QgPSB3b3Jrc3BhY2UgLyByZWNvcmQuY3VzdG9tZXJfaWQgLyByZWNvcmQucmVwb19pZAogICAgICAgIGlmIHJlY29yZC5pbmRleF9qc29uOgogICAgICAgICAgICB0cnk6CiAgICAgICAgICAgICAgICBpbmRleCA9IFJlcG9JbmRleC5sb2FkcyhyZWNvcmQuaW5kZXhfanNvbikKICAgICAgICAgICAgZXhjZXB0IFZhbHVlRXJyb3I6CiAgICAgICAgICAgICAgICBsb2cud2FybmluZygiY3VzdG9tZXJfcmVwb19pbmRleF9wYXlsb2FkX3VucmVhZGFibGUiLCByZXBvX2lkPXJlY29yZC5yZXBvX2lkKQogICAgICAgICAgICAgICAgbmVlZHNfcmVjbG9uZS5hcHBlbmQocmVjb3JkKQogICAgICAgICAgICAgICAgY29udGludWUKICAgICAgICAgICAgX2FkZCgKICAgICAgICAgICAgICAgIHJlY29yZC5jdXN0b21lcl9pZCwKICAgICAgICAgICAgICAgIGN1c3RvbWVyX3JlcG9zLkluZ2VzdGVkUmVwbygKICAgICAgICAgICAgICAgICAgICByZXBvX2lkPXJlY29yZC5yZXBvX2lkLAogICAgICAgICAgICAgICAgICAgIGdpdF91cmw9cmVjb3JkLmdpdF91cmwsCiAgICAgICAgICAgICAgICAgICAgcm9vdD1yb290LAogICAgICAgICAgICAgICAgICAgIHNpemVfYnl0ZXM9cmVjb3JkLnNpemVfYnl0ZXMsCiAgICAgICAgICAgICAgICAgICAgaW5kZXg9aW5kZXgsCiAgICAgICAgICAgICAgICAgICAgc291cmNlPXJlY29yZC5zb3VyY2UsCiAgICAgICAgICAgICAgICApLAogICAgICAgICAgICApCiAgICAgICAgZWxzZToKICAgICAgICAgICAgbmVlZHNfcmVjbG9uZS5hcHBlbmQocmVjb3JkKQoKICAgICMgRGlzayBsYXllciBmaWxscyBnYXBzIChyZXBvcyBpbmdlc3RlZCB3aGlsZSB0aGUgREIgd2FzIGRvd24sIG9yCiAgICAjIGRlcGxveW1lbnRzIHJ1bm5pbmcgd2l0aG91dCBhIGRhdGFiYXNlIGF0IGFsbCkuCiAgICBmb3IgY3VzdG9tZXJfaWQsIHJlcG9zIGluIGN1c3RvbWVyX3JlcG9zLnJlc3RvcmVfZnJvbV9kaXNrKHdvcmtzcGFjZSkuaXRlbXMoKToKICAgICAgICBmb3IgcmVwb19pZCwgcmVwbyBpbiByZXBvcy5pdGVtcygpOgogICAgICAgICAgICBpZiByZXBvX2lkIG5vdCBpbiByZXN0b3JlZC5nZXQoY3VzdG9tZXJfaWQsIHt9KToKICAgICAgICAgICAgICAgIF9hZGQoY3VzdG9tZXJfaWQsIHJlcG8pCiAgICBuZWVkc19yZWNsb25lID0gW3IgZm9yIHIgaW4gbmVlZHNfcmVjbG9uZSBpZiByLnJlcG9faWQgbm90IGluIHJlc3RvcmVkLmdldChyLmN1c3RvbWVyX2lkLCB7fSldCgogICAgZm9yIHJlY29yZCBpbiBuZWVkc19yZWNsb25lOgogICAgICAgIHRyeToKICAgICAgICAgICAgcmVwbyA9IGF3YWl0IGFzeW5jaW8udG9fdGhyZWFkKAogICAgICAgICAgICAgICAgY3VzdG9tZXJfcmVwb3MuaW5nZXN0X3JlcG8sCiAgICAgICAgICAgICAgICBnaXRfdXJsPXJlY29yZC5naXRfdXJsLAogICAgICAgICAgICAgICAgY3VzdG9tZXJfaWQ9cmVjb3JkLmN1c3RvbWVyX2lkLAogICAgICAgICAgICAgICAgd29ya3NwYWNlX3Jvb3Q9d29ya3NwYWNlLAogICAgICAgICAgICAgICAgbWF4X3JlcG9fYnl0ZXM9c2V0dGluZ3MuaW5nZXN0X21heF9yZXBvX2J5dGVzLAogICAgICAgICAgICAgICAgY2xvbmVfdGltZW91dF9zZWNvbmRzPXNldHRpbmdzLmluZ2VzdF9jbG9uZV90aW1lb3V0X3NlY29uZHMsCiAgICAgICAgICAgICkKICAgICAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGV4YzogICMgb25lIGJhZCByZXBvIG11c3Qgbm90IGJsb2NrIHN0YXJ0dXAKICAgICAgICAgICAgbG9nLndhcm5pbmcoImN1c3RvbWVyX3JlcG9fcmVjbG9uZV9mYWlsZWQiLCByZXBvX2lkPXJlY29yZC5yZXBvX2lkLCBlcnJvcj1yZXByKGV4YykpCiAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgX2FkZChyZWNvcmQuY3VzdG9tZXJfaWQsIHJlcG8pCiAgICAgICAgc3RvcmUuc2F2ZV9yZXBvKAogICAgICAgICAgICBwZXJzaXN0ZW5jZS5yZWNvcmRfZm9yX3JlcG8oCiAgICAgICAgICAgICAgICByZWNvcmQuY3VzdG9tZXJfaWQsCiAgICAgICAgICAgICAgICByZXBvLnJlcG9faWQsCiAgICAgICAgICAgICAgICByZXBvLmdpdF91cmwsCiAgICAgICAgICAgICAgICByZXBvLmluZGV4LAogICAgICAgICAgICAgICAgcmVwby5zaXplX2J5dGVzLAogICAgICAgICAgICAgICAgc291cmNlPXJlY29yZC5zb3VyY2UsCiAgICAgICAgICAgICkKICAgICAgICApCgogICAgaWYgcmVzdG9yZWQ6CiAgICAgICAgbG9nLmluZm8oCiAgICAgICAgICAgICJjdXN0b21lcl9yZXBvc19yZXN0b3JlZCIsCiAgICAgICAgICAgIGN1c3RvbWVycz1sZW4ocmVzdG9yZWQpLAogICAgICAgICAgICByZXBvcz1zdW0obGVuKHYpIGZvciB2IGluIHJlc3RvcmVkLnZhbHVlcygpKSwKICAgICAgICApCiAgICByZXR1cm4gcmVzdG9yZWQKCgpAYXN5bmNjb250ZXh0bWFuYWdlcgphc3luYyBkZWYgbGlmZXNwYW4oYXBwOiBGYXN0QVBJKSAtPiBBc3luY0l0ZXJhdG9yW05vbmVdOgogICAgY29uZmlndXJlX2xvZ2dpbmcoKQogICAgYXBwLnN0YXRlLmVuZ2luZSA9IF90cnlfbG9hZF9lbmdpbmUoKQogICAgYXBwLnN0YXRlLmV4dGVybmFsX2JhY2tlbmQgPSBidWlsZF9leHRlcm5hbF9iYWNrZW5kKHNldHRpbmdzKQogICAgIyBQaGFzZSA4OiBEQiBlbmdpbmUgYW5kIFJlZGlzIGNsaWVudCBhcmUgd2lyZWQgdXAgaGVyZSwgZm9sbG93aW5nIHRoZQogICAgIyBfdHJ5X2xvYWRfZW5naW5lIHBhdHRlcm4g4oCUIGVhY2ggaXMgTm9uZSB3aGVuIGl0cyBzZXJ2aWNlIGlzIG5vdAogICAgIyByZWFjaGFibGUsIGFuZCAvaGVhbHRoL3JlYWR5IHJlcG9ydHMgdGhhdCBhcyAiZGVncmFkZWQiLCBub3QgYSBjcmFzaC4KICAgIGFwcC5zdGF0ZS5kYl9lbmdpbmUgPSBhd2FpdCBfdHJ5X2luaXRfZGIoKQogICAgYXBwLnN0YXRlLnJlZGlzX2NsaWVudCA9IGF3YWl0IF90cnlfaW5pdF9yZWRpcygpCiAgICAjIEZpbmFsIHN0YWdlOiBwZXJzaXN0ZW50IHN0b3JlIChyZXBvIHJlZ2lzdHJ5ICsgcXVvdGEgY291bnRlcnMpIGFuZAogICAgIyByZXN0b3JhdGlvbiBvZiBjdXN0b21lciByZXBvcyBpbmdlc3RlZCBiZWZvcmUgdGhpcyAocmUpc3RhcnQuCiAgICBhcHAuc3RhdGUudXNhZ2Vfc3RvcmUgPSBhd2FpdCBhc3luY2lvLnRvX3RocmVhZChwZXJzaXN0ZW5jZS5idWlsZF9zdG9yZSwgc2V0dGluZ3MpCiAgICAjIEN1c3RvbWVyIGFjY291bnRzIHNoYXJlIHRoZSB1c2FnZSBzdG9yZSdzIGJhY2tlbmQgKG9uZSBEQiBlbmdpbmUpLgogICAgYXBwLnN0YXRlLnVzZXJfc3RvcmUgPSBwZXJzaXN0ZW5jZS5Vc2VyU3RvcmVGYWNhZGUoYXBwLnN0YXRlLnVzYWdlX3N0b3JlLmJhY2tlbmQpCiAgICAjIEF1ZGl0IEgtMjogcmV3cml0ZSBhbnkgbGVnYWN5IHBsYWludGV4dCBHaXRIdWIgQ29ubmVjdCB0b2tlbnMKICAgICMgZW5jcnlwdGVkIGF0IHJlc3QuIEJlc3QtZWZmb3J0IOKAlCBhIGZhaWx1cmUgaXMgbG9nZ2VkIGFuZCBib290CiAgICAjIGNvbnRpbnVlczsgcmVhZHMgc3RpbGwgdW5kZXJzdGFuZCB0aGUgbGVnYWN5IGZvcm0uCiAgICB0cnk6CiAgICAgICAgbWlncmF0ZWQgPSBhd2FpdCBhc3luY2lvLnRvX3RocmVhZChhcHAuc3RhdGUudXNlcl9zdG9yZS5taWdyYXRlX2dpdGh1Yl9jb25uZWN0aW9uX3Rva2VucykKICAgICAgICBpZiBtaWdyYXRlZDoKICAgICAgICAgICAgbG9nLmluZm8oImdpdGh1Yl9jb25uZWN0aW9uX3Rva2Vuc19taWdyYXRlZCIsIGNvdW50PW1pZ3JhdGVkKQogICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBleGM6CiAgICAgICAgbG9nLndhcm5pbmcoImdpdGh1Yl9jb25uZWN0aW9uX3Rva2VuX21pZ3JhdGlvbl9mYWlsZWQiLCBlcnJvcj1yZXByKGV4YykpCiAgICBhcHAuc3RhdGUuY3VzdG9tZXJfcmVwb3MgPSBhd2FpdCBfcmVzdG9yZV9jdXN0b21lcl9yZXBvcyhhcHApCiAgICB5aWVsZAogICAgYXBwLnN0YXRlLmVuZ2luZSA9IE5vbmUKICAgIGlmIGFwcC5zdGF0ZS5leHRlcm5hbF9iYWNrZW5kIGlzIG5vdCBOb25lOgogICAgICAgIGFwcC5zdGF0ZS5leHRlcm5hbF9iYWNrZW5kLmNsb3NlKCkKICAgIGFwcC5zdGF0ZS5leHRlcm5hbF9iYWNrZW5kID0gTm9uZQogICAgaWYgZ2V0YXR0cihhcHAuc3RhdGUsICJkYl9lbmdpbmUiLCBOb25lKSBpcyBub3QgTm9uZToKICAgICAgICBhd2FpdCBhcHAuc3RhdGUuZGJfZW5naW5lLmRpc3Bvc2UoKQogICAgYXBwLnN0YXRlLmRiX2VuZ2luZSA9IE5vbmUKICAgIGlmIGdldGF0dHIoYXBwLnN0YXRlLCAicmVkaXNfY2xpZW50IiwgTm9uZSkgaXMgbm90IE5vbmU6CiAgICAgICAgYXdhaXQgYXBwLnN0YXRlLnJlZGlzX2NsaWVudC5hY2xvc2UoKQogICAgYXBwLnN0YXRlLnJlZGlzX2NsaWVudCA9IE5vbmUKICAgIGlmIGdldGF0dHIoYXBwLnN0YXRlLCAidXNhZ2Vfc3RvcmUiLCBOb25lKSBpcyBub3QgTm9uZToKICAgICAgICBhcHAuc3RhdGUudXNhZ2Vfc3RvcmUuY2xvc2UoKQogICAgYXBwLnN0YXRlLnVzYWdlX3N0b3JlID0gTm9uZQogICAgYXBwLnN0YXRlLnVzZXJfc3RvcmUgPSBOb25lCiAgICBhcHAuc3RhdGUuY29kZV9pbmRleCA9IE5vbmUKICAgIGFwcC5zdGF0ZS5jdXN0b21lcl9yZXBvcyA9IHt9CgoKZGVmIGNyZWF0ZV9hcHAoKSAtPiBGYXN0QVBJOgogICAgIyBQcm9kdWN0aW9uIHNlY3JldCBndWFyZCAoYXVkaXQgSC0xLCB0aGUgZ3VhcmQgU2t5bGluZSBnb3QgaW4gaXRzCiAgICAjIFBoYXNlIDkpOiB0aGUgc2Vzc2lvbiBzZWNyZXQgc2lnbnMgY3VzdG9tZXIgSldUcywgVE9UUCBjaGFsbGVuZ2VzCiAgICAjIGFuZCBPQXV0aCBzdGF0ZSwgYW5kIGl0cyBwbGFjZWhvbGRlciBkZWZhdWx0IGlzIHB1YmxpYyBrbm93bGVkZ2UKICAgICMgKGl0IHNoaXBzIGluIHRoaXMgcmVwbykuIEluIHByb2R1Y3Rpb24gbW9kZSB0aGUgYXBwIHJlZnVzZXMgdG8KICAgICMgYm9vdCB3aXRoIHRoZSBkZWZhdWx0IG9yIGEgdG9vLXNob3J0IHNlY3JldCByYXRoZXIgdGhhbiBydW4gd2l0aAogICAgIyBmb3JnZWFibGUgc2Vzc2lvbnMuIERldmVsb3BtZW50L3Rlc3QgYmVoYXZpb3VyIGlzIHVuY2hhbmdlZC4KICAgIGlmIHNldHRpbmdzLmlzX3Byb2R1Y3Rpb246CiAgICAgICAgc2VjcmV0X2Vycm9yID0gcHJvZHVjdGlvbl9zZWNyZXRfZXJyb3Ioc2V0dGluZ3Muc2VjcmV0X2tleSkKICAgICAgICBpZiBzZWNyZXRfZXJyb3IgaXMgbm90IE5vbmU6CiAgICAgICAgICAgIHJhaXNlIFJ1bnRpbWVFcnJvcigKICAgICAgICAgICAgICAgIGYiUmVmdXNpbmcgdG8gc3RhcnQgaW4gcHJvZHVjdGlvbjoge3NlY3JldF9lcnJvcn0uICIKICAgICAgICAgICAgICAgICJTZXQgU0VDUkVUX0tFWSB0byBhIGxvbmcgcmFuZG9tIHZhbHVlIGluIHRoZSBob3N0J3MgIgogICAgICAgICAgICAgICAgImVudmlyb25tZW50IChlLmcuIFJlbmRlciDihpIgYWV0aGVybWluZC1hcGkg4oaSIEVudmlyb25tZW50KS4iCiAgICAgICAgICAgICkKICAgICAgICBkZWJ1Z19lcnJvciA9IHByb2R1Y3Rpb25fZGVidWdfZXJyb3Ioc2V0dGluZ3MuYXBwX2RlYnVnKQogICAgICAgIGlmIGRlYnVnX2Vycm9yIGlzIG5vdCBOb25lOgogICAgICAgICAgICByYWlzZSBSdW50aW1lRXJyb3IoCiAgICAgICAgICAgICAgICBmIlJlZnVzaW5nIHRvIHN0YXJ0IGluIHByb2R1Y3Rpb246IHtkZWJ1Z19lcnJvcn0uICIKICAgICAgICAgICAgICAgICJTZXQgQVBQX0RFQlVHPWZhbHNlIGluIHRoZSBob3N0J3MgZW52aXJvbm1lbnQgIgogICAgICAgICAgICAgICAgIihlLmcuIFJlbmRlciDihpIgYWV0aGVybWluZC1hcGkg4oaSIEVudmlyb25tZW50KS4iCiAgICAgICAgICAgICkKCiAgICBhcHAgPSBGYXN0QVBJKAogICAgICAgIHRpdGxlPXNldHRpbmdzLmFwcF9uYW1lLAogICAgICAgIGRlYnVnPXNldHRpbmdzLmFwcF9kZWJ1ZywKICAgICAgICBsaWZlc3Bhbj1saWZlc3BhbiwKICAgICkKCiAgICAjIEFQSSBwcm90ZWN0aW9uIGZvciAvdjEvKiAoc2VlIGFwcHMuYXBpLmNvcmUuc2VjdXJpdHkpLiBNaWRkbGV3YXJlIHJ1bnMKICAgICMgaW4gdGhlIHJldmVyc2Ugb2YgdGhlIG9yZGVyIGFkZGVkLCBzbyB0aGUgZWZmZWN0aXZlIHJlcXVlc3Qgb3JkZXIgaXM6CiAgICAjIHNlY3VyaXR5IGhlYWRlcnMgKG91dGVybW9zdCwgc28gZXZlcnkgcmVzcG9uc2Ug4oCUIGluY2x1ZGluZyBDT1JTCiAgICAjIHByZWZsaWdodCBhbmQgZXJyb3IgcmVzcG9uc2VzIOKAlCBjYXJyaWVzIHRoZW0pIC0+IENPUlMgKHNvIGV2ZW4KICAgICMgNDAxLzQyOSByZXNwb25zZXMgY2FycnkgQ09SUyBoZWFkZXJzKSAtPiByYXRlIGxpbWl0ICh0aHJvdHRsZXMgYnkKICAgICMga2V5L0lQIGJlZm9yZSBhdXRoIHdvcmspIC0+IEFQSS1rZXkgYXV0aC4KICAgIGFwcC5hZGRfbWlkZGxld2FyZShBcGlLZXlBdXRoTWlkZGxld2FyZSwga2V5X2hhc2hlcz1zZXR0aW5ncy5hcGlfa2V5X2hhc2hfc2V0KQogICAgYXBwLmFkZF9taWRkbGV3YXJlKAogICAgICAgIFJhdGVMaW1pdE1pZGRsZXdhcmUsCiAgICAgICAgbWF4X3JlcXVlc3RzPXNldHRpbmdzLnJhdGVfbGltaXRfcmVxdWVzdHMsCiAgICAgICAgd2luZG93X3NlY29uZHM9c2V0dGluZ3MucmF0ZV9saW1pdF93aW5kb3dfc2Vjb25kcywKICAgICAgICBlbmFibGVkPXNldHRpbmdzLnJhdGVfbGltaXRfZW5hYmxlZCwKICAgICkKICAgIG9yaWdpbnMgPSBzZXR0aW5ncy5jb3JzX29yaWdpbl9saXN0CiAgICBpZiAiKiIgaW4gb3JpZ2luczoKICAgICAgICAjIFdpbGRjYXJkIG9yaWdpbnMgYXJlIHJlZnVzZWQ6IHdpdGggQVBJIGtleXMgaW4gcGxheSBhbiBhbGxvdy1saXN0CiAgICAgICAgIyBpcyB0aGUgb25seSBzYWZlIGNvbmZpZ3VyYXRpb24uIENyZWRlbnRpYWxzIGFyZSBuZXZlciBlbmFibGVkIOKAlAogICAgICAgICMgYXV0aCB0cmF2ZWxzIGluIHRoZSBYLUFQSS1LZXkgaGVhZGVyLCBub3QgY29va2llcy4KICAgICAgICBsb2cud2FybmluZygiY29yc193aWxkY2FyZF9vcmlnaW5fcmVmdXNlZCIpCiAgICAgICAgb3JpZ2lucyA9IFtvcmlnaW4gZm9yIG9yaWdpbiBpbiBvcmlnaW5zIGlmIG9yaWdpbiAhPSAiKiJdCiAgICBhcHAuYWRkX21pZGRsZXdhcmUoCiAgICAgICAgQ09SU01pZGRsZXdhcmUsCiAgICAgICAgYWxsb3dfb3JpZ2lucz1vcmlnaW5zLAogICAgICAgIGFsbG93X2NyZWRlbnRpYWxzPUZhbHNlLAogICAgICAgIGFsbG93X21ldGhvZHM9WyJHRVQiLCAiUE9TVCIsICJERUxFVEUiLCAiT1BUSU9OUyJdLAogICAgICAgIGFsbG93X2hlYWRlcnM9WyJDb250ZW50LVR5cGUiLCAiWC1BUEktS2V5IiwgIkF1dGhvcml6YXRpb24iXSwKICAgICAgICBleHBvc2VfaGVhZGVycz1bCiAgICAgICAgICAgICJYLVF1b3RhLVRpZXIiLAogICAgICAgICAgICAiWC1RdW90YS1QZXJpb2QiLAogICAgICAgICAgICAiWC1RdW90YS1TZWFyY2hlcy1Vc2VkIiwKICAgICAgICAgICAgIlgtUXVvdGEtU2VhcmNoZXMtTGltaXQiLAogICAgICAgICAgICAiWC1RdW90YS1TZWFyY2hlcy1SZW1haW5pbmciLAogICAgICAgICAgICAiWC1RdW90YS1HZW5lcmF0aW9ucy1Vc2VkIiwKICAgICAgICAgICAgIlgtUXVvdGEtR2VuZXJhdGlvbnMtTGltaXQiLAogICAgICAgICAgICAiWC1RdW90YS1HZW5lcmF0aW9ucy1SZW1haW5pbmciLAogICAgICAgIF0sCiAgICApCiAgICBhcHAuYWRkX21pZGRsZXdhcmUoU2VjdXJpdHlIZWFkZXJzTWlkZGxld2FyZSkKICAgIHdhcm5faWZfYXV0aF9kaXNhYmxlZChzZXR0aW5ncy5hcGlfYXV0aF9lbmFibGVkKQoKICAgIGFwcC5pbmNsdWRlX3JvdXRlcihoZWFsdGhfcm91dGVyKQogICAgYXBwLmluY2x1ZGVfcm91dGVyKGdlbmVyYXRlX3JvdXRlcikKICAgIGFwcC5pbmNsdWRlX3JvdXRlcihzZWFyY2hfcm91dGVyKQogICAgYXBwLmluY2x1ZGVfcm91dGVyKHJlcG9zX3JvdXRlcikKICAgIGFwcC5pbmNsdWRlX3JvdXRlcihhZ2VudF9yb3V0ZXIpCiAgICBhcHAuaW5jbHVkZV9yb3V0ZXIodXNhZ2Vfcm91dGVyKQogICAgYXBwLmluY2x1ZGVfcm91dGVyKGF1dGhfcm91dGVyKQogICAgYXBwLmluY2x1ZGVfcm91dGVyKG9hdXRoX3JvdXRlcikKICAgIGFwcC5pbmNsdWRlX3JvdXRlcihnaXRodWJfY29ubmVjdF9yb3V0ZXIpCiAgICBhcHAuaW5jbHVkZV9yb3V0ZXIoYmlsbGluZ19yb3V0ZXIpCiAgICBhcHAuaW5jbHVkZV9yb3V0ZXIoYWRtaW5fcm91dGVyKQoKICAgIHJldHVybiBhcHAKCgphcHAgPSBjcmVhdGVfYXBwKCkK
+"""
+AetherMind API — application entrypoint.
+
+This module builds the FastAPI app via a factory function so tests can spin
+up isolated instances, and so lifespan-managed resources (DB pools, model
+loaders, etc.) have one clear place to live as the project grows.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import structlog
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from apps.api.core import customer_repos, persistence
+from apps.api.core.config import (
+    normalize_database_url,
+    production_debug_error,
+    production_secret_error,
+    settings,
+)
+from apps.api.core.logging import configure_logging
+from apps.api.core.routing import build_external_backend
+from apps.api.core.security import (
+    ApiKeyAuthMiddleware,
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+    warn_if_auth_disabled,
+)
+from apps.api.routes.admin import router as admin_router
+from apps.api.routes.agent import router as agent_router
+from apps.api.routes.auth import router as auth_router
+from apps.api.routes.billing import router as billing_router
+from apps.api.routes.generate import router as generate_router
+from apps.api.routes.github_connect import router as github_connect_router
+from apps.api.routes.health import router as health_router
+from apps.api.routes.oauth import router as oauth_router
+from apps.api.routes.repos import router as repos_router
+from apps.api.routes.search import router as search_router
+from apps.api.routes.usage import router as usage_router
+
+if TYPE_CHECKING:
+    from packages.inference import InferenceEngine
+
+log = structlog.get_logger(__name__)
+
+_INIT_TIMEOUT_S = 3.0
+
+
+def _try_load_engine() -> InferenceEngine | None:
+    """Load InferenceEngine if a checkpoint exists; otherwise leave unloaded."""
+    checkpoint = Path(settings.model_checkpoint_dir) / "lm_tiny"
+    tokenizer = Path(settings.model_checkpoint_dir) / "tokenizer" / "tokenizer.json"
+
+    # Also accept the explicit path used by train_lm defaults
+    if not checkpoint.exists():
+        checkpoint = Path("training/checkpoints/lm_tiny")
+    if not tokenizer.exists():
+        tokenizer = Path("training/checkpoints/tokenizer/tokenizer.json")
+
+    if not checkpoint.exists() or not tokenizer.exists():
+        return None
+
+    from packages.inference import InferenceEngine
+
+    return InferenceEngine(
+        checkpoint_dir=checkpoint,
+        tokenizer_path=tokenizer,
+        device=settings.device,
+    )
+
+
+# Hosted Postgres (Neon free tier) suspends its compute when idle, and a
+# cold wake plus TLS handshake can take well over a single short timeout —
+# so the initial connect is retried with growing per-attempt timeouts and
+# backoff (~45 s worst case) instead of giving up after one attempt and
+# running without a database for the life of the process.
+_DB_CONNECT_TIMEOUTS_S = (3.0, 5.0, 8.0, 8.0, 8.0)
+_DB_CONNECT_BACKOFF_S = (1.0, 2.0, 3.0, 5.0)
+
+
+async def _try_init_db() -> Any | None:
+    """Create the async DB engine and verify connectivity; None when unavailable.
+
+    Mirrors _try_load_engine: Postgres is optional infrastructure in the
+    current dev stage, so a missing/unreachable database must never stop
+    the API from starting — readiness reports it as degraded instead.
+    """
+    try:
+        from sqlalchemy import text
+        from sqlalchemy.ext.asyncio import create_async_engine
+
+        # Provider URLs (e.g. Neon) carry libpq params asyncpg rejects;
+        # normalize before handing the URL to SQLAlchemy.
+        engine = create_async_engine(
+            normalize_database_url(settings.database_url), pool_pre_ping=True
+        )
+    except Exception as exc:  # bad URL, missing driver, ...
+        log.warning("db_unavailable", error=repr(exc))
+        return None
+
+    last_exc: Exception | None = None
+    for attempt, timeout_s in enumerate(_DB_CONNECT_TIMEOUTS_S, start=1):
+        try:
+            async with asyncio.timeout(timeout_s):
+                async with engine.connect() as conn:
+                    await conn.execute(text("SELECT 1"))
+            return engine
+        except Exception as exc:  # connection refused, cold-start timeout, ...
+            last_exc = exc
+            if attempt < len(_DB_CONNECT_TIMEOUTS_S):
+                log.warning(
+                    "db_connect_retry",
+                    attempt=attempt,
+                    next_timeout_s=_DB_CONNECT_TIMEOUTS_S[attempt],
+                    error=repr(exc),
+                )
+                await asyncio.sleep(_DB_CONNECT_BACKOFF_S[attempt - 1])
+    # repr(), not str(): asyncio TimeoutError stringifies to "", which hid
+    # the cause of a live failure behind an empty error field.
+    log.warning("db_unavailable", error=repr(last_exc))
+    with suppress(Exception):
+        await engine.dispose()
+    return None
+
+
+async def _try_init_redis() -> Any | None:
+    """Create the Redis client and verify connectivity; None when unavailable."""
+    client: Any | None = None
+    try:
+        import redis.asyncio as redis_async
+
+        client = redis_async.from_url(
+            settings.redis_url,
+            socket_connect_timeout=_INIT_TIMEOUT_S,
+            socket_timeout=_INIT_TIMEOUT_S,
+        )
+        async with asyncio.timeout(_INIT_TIMEOUT_S):
+            await client.ping()
+        return client
+    except Exception as exc:  # connection refused, timeout, ...
+        log.warning("redis_unavailable", error=repr(exc))
+        if client is not None:
+            with suppress(Exception):
+                await client.aclose()
+        return None
+
+
+async def _restore_customer_repos(
+    app: FastAPI,
+) -> dict[str, dict[str, customer_repos.IngestedRepo]]:
+    """Rebuild the per-customer repo store after a (re)start.
+
+    Layers, in priority order (later layers only fill gaps):
+    1. the persistent registry (Postgres in production): each row's
+       stored index payload rebuilds the searchable index in memory —
+       no re-clone, no network;
+    2. rows without an index payload (legacy) and disk-registry
+       entries are restored from the on-disk saved index when present;
+    3. anything still missing is re-cloned + re-indexed from its
+       registered public URL, so search works again without the
+       customer re-submitting.
+    """
+    from pathlib import Path
+
+    from packages.code_intelligence import RepoIndex
+
+    store: persistence.StoreFacade = app.state.usage_store
+    restored: dict[str, dict[str, customer_repos.IngestedRepo]] = {}
+    workspace = Path(settings.customer_workspace_root)
+
+    def _add(record_customer: str, repo: customer_repos.IngestedRepo) -> None:
+        restored.setdefault(record_customer, {})[repo.repo_id] = repo
+
+    needs_reclone: list[persistence.RepoRecord] = []
+    for record in await asyncio.to_thread(store.load_repos):
+        root = workspace / record.customer_id / record.repo_id
+        if record.index_json:
+            try:
+                index = RepoIndex.loads(record.index_json)
+            except ValueError:
+                log.warning("customer_repo_index_payload_unreadable", repo_id=record.repo_id)
+                needs_reclone.append(record)
+                continue
+            _add(
+                record.customer_id,
+                customer_repos.IngestedRepo(
+                    repo_id=record.repo_id,
+                    git_url=record.git_url,
+                    root=root,
+                    size_bytes=record.size_bytes,
+                    index=index,
+                    source=record.source,
+                ),
+            )
+        else:
+            needs_reclone.append(record)
+
+    # Disk layer fills gaps (repos ingested while the DB was down, or
+    # deployments running without a database at all).
+    for customer_id, repos in customer_repos.restore_from_disk(workspace).items():
+        for repo_id, repo in repos.items():
+            if repo_id not in restored.get(customer_id, {}):
+                _add(customer_id, repo)
+    needs_reclone = [r for r in needs_reclone if r.repo_id not in restored.get(r.customer_id, {})]
+
+    for record in needs_reclone:
+        try:
+            repo = await asyncio.to_thread(
+                customer_repos.ingest_repo,
+                git_url=record.git_url,
+                customer_id=record.customer_id,
+                workspace_root=workspace,
+                max_repo_bytes=settings.ingest_max_repo_bytes,
+                clone_timeout_seconds=settings.ingest_clone_timeout_seconds,
+            )
+        except Exception as exc:  # one bad repo must not block startup
+            log.warning("customer_repo_reclone_failed", repo_id=record.repo_id, error=repr(exc))
+            continue
+        _add(record.customer_id, repo)
+        store.save_repo(
+            persistence.record_for_repo(
+                record.customer_id,
+                repo.repo_id,
+                repo.git_url,
+                repo.index,
+                repo.size_bytes,
+                source=record.source,
+            )
+        )
+
+    if restored:
+        log.info(
+            "customer_repos_restored",
+            customers=len(restored),
+            repos=sum(len(v) for v in restored.values()),
+        )
+    return restored
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    configure_logging()
+    app.state.engine = _try_load_engine()
+    app.state.external_backend = build_external_backend(settings)
+    # Phase 8: DB engine and Redis client are wired up here, following the
+    # _try_load_engine pattern — each is None when its service is not
+    # reachable, and /health/ready reports that as "degraded", not a crash.
+    app.state.db_engine = await _try_init_db()
+    app.state.redis_client = await _try_init_redis()
+    # Final stage: persistent store (repo registry + quota counters) and
+    # restoration of customer repos ingested before this (re)start.
+    app.state.usage_store = await asyncio.to_thread(persistence.build_store, settings)
+    # Customer accounts share the usage store's backend (one DB engine).
+    app.state.user_store = persistence.UserStoreFacade(app.state.usage_store.backend)
+    # Audit H-2: rewrite any legacy plaintext GitHub Connect tokens
+    # encrypted at rest. Best-effort — a failure is logged and boot
+    # continues; reads still understand the legacy form.
+    try:
+        migrated = await asyncio.to_thread(app.state.user_store.migrate_github_connection_tokens)
+        if migrated:
+            log.info("github_connection_tokens_migrated", count=migrated)
+    except Exception as exc:
+        log.warning("github_connection_token_migration_failed", error=repr(exc))
+    app.state.customer_repos = await _restore_customer_repos(app)
+    yield
+    app.state.engine = None
+    if app.state.external_backend is not None:
+        app.state.external_backend.close()
+    app.state.external_backend = None
+    if getattr(app.state, "db_engine", None) is not None:
+        await app.state.db_engine.dispose()
+    app.state.db_engine = None
+    if getattr(app.state, "redis_client", None) is not None:
+        await app.state.redis_client.aclose()
+    app.state.redis_client = None
+    if getattr(app.state, "usage_store", None) is not None:
+        app.state.usage_store.close()
+    app.state.usage_store = None
+    app.state.user_store = None
+    app.state.code_index = None
+    app.state.customer_repos = {}
+
+
+def create_app() -> FastAPI:
+    # Production secret guard (audit H-1, the guard Skyline got in its
+    # Phase 9): the session secret signs customer JWTs, TOTP challenges
+    # and OAuth state, and its placeholder default is public knowledge
+    # (it ships in this repo). In production mode the app refuses to
+    # boot with the default or a too-short secret rather than run with
+    # forgeable sessions. Development/test behaviour is unchanged.
+    if settings.is_production:
+        secret_error = production_secret_error(settings.secret_key)
+        if secret_error is not None:
+            raise RuntimeError(
+                f"Refusing to start in production: {secret_error}. "
+                "Set SECRET_KEY to a long random value in the host's "
+                "environment (e.g. Render → aethermind-api → Environment)."
+            )
+        debug_error = production_debug_error(settings.app_debug)
+        if debug_error is not None:
+            raise RuntimeError(
+                f"Refusing to start in production: {debug_error}. "
+                "Set APP_DEBUG=false in the host's environment "
+                "(e.g. Render → aethermind-api → Environment)."
+            )
+
+    app = FastAPI(
+        title=settings.app_name,
+        debug=settings.app_debug,
+        lifespan=lifespan,
+    )
+
+    # API protection for /v1/* (see apps.api.core.security). Middleware runs
+    # in the reverse of the order added, so the effective request order is:
+    # security headers (outermost, so every response — including CORS
+    # preflight and error responses — carries them) -> CORS (so even
+    # 401/429 responses carry CORS headers) -> rate limit (throttles by
+    # key/IP before auth work) -> API-key auth.
+    app.add_middleware(ApiKeyAuthMiddleware, key_hashes=settings.api_key_hash_set)
+    app.add_middleware(
+        RateLimitMiddleware,
+        max_requests=settings.rate_limit_requests,
+        window_seconds=settings.rate_limit_window_seconds,
+        enabled=settings.rate_limit_enabled,
+    )
+    origins = settings.cors_origin_list
+    if "*" in origins:
+        # Wildcard origins are refused: with API keys in play an allow-list
+        # is the only safe configuration. Credentials are never enabled —
+        # auth travels in the X-API-Key header, not cookies.
+        log.warning("cors_wildcard_origin_refused")
+        origins = [origin for origin in origins if origin != "*"]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-API-Key", "Authorization"],
+        expose_headers=[
+            "X-Quota-Tier",
+            "X-Quota-Period",
+            "X-Quota-Searches-Used",
+            "X-Quota-Searches-Limit",
+            "X-Quota-Searches-Remaining",
+            "X-Quota-Generations-Used",
+            "X-Quota-Generations-Limit",
+            "X-Quota-Generations-Remaining",
+        ],
+    )
+    app.add_middleware(SecurityHeadersMiddleware)
+    warn_if_auth_disabled(settings.api_auth_enabled)
+
+    app.include_router(health_router)
+    app.include_router(generate_router)
+    app.include_router(search_router)
+    app.include_router(repos_router)
+    app.include_router(agent_router)
+    app.include_router(usage_router)
+    app.include_router(auth_router)
+    app.include_router(oauth_router)
+    app.include_router(github_connect_router)
+    app.include_router(billing_router)
+    app.include_router(admin_router)
+
+    return app
+
+
+app = create_app()

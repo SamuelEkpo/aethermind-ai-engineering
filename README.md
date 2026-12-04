@@ -1,1 +1,514 @@
-IyBBZXRoZXJNaW5kCgojIyMgQUkgU29mdHdhcmUgRW5naW5lZXJpbmcgJiBQcm9ncmFtbWluZyBJbnRlbGxpZ2VuY2UKCioqQSBoeWJyaWQgYXJ0aWZpY2lhbCBpbnRlbGxpZ2VuY2UgcmVzZWFyY2ggYW5kIGRldmVsb3BtZW50IHBsYXRmb3JtIGZvY3VzZWQgb24gYnVpbGRpbmcgY3VzdG9tIGxhbmd1YWdlIG1vZGVscywgY29kZSBpbnRlbGxpZ2VuY2Ugc3lzdGVtcywgYW5kIGludGVsbGlnZW50IGRldmVsb3BlciB0b29scy4qKgoKIVtQcm9qZWN0IFN0YXR1c10oaHR0cHM6Ly9pbWcuc2hpZWxkcy5pby9iYWRnZS9TdGF0dXMtTW9kZWwlMjBBcmNoaXRlY3R1cmUtYmx1ZSkKIVtWaXNpYmlsaXR5XShodHRwczovL2ltZy5zaGllbGRzLmlvL2JhZGdlL1JlcG9zaXRvcnktUHJpdmF0ZS1saWdodGdyZXkpCiFbUHJpbWFyeSBMYW5ndWFnZV0oaHR0cHM6Ly9pbWcuc2hpZWxkcy5pby9iYWRnZS9QcmltYXJ5JTIwTGFuZ3VhZ2UtUHl0aG9uLTM3NzZBQikKIVtBSSBGcmFtZXdvcmtdKGh0dHBzOi8vaW1nLnNoaWVsZHMuaW8vYmFkZ2UvRnJhbWV3b3JrLVB5VG9yY2gtRUU0QzJDKQoKLS0tCgojIyBQcm9kdWN0aW9uIGRlcGxveW1lbnQgKHRoaXMgYnJhbmNoOiBgbWFya2V0LXNhbGVgKQoKVGhpcyBicmFuY2ggaXMgdGhlICoqcHJvZHVjdGlvbiBwcm9kdWN0KiosIGxpdmUgb24gUmVuZGVyOgoKLSAqKkFQSToqKiBodHRwczovL2FldGhlcm1pbmQtYXBpLTV4bTIub25yZW5kZXIuY29tIChkb2NzIGF0IGAvZG9jc2ApCi0gKipTaXRlOioqIGh0dHBzOi8vYWV0aGVybWluZC1zaXRlLm9ucmVuZGVyLmNvbSAobGFuZGluZywgbG9naW4sIGRhc2hib2FyZCkKCioqV2hhdCBpcyBsaXZlOioqCgotIEN1c3RvbWVyIGFjY291bnRzIOKAlCBlbWFpbC9wYXNzd29yZCByZWdpc3RyYXRpb24gYW5kIGxvZ2luLCBUT1RQCiAgdHdvLWZhY3RvciBhdXRoZW50aWNhdGlvbiwgc2VsZi1zZXJ2aWNlIEFQSSBrZXlzIOKAlCB3aXRoIHBlci10aWVyCiAgbW9udGhseSBxdW90YXMgZW5mb3JjZWQgaW4gY29kZSAoMTQtZGF5IHRyaWFsOyBTdGFydGVyICQxNC9tbzsKICBQcm8gJDQ1L21vOyBDdXN0b20pLiBHb29nbGUgYW5kIEdpdEh1YiBzb2NpYWwgbG9naW4gYXJlIGVuYWJsZWQuCi0gQ29kZSBzZWFyY2ggKGAvdjEvc2VhcmNoYCkgb3ZlciByZXBvc2l0b3JpZXMgdGhlIGN1c3RvbWVyIGluZ2VzdHMg4oCUCiAgcHVibGljIGdpdCBVUkxzLCBvciBwcml2YXRlIHJlcG9zIHZpYSBDb25uZWN0IEdpdEh1YiDigJQgd2l0aAogIHBlci1jdXN0b21lciBpc29sYXRpb24gYW5kIHJlc3RhcnQgcGVyc2lzdGVuY2UgKFBvc3RncmVzICsgUmVkaXMpLgotIEdlbmVyYXRpb24gKGAvdjEvZ2VuZXJhdGVgKSB2aWEgdGhlIGNvbmZpZ3VyZWQgZXh0ZXJuYWwKICBPcGVuQUktY29tcGF0aWJsZSBiYWNrZW5kOyB0aGUgaW4taG91c2UgbW9kZWwgcmVtYWlucyB0aGUgcmVzZWFyY2gKICB0cmFjayAoc2VlIMKnMSBvbndhcmRzKS4KLSBUaGUgY29kaW5nIGFnZW50IChgL3YxL2FnZW50L3J1bmApOiBwbGFucyBhIHRhc2sgYWdhaW5zdCBhCiAgY3VzdG9tZXIncyByZXBvLCBwcm9wb3NlcyByZXZpZXdlZCBwYXRjaGVzLCBhbmQgdmVyaWZpZXMgdGhlbSBpbiBhCiAgc2FuZGJveGVkIGJ1aWxkIHN0ZXAuIFdpdGggdGhlIGN1c3RvbWVyJ3MgZXhwbGljaXQgcGVyLXJ1biBvcHQtaW4KICBpdCBjYW4gYWxzbyBwdXNoIHRoZSByZXN1bHQgdG8gR2l0SHViIGFzIGEgcHVsbCByZXF1ZXN0IChuZXcgYnJhbmNoCiAgb25seSDigJQgbmV2ZXIgdGhlIGRlZmF1bHQgYnJhbmNoLCBuZXZlciBhIG1lcmdlKS4KLSBCaWxsaW5nOiAqKlBhZGRsZSoqIGlzIHRoZSBhY3RpdmUgcGF5bWVudCBwcm92aWRlciAobWVyY2hhbnQgb2YKICByZWNvcmQpLiBJdCBhY3RpdmF0ZXMgd2hlbiB0aGUgb3BlcmF0b3Igc2V0cyB0aGUgYFBBRERMRV8qYAogIGVudmlyb25tZW50IHZhcmlhYmxlcyDigJQgdW50aWwgdGhlbiB0aGUgYmlsbGluZyBlbmRwb2ludHMgaG9uZXN0bHkKICByZXBvcnQgIm5vdCBjb25maWd1cmVkIiBhbmQgbm8gY2hhcmdlIHBhdGggZXhpc3RzLiBUaGUgZWFybGllcgogIFBheXN0YWNrIGludGVncmF0aW9uIGlzIGRvcm1hbnQgbGVnYWN5IGNvZGUuIFNlZQogIGBkb2NzL3BheW1lbnRzLXNldHVwLm1kYC4KCioqSG9uZXN0IGxpbWl0cyAobm90IGhpZGRlbik6KioKCi0gVGhlIHNlcnZpY2VzIHJ1biBvbiBSZW5kZXIncyBmcmVlIHRpZXI6IHRoZXkgc3BpbiBkb3duIHdoZW4gaWRsZQogIGFuZCB0aGUgZmlyc3QgcmVxdWVzdCBhZnRlciB0aGF0IHRha2VzIH5hIG1pbnV0ZSB0byB3YWtlLgotIEdlbmVyYXRpb24gY2FwYWNpdHkgZm9sbG93cyB0aGUgZXh0ZXJuYWwgcHJvdmlkZXIncyBmcmVlLW1vZGVsCiAgcm9zdGVyIGFuZCBkYWlseSBjYXBzIHVudGlsIHRoZSBvcGVyYXRvciBidXlzIGNyZWRpdHMuCi0gTm8gZW1haWwgcHJvdmlkZXIgaXMgY29uZmlndXJlZCB5ZXQ6IHBhc3N3b3JkIHJlc2V0cyBhcmUKICBhZG1pbi1pc3N1ZWQgYW5kIHRoZXJlIGlzIGRlbGliZXJhdGVseSBubyBmYWtlICJjaGVjayB5b3VyIGVtYWlsIgogIGZsb3cuIFNlZSBgZG9jcy9sYXVuY2gtZXNzZW50aWFscy5tZGAuCgpUaGUgcHJvZHVjdGlvbiBzZXJ2aWNlcyBhcmUgbWFuYWdlZCBpbiB0aGUgUmVuZGVyIGRhc2hib2FyZDsgdGhlCmF1dGhvcml0YXRpdmUgZW52aXJvbm1lbnQgY2hlY2tsaXN0IGlzIGBkb2NzL2RlcGxveW1lbnQubWRgIChwcm9kdWN0CmRlZmluaXRpb246IGBkb2NzL21hcmtldC1zYWxlLm1kYCkuIFRoZSBgcmVuZGVyLnlhbWxgIGJsdWVwcmludCBpbgp0aGlzIHJlcG8gY3JlYXRlcyBvbmx5IHRoZSBzZXBhcmF0ZSBmcmVlICoqZGVtbyoqIHNlcnZpY2UKKGBkb2NzL3JlbmRlci1kZW1vLm1kYCkg4oCUIGl0IGRvZXMgbm90IGRlc2NyaWJlIHByb2R1Y3Rpb24uCgotLS0KCiMjIDEuIE92ZXJ2aWV3CgoqKkFldGhlck1pbmQqKiBpcyBhbiBBSSByZXNlYXJjaCBhbmQgZW5naW5lZXJpbmcgcHJvamVjdCBmb2N1c2VkIG9uIGRldmVsb3BpbmcgYW4gaW50ZWxsaWdlbnQgc3lzdGVtIGZvciBzb2Z0d2FyZSBlbmdpbmVlcmluZyBhbmQgcHJvZ3JhbW1pbmcuCgpUaGUgcHJvamVjdCBmb2xsb3dzIGEgaHlicmlkIEFJIGFyY2hpdGVjdHVyZSB0aGF0IGNvbWJpbmVzOgoKLSBBIGN1c3RvbSBsYW5ndWFnZSBtb2RlbCBkZXZlbG9wZWQgYW5kIHRyYWluZWQgYnkgdGhlIHByb2plY3QuCi0gT3B0aW9uYWwgb3Blbi13ZWlnaHQgbW9kZWxzIGZvciBleHRlbmRlZCBjYXBhYmlsaXRpZXMuCi0gQ29kZSBpbnRlbGxpZ2VuY2UgYW5kIHJlcG9zaXRvcnkgYW5hbHlzaXMuCi0gUmV0cmlldmFsLWF1Z21lbnRlZCBnZW5lcmF0aW9uIChSQUcpLgotIERldmVsb3Blci1vcmllbnRlZCBBSSB0b29scyBhbmQgY29udHJvbGxlZCBhdXRvbWF0aW9uLgoKVGhlIGxvbmctdGVybSBvYmplY3RpdmUgaXMgdG8gYnVpbGQgYW4gQUkgc3lzdGVtIGNhcGFibGUgb2YgYXNzaXN0aW5nIHdpdGggcHJvZ3JhbW1pbmcsIHVuZGVyc3RhbmRpbmcgc29mdHdhcmUgcHJvamVjdHMsIGFuYWx5emluZyBjb2RlLCBleHBsYWluaW5nIHRlY2huaWNhbCBjb25jZXB0cywgaWRlbnRpZnlpbmcgcG90ZW50aWFsIGRlZmVjdHMsIGFuZCBzdXBwb3J0aW5nIHNvZnR3YXJlIGRldmVsb3BtZW50IHdvcmtmbG93cy4KCkFldGhlck1pbmQgaXMgaW50ZW5kZWQgdG8gYmUgZGV2ZWxvcGVkIGluY3JlbWVudGFsbHksIGJlZ2lubmluZyB3aXRoIGZvdW5kYXRpb25hbCBtb2RlbCByZXNlYXJjaCBhbmQgcHJvZ3Jlc3NpbmcgdG93YXJkIGEgY29tcGxldGUgZGV2ZWxvcGVyLWZhY2luZyBBSSBwbGF0Zm9ybS4KCioqSW1wb3J0YW50OioqIEFldGhlck1pbmQgaXMgdW5kZXIgYWN0aXZlIGRldmVsb3BtZW50LiBDb3JlIG1vZGVsIGFyY2hpdGVjdHVyZSBhbmQgYSBtaW5pbWFsIHRyYWluaW5nIGxvb3AgYXJlIGltcGxlbWVudGVkIGFuZCB2ZXJpZmllZC4gQnJvYWRlciBwbGF0Zm9ybSBmZWF0dXJlcyByZW1haW4gZGV2ZWxvcG1lbnQgZ29hbHMuCgojIyAyLiBWaXNpb24KClRvIGRldmVsb3AgYW4gaW5kZXBlbmRlbnRseSBlbmdpbmVlcmVkIEFJIHN5c3RlbSB0aGF0IHVuZGVyc3RhbmRzIHByb2dyYW1taW5nIGNvbmNlcHRzLCBhc3Npc3RzIHNvZnR3YXJlIGRldmVsb3BlcnMsIGFuZCBwcm92aWRlcyBpbnRlbGxpZ2VudCBzdXBwb3J0IHRocm91Z2hvdXQgdGhlIHNvZnR3YXJlIGRldmVsb3BtZW50IGxpZmVjeWNsZS4KCiMjIDMuIFByaW1hcnkgT2JqZWN0aXZlcwoKLSBEZXZlbG9wIGEgY3VzdG9tIFRyYW5zZm9ybWVyLWJhc2VkIGxhbmd1YWdlIG1vZGVsLgotIEJ1aWxkIGEgZGVkaWNhdGVkIHRva2VuaXplciBmb3IgcHJvZ3JhbW1pbmcgYW5kIG5hdHVyYWwgbGFuZ3VhZ2UuCi0gRXN0YWJsaXNoIGEgcmVwcm9kdWNpYmxlIG1vZGVsLXRyYWluaW5nIHBpcGVsaW5lLgotIEV4cGVyaW1lbnQgd2l0aCBwcmV0cmFpbmluZyBhbmQgaW5zdHJ1Y3Rpb24gZmluZS10dW5pbmcuCi0gRGV2ZWxvcCBwcm9ncmFtbWluZy1mb2N1c2VkIGxhbmd1YWdlIGNhcGFiaWxpdGllcy4KLSBJbnRlZ3JhdGUgb3B0aW9uYWwgb3Blbi13ZWlnaHQgQUkgbW9kZWxzLgotIEJ1aWxkIGNvZGUgcmV0cmlldmFsIGFuZCByZXBvc2l0b3J5IGludGVsbGlnZW5jZS4KLSBEZXZlbG9wIGNvbnRyb2xsZWQgQUktcG93ZXJlZCBkZXZlbG9wZXIgd29ya2Zsb3dzLgotIEVzdGFibGlzaCByZWxpYWJsZSBtb2RlbCBldmFsdWF0aW9uIGFuZCB2ZXJzaW9uaW5nLgotIERlbGl2ZXIgYW4gYWNjZXNzaWJsZSBkZXZlbG9wZXItZmFjaW5nIGFwcGxpY2F0aW9uLgoKIyMgNC4gUGxhbm5lZCBDYXBhYmlsaXRpZXMKCiMjIyA0LjEgUHJvZ3JhbW1pbmcgQXNzaXN0YW5jZQoKLSBDb2RlIGdlbmVyYXRpb24gYW5kIGNvbXBsZXRpb24uCi0gQ29kZSBleHBsYW5hdGlvbi4KLSBQcm9ncmFtbWluZyBjb25jZXB0IGV4cGxhbmF0aW9ucy4KLSBEZWJ1Z2dpbmcgYXNzaXN0YW5jZS4KLSBDb2RlIHJlZmFjdG9yaW5nIHN1Z2dlc3Rpb25zLgotIERvY3VtZW50YXRpb24gZ2VuZXJhdGlvbi4KLSBQcm9ncmFtbWluZy1sYW5ndWFnZSBzeW50YXggYXNzaXN0YW5jZS4KCiMjIyA0LjIgU29mdHdhcmUgRW5naW5lZXJpbmcgSW50ZWxsaWdlbmNlCgotIFJlcG9zaXRvcnkgZXhwbG9yYXRpb24uCi0gU291cmNlLWNvZGUgYW5hbHlzaXMuCi0gUHJvamVjdCBzdHJ1Y3R1cmUgdW5kZXJzdGFuZGluZy4KLSBEZXBlbmRlbmN5IGluc3BlY3Rpb24uCi0gQ29kZSBxdWFsaXR5IGFuYWx5c2lzLgotIFRlc3QgZ2VuZXJhdGlvbiBhc3Npc3RhbmNlLgotIFRlY2huaWNhbCBkb2N1bWVudGF0aW9uIGFuYWx5c2lzLgoKIyMjIDQuMyBDdXN0b20gQUkgTW9kZWwKCi0gQ3VzdG9tIHRva2VuaXplci4KLSBUcmFuc2Zvcm1lciBhcmNoaXRlY3R1cmUuCi0gTW9kZWwgcHJldHJhaW5pbmcuCi0gSW5zdHJ1Y3Rpb24gZmluZS10dW5pbmcuCi0gTW9kZWwgY2hlY2twb2ludCBtYW5hZ2VtZW50LgotIEluZmVyZW5jZSBhbmQgZ2VuZXJhdGlvbi4KLSBNb2RlbCBldmFsdWF0aW9uIGFuZCBiZW5jaG1hcmtpbmcuCgojIyMgNC40IFJldHJpZXZhbCBhbmQgQ29udGV4dCBNYW5hZ2VtZW50CgotIERvY3VtZW50IGluZGV4aW5nLgotIFNvdXJjZS1jb2RlIGluZGV4aW5nLgotIFNlbWFudGljIHJldHJpZXZhbC4KLSBDb250ZXh0LWF3YXJlIHJlc3BvbnNlcy4KLSBSZXBvc2l0b3J5LWdyb3VuZGVkIHF1ZXN0aW9uIGFuc3dlcmluZy4KLSBSZXRyaWV2YWwtYXVnbWVudGVkIGdlbmVyYXRpb24uCgojIyMgNC41IERldmVsb3BlciBBdXRvbWF0aW9uCgotIENvbnRyb2xsZWQgZmlsZSBhbmFseXNpcy4KLSBUZXN0IGV4ZWN1dGlvbiB0aHJvdWdoIGlzb2xhdGVkIGVudmlyb25tZW50cy4KLSBEZXZlbG9wbWVudCB3b3JrZmxvdyBhc3Npc3RhbmNlLgotIFRvb2wgY2FsbGluZy4KLSBNdWx0aS1zdGVwIHRhc2sgcGxhbm5pbmcuCi0gSHVtYW4gYXBwcm92YWwgZm9yIHNlbnNpdGl2ZSBvcGVyYXRpb25zLgoKIyMjIDQuNiBIeWJyaWQgTW9kZWwgSW50ZWdyYXRpb24KCkFldGhlck1pbmQgd2lsbCBzdXBwb3J0IGFuIGV4dGVuc2libGUgbW9kZWwgaW50ZWdyYXRpb24gbGF5ZXIuCgpJdCB3aWxsIGFsbG93IHRoZSBjdXN0b20gbW9kZWwgdG8gb3BlcmF0ZSBhbG9uZ3NpZGUgb3B0aW9uYWwgb3Blbi13ZWlnaHQgbW9kZWxzIHdoZXJlIGFkZGl0aW9uYWwgY2FwYWJpbGl0aWVzIGFyZSByZXF1aXJlZC4KClRoZSBzeXN0ZW0gd2lsbCBkaXN0aW5ndWlzaCBiZXR3ZWVuOgoKLSBUaGUgY3VzdG9tIEFldGhlck1pbmQgbW9kZWwuCi0gRXh0ZXJuYWwgbW9kZWwgaW50ZWdyYXRpb25zLgotIFJldHJpZXZhbCBhbmQgdG9vbC1iYXNlZCBjYXBhYmlsaXRpZXMuCgpUaGlzIHNlcGFyYXRpb24gd2lsbCBtYWtlIGl0IHBvc3NpYmxlIHRvIGV2YWx1YXRlIHRoZSBwcm9qZWN0J3Mgb3duIG1vZGVsIGluZGVwZW5kZW50bHkuCgojIyA1LiBUZWNobm9sb2d5IFN0YWNrCgp8IENvbXBvbmVudCB8IFByb3Bvc2VkIFRlY2hub2xvZ3kgfAp8LS0tfC0tLXwKfCBQcmltYXJ5IExhbmd1YWdlIHwgUHl0aG9uIHwKfCBEZWVwIExlYXJuaW5nIHwgUHlUb3JjaCB8CnwgTW9kZWwgQXJjaGl0ZWN0dXJlIHwgRGVjb2Rlci1vbmx5IFRyYW5zZm9ybWVyIHwKfCBUb2tlbml6YXRpb24gfCBCUEUgLyBTZW50ZW5jZVBpZWNlIHwKfCBEYXRhIFByb2Nlc3NpbmcgfCBOdW1QeSAvIFBhbmRhcyB8CnwgTW9kZWwgVHJhaW5pbmcgfCBQeVRvcmNoIHRyYWluaW5nIHBpcGVsaW5lcyB8CnwgRmluZS10dW5pbmcgfCBTdXBlcnZpc2VkIGZpbmUtdHVuaW5nIC8gUEVGVCB8CnwgQmFja2VuZCBBUEkgfCBGYXN0QVBJIHwKfCBGcm9udGVuZCB8IE5leHQuanMgLyBSZWFjdCB8CnwgRnJvbnRlbmQgTGFuZ3VhZ2UgfCBUeXBlU2NyaXB0IHwKfCBEYXRhYmFzZSB8IFBvc3RncmVTUUwgfAp8IFZlY3RvciBTZWFyY2ggfCBGQUlTUyBpbml0aWFsbHkgfAp8IENhY2hlIGFuZCBRdWV1ZXMgfCBSZWRpcyB8CnwgRXhwZXJpbWVudCBUcmFja2luZyB8IE1MZmxvdyB8CnwgVGVzdGluZyB8IFB5dGVzdCAvIGludGVncmF0aW9uIHRlc3RpbmcgfAp8IENvbnRhaW5lcml6YXRpb24gfCBEb2NrZXIgfAp8IENJL0NEIHwgR2l0SHViIEFjdGlvbnMgfAp8IENvbXB1dGUgfCBMb2NhbCBhbmQgY2xvdWQgR1BVIHJlc291cmNlcyB8CgpUZWNobm9sb2d5IHNlbGVjdGlvbnMgbWF5IGV2b2x2ZSBhcyByZXNlYXJjaCBhbmQgaW1wbGVtZW50YXRpb24gcmVxdWlyZW1lbnRzIGJlY29tZSBjbGVhcmVyLgoKIyMgNi4gU3lzdGVtIEFyY2hpdGVjdHVyZQoKQWV0aGVyTWluZCBpcyBwbGFubmVkIGFzIGEgbW9kdWxhciBoeWJyaWQgQUkgc3lzdGVtLgoKIyMjIE1vZGVsIExheWVyCi0gQ3VzdG9tIHRva2VuaXplci4KLSBDdXN0b20gVHJhbnNmb3JtZXIgbW9kZWwuCi0gTW9kZWwgdHJhaW5pbmcgYW5kIGZpbmUtdHVuaW5nLgotIE1vZGVsIGluZmVyZW5jZS4KLSBDaGVja3BvaW50IGFuZCB2ZXJzaW9uIG1hbmFnZW1lbnQuCgojIyMgSW50ZWxsaWdlbmNlIExheWVyCi0gQ29kZSBpbnRlbGxpZ2VuY2UuCi0gUmV0cmlldmFsLWF1Z21lbnRlZCBnZW5lcmF0aW9uLgotIENvbnRleHQgbWFuYWdlbWVudC4KLSBNb2RlbCByb3V0aW5nLgotIFRvb2wgb3JjaGVzdHJhdGlvbi4KCiMjIyBBcHBsaWNhdGlvbiBMYXllcgotIEZhc3RBUEkgYmFja2VuZC4KLSBEZXZlbG9wZXItZmFjaW5nIHdlYiBpbnRlcmZhY2UuCi0gQXV0aGVudGljYXRpb24gYW5kIHVzZXIgbWFuYWdlbWVudC4KLSBBUEkgYW5kIHByb2plY3QgbWFuYWdlbWVudC4KCiMjIyBJbmZyYXN0cnVjdHVyZSBMYXllcgotIFBvc3RncmVTUUwuCi0gUmVkaXMuCi0gTW9kZWwgYW5kIGRhdGFzZXQgc3RvcmFnZS4KLSBMb2NhbCBkZXZlbG9wbWVudCBlbnZpcm9ubWVudC4KLSBDbG91ZCBHUFUgdHJhaW5pbmcgaW5mcmFzdHJ1Y3R1cmUuCi0gTW9uaXRvcmluZyBhbmQgZXhwZXJpbWVudCB0cmFja2luZy4KCiMjIDcuIFByb3Bvc2VkIFJlcG9zaXRvcnkgU3RydWN0dXJlCgpgYGB0ZXh0CmFldGhlcm1pbmQtYWktZW5naW5lZXJpbmcvCuKUggrilJzilIDilIAgYXBwcy8K4pSCICAg4pSc4pSA4pSAIHdlYi8K4pSCICAg4pSU4pSA4pSAIGFwaS8K4pSCCuKUnOKUgOKUgCBwYWNrYWdlcy8K4pSCICAg4pSc4pSA4pSAIG1vZGVsLWNvcmUvCuKUgiAgIOKUnOKUgOKUgCB0b2tlbml6ZXIvCuKUgiAgIOKUnOKUgOKUgCBpbmZlcmVuY2UvCuKUgiAgIOKUnOKUgOKUgCBtb2RlbC1yb3V0ZXIvCuKUgiAgIOKUnOKUgOKUgCBjb2RlLWludGVsbGlnZW5jZS8K4pSCICAg4pSc4pSA4pSAIGFnZW50LWVuZ2luZS8K4pSCICAg4pSU4pSA4pSAIGV2YWx1YXRpb24vCuKUggrilJzilIDilIAgdHJhaW5pbmcvCuKUgiAgIOKUnOKUgOKUgCBjb25maWdzLwrilIIgICDilJzilIDilIAgZGF0YS8K4pSCICAg4pSc4pSA4pSAIHByZXRyYWluaW5nLwrilIIgICDilJzilIDilIAgZmluZXR1bmluZy8K4pSCICAg4pSc4pSA4pSAIGNoZWNrcG9pbnRzLwrilIIgICDilJTilIDilIAgc2NyaXB0cy8K4pSCCuKUnOKUgOKUgCBkYXRhc2V0cy8K4pSCICAg4pSc4pSA4pSAIHJhdy8K4pSCICAg4pSc4pSA4pSAIHByb2Nlc3NlZC8K4pSCICAg4pSc4pSA4pSAIGN1cmF0ZWQvCuKUgiAgIOKUlOKUgOKUgCBtYW5pZmVzdHMvCuKUggrilJzilIDilIAgaW5mcmFzdHJ1Y3R1cmUvCuKUgiAgIOKUnOKUgOKUgCBkb2NrZXIvCuKUgiAgIOKUnOKUgOKUgCBjbG91ZC8K4pSCICAg4pSU4pSA4pSAIG1vbml0b3JpbmcvCuKUggrilJzilIDilIAgZXhwZXJpbWVudHMvCuKUgiAgIOKUnOKUgOKUgCBhcmNoaXRlY3R1cmUvCuKUgiAgIOKUnOKUgOKUgCB0b2tlbml6ZXIvCuKUgiAgIOKUlOKUgOKUgCB0cmFpbmluZy8K4pSCCuKUnOKUgOKUgCBkb2NzLwrilIIgICDilJzilIDilIAgYXJjaGl0ZWN0dXJlLwrilIIgICDilJzilIDilIAgcmVzZWFyY2gvCuKUgiAgIOKUnOKUgOKUgCBkYXRhLWdvdmVybmFuY2UvCuKUgiAgIOKUnOKUgOKUgCBtb2RlbC1jYXJkcy8K4pSCICAg4pSU4pSA4pSAIGFwaS8K4pSCCuKUnOKUgOKUgCB0ZXN0cy8K4pSCICAg4pSc4pSA4pSAIHVuaXQvCuKUgiAgIOKUnOKUgOKUgCBpbnRlZ3JhdGlvbi8K4pSCICAg4pSc4pSA4pSAIG1vZGVsLwrilIIgICDilJTilIDilIAgc2VjdXJpdHkvCuKUggrilJzilIDilIAgc2NyaXB0cy8K4pSc4pSA4pSAIC5lbnYuZXhhbXBsZQrilJzilIDilIAgLmdpdGlnbm9yZQrilJzilIDilIAgcHlwcm9qZWN0LnRvbWwK4pSc4pSA4pSAIGRvY2tlci1jb21wb3NlLnltbArilJTilIDilIAgUkVBRE1FLm1kCmBgYAoKVGhpcyBzdHJ1Y3R1cmUgaXMgYSBwcm9wb3NlZCBzdGFydGluZyBwb2ludCBhbmQgd2lsbCBiZSBpbnRyb2R1Y2VkIHByb2dyZXNzaXZlbHkuCgojIyA4LiBNb2RlbCBEZXZlbG9wbWVudCBBcHByb2FjaAoKQWV0aGVyTWluZCB3aWxsIHVzZSBhIGh5YnJpZCBkZXZlbG9wbWVudCBzdHJhdGVneS4KCiMjIyBDdXN0b20gTW9kZWwgRGV2ZWxvcG1lbnQKClRoZSBwcm9qZWN0IHdpbGwgaW1wbGVtZW50IGFuZCB0cmFpbiBhIHNtYWxsIGxhbmd1YWdlIG1vZGVsIHVzaW5nIGEgVHJhbnNmb3JtZXIgYXJjaGl0ZWN0dXJlLgoKSW5pdGlhbCByZXNlYXJjaCB3aWxsIGNvdmVyOgoKMS4gVG9rZW5pemF0aW9uLgoyLiBFbWJlZGRpbmdzLgozLiBQb3NpdGlvbmFsIGluZm9ybWF0aW9uLgo0LiBTZWxmLWF0dGVudGlvbi4KNS4gRmVlZC1mb3J3YXJkIG5ldHdvcmtzLgo2LiBUcmFuc2Zvcm1lciBibG9ja3MuCjcuIEF1dG9yZWdyZXNzaXZlIGxhbmd1YWdlIG1vZGVsaW5nLgo4LiBUcmFpbmluZyBhbmQgdmFsaWRhdGlvbi4KOS4gVGV4dCBnZW5lcmF0aW9uLgoxMC4gSW5zdHJ1Y3Rpb24gZmluZS10dW5pbmcuCgojIyMgT3Blbi1XZWlnaHQgTW9kZWwgSW50ZWdyYXRpb24KCk9wdGlvbmFsIG9wZW4td2VpZ2h0IG1vZGVscyBtYXkgYmUgaW50ZWdyYXRlZCB0byBwcm92aWRlIHN0cm9uZ2VyIGNhcGFiaWxpdGllcyB3aGlsZSB0aGUgY3VzdG9tIG1vZGVsIGlzIGJlaW5nIGRldmVsb3BlZC4KClRoZXNlIGludGVncmF0aW9ucyB3aWxsIGJlIG1vZHVsYXIgYW5kIHdpbGwgbm90IHJlcGxhY2UgdGhlIHByb2plY3QncyBjdXN0b20gbW9kZWwgcmVzZWFyY2guCgojIyMgSHlicmlkIEludGVsbGlnZW5jZQoKVGhlIHN5c3RlbSB3aWxsIGNvbWJpbmUgbW9kZWwgaW5mZXJlbmNlIHdpdGggcmV0cmlldmFsLCByZXBvc2l0b3J5IGNvbnRleHQsIGFuZCBjb250cm9sbGVkIGRldmVsb3BlciB0b29scy4KClRoZSBjdXN0b20gbW9kZWwncyBwZXJmb3JtYW5jZSB3aWxsIGJlIG1lYXN1cmVkIHNlcGFyYXRlbHkgZnJvbSB0aGUgY2FwYWJpbGl0aWVzIHN1cHBsaWVkIGJ5IGV4dGVybmFsIG1vZGVscyBhbmQgdG9vbHMuCgojIyA5LiBDb21wdXRlIFN0cmF0ZWd5CgpBZXRoZXJNaW5kIHdpbGwgdXNlIGEgaHlicmlkIGxvY2FsIGFuZCBjbG91ZCBkZXZlbG9wbWVudCBlbnZpcm9ubWVudC4KCioqTG9jYWwgZW52aXJvbm1lbnQqKgotIEFwcGxpY2F0aW9uIGRldmVsb3BtZW50LgotIE1vZGVsIGFyY2hpdGVjdHVyZSBpbXBsZW1lbnRhdGlvbi4KLSBTbWFsbC1zY2FsZSBleHBlcmltZW50cy4KLSBVbml0IGFuZCBpbnRlZ3JhdGlvbiB0ZXN0aW5nLgotIExpZ2h0d2VpZ2h0IGluZmVyZW5jZS4KCioqQ2xvdWQgZW52aXJvbm1lbnQqKgotIExhcmdlciB0cmFpbmluZyBleHBlcmltZW50cy4KLSBHUFUtaW50ZW5zaXZlIHByZXRyYWluaW5nLgotIEZpbmUtdHVuaW5nLgotIEV2YWx1YXRpb24gYXQgbGFyZ2VyIHNjYWxlLgotIE1vZGVsIGFydGlmYWN0IHN0b3JhZ2UuCgpJbml0aWFsIG1vZGVsIHNpemUgYW5kIHRyYWluaW5nIGNvbmZpZ3VyYXRpb24gd2lsbCBkZXBlbmQgb24gbWVhc3VyZWQgY29tcHV0ZSBhdmFpbGFiaWxpdHkuCgojIyAxMC4gRGF0YSBHb3Zlcm5hbmNlCgpUcmFpbmluZyBhbmQgZXZhbHVhdGlvbiBkYXRhc2V0cyBtdXN0IGJlIGhhbmRsZWQgcmVzcG9uc2libHkuCgpQbGFubmVkIHByYWN0aWNlcyBpbmNsdWRlOgoKLSBWZXJpZnkgZGF0YXNldCBzb3VyY2VzIGFuZCB1c2FnZSBsaWNlbmNlcy4KLSBEb2N1bWVudCBkYXRhc2V0IHByb3ZlbmFuY2UuCi0gUmVtb3ZlIGR1cGxpY2F0ZSBhbmQgbG93LXF1YWxpdHkgZXhhbXBsZXMuCi0gRXhjbHVkZSBleHBvc2VkIGNyZWRlbnRpYWxzIGFuZCBzZWNyZXRzLgotIFByb3RlY3QgcGVyc29uYWwgYW5kIGNvbmZpZGVudGlhbCBpbmZvcm1hdGlvbi4KLSBTZXBhcmF0ZSB0cmFpbmluZywgdmFsaWRhdGlvbiwgYW5kIHRlc3QgZGF0YXNldHMuCi0gS2VlcCBkYXRhc2V0IG1hbmlmZXN0cyBhbmQgcHJvY2Vzc2luZyByZWNvcmRzLgotIFJlc3BlY3QgYXBwbGljYWJsZSBzb3VyY2UtY29kZSBsaWNlbmNlcy4KCiMjIDExLiBTZWN1cml0eSBQcmluY2lwbGVzCgotIFNlY3VyZSBBUEkgYXV0aGVudGljYXRpb24gYW5kIGF1dGhvcml6YXRpb24uCi0gU2VjcmV0cyBzdG9yZWQgb3V0c2lkZSBzb3VyY2UgY29udHJvbC4KLSBJbnB1dCB2YWxpZGF0aW9uIGFuZCByZXF1ZXN0IGxpbWl0cy4KLSBJc29sYXRpb24gb2YgZ2VuZXJhdGVkLWNvZGUgZXhlY3V0aW9uLgotIFJlc3RyaWN0ZWQgdG9vbCBwZXJtaXNzaW9ucy4KLSBIdW1hbiBhcHByb3ZhbCBmb3Igc2Vuc2l0aXZlIG9wZXJhdGlvbnMuCi0gQXVkaXQgbG9nZ2luZy4KLSBQcm90ZWN0aW9uIG9mIHByaXZhdGUgcmVwb3NpdG9yaWVzIGFuZCBzb3VyY2UgY29kZS4KLSBFdmFsdWF0aW9uIGFnYWluc3QgcHJvbXB0IGluamVjdGlvbiBhbmQgdW5zYWZlIHRvb2wgdXNlLgoKIyMgMTIuIFRlc3RpbmcgYW5kIEV2YWx1YXRpb24KCkFldGhlck1pbmQgd2lsbCB1c2UgbWVhc3VyYWJsZSBldmFsdWF0aW9uIHJhdGhlciB0aGFuIHJlbHlpbmcgb25seSBvbiBzdWJqZWN0aXZlIGRlbW9uc3RyYXRpb25zLgoKUGxhbm5lZCBldmFsdWF0aW9uIGFyZWFzOgoKfCBBcmVhIHwgRXZhbHVhdGlvbiB8CnwtLS18LS0tfAp8IExhbmd1YWdlIE1vZGVsaW5nIHwgVmFsaWRhdGlvbiBsb3NzIGFuZCBwZXJwbGV4aXR5IHwKfCBDb2RlIEdlbmVyYXRpb24gfCBDb21waWxhdGlvbiBhbmQgZXhlY3V0aW9uIHRlc3RzIHwKfCBDb2RlIENvbXBsZXRpb24gfCBDb21wbGV0aW9uIGFjY3VyYWN5IHwKfCBEZWJ1Z2dpbmcgfCBDb3JyZWN0bmVzcyBvZiBwcm9wb3NlZCBmaXhlcyB8CnwgQ29kZSBFeHBsYW5hdGlvbiB8IFRlY2huaWNhbCBhY2N1cmFjeSB8CnwgUmV0cmlldmFsIHwgUmVsZXZhbmNlIGFuZCByZXRyaWV2YWwgcXVhbGl0eSB8CnwgVG9vbCBVc2UgfCBTdWNjZXNzZnVsIGFuZCBzYWZlIHRvb2wgZXhlY3V0aW9uIHwKfCBSZWxpYWJpbGl0eSB8IFJlcHJvZHVjaWJpbGl0eSBhbmQgZXJyb3IgcmF0ZXMgfAoKRXZhbHVhdGlvbiBkYXRhc2V0cyB3aWxsIGJlIGhlbGQgb3V0IGZyb20gdHJhaW5pbmcgdG8gcmVkdWNlIGRhdGEgbGVha2FnZSBhbmQgbWlzbGVhZGluZyByZXN1bHRzLgoKIyMgMTMuIERldmVsb3BtZW50IFJvYWRtYXAKCiMjIyBQaGFzZSAxIOKAlCBSZXNlYXJjaCBhbmQgQXJjaGl0ZWN0dXJlCi0gW3hdIEVzdGFibGlzaCBwcm9qZWN0IGlkZW50aXR5LgotIFt4XSBEZWZpbmUgQUkgc3BlY2lhbGl6YXRpb24uCi0gW3hdIFNlbGVjdCBoeWJyaWQgZGV2ZWxvcG1lbnQgYXBwcm9hY2guCi0gW3hdIEVzdGFibGlzaCBwcm9wb3NlZCB0ZWNobm9sb2d5IHN0YWNrLgotIFt4XSBEZWZpbmUgaW5pdGlhbCBzeXN0ZW0gYXJjaGl0ZWN0dXJlLgotIFt4XSBJbnNwZWN0IGF2YWlsYWJsZSBoYXJkd2FyZS4KLSBbIF0gRmluYWxpemUgaW5pdGlhbCBtb2RlbCBzcGVjaWZpY2F0aW9uLgotIFt4XSBEb2N1bWVudCBkYXRhIGFuZCBsaWNlbnNpbmcgc3RyYXRlZ3kuIChzZWUgZG9jcy9kYXRhLWdvdmVybmFuY2UvbGljZW5zaW5nLXN0cmF0ZWd5Lm1kKQoKIyMjIFBoYXNlIDIg4oCUIERldmVsb3BtZW50IEZvdW5kYXRpb24KLSBbeF0gQ3JlYXRlIHJlcG9zaXRvcnkgc3RydWN0dXJlLgotIFt4XSBDb25maWd1cmUgUHl0aG9uIGRldmVsb3BtZW50IGVudmlyb25tZW50LgotIFt4XSBDb25maWd1cmUgUHlUb3JjaC4KLSBbIF0gRXN0YWJsaXNoIGxvY2FsIGFuZCBjbG91ZCBjb21wdXRlIHdvcmtmbG93cy4KLSBbIF0gQ29uZmlndXJlIGV4cGVyaW1lbnQgdHJhY2tpbmcuCi0gW3hdIENyZWF0ZSBpbml0aWFsIHRlc3QgaW5mcmFzdHJ1Y3R1cmUuCgojIyMgUGhhc2UgMyDigJQgVG9rZW5pemVyIERldmVsb3BtZW50Ci0gWyBdIFNlbGVjdCBpbml0aWFsIHRyYWluaW5nIGNvcnB1cy4KLSBbIF0gUHJlcGFyZSBhbmQgY2xlYW4gZGF0YXNldHMuCi0gW3hdIEltcGxlbWVudCB0b2tlbml6ZXIgdHJhaW5pbmcgcGlwZWxpbmUuCi0gW3hdIFRyYWluIGluaXRpYWwgdG9rZW5pemVyLgotIFt4XSBFdmFsdWF0ZSB0b2tlbml6YXRpb24gcXVhbGl0eS4KLSBbeF0gVmVyc2lvbiB0b2tlbml6ZXIgYXJ0aWZhY3RzLgoKIyMjIFBoYXNlIDQg4oCUIEN1c3RvbSBUcmFuc2Zvcm1lciBEZXZlbG9wbWVudAotIFt4XSBJbXBsZW1lbnQgZW1iZWRkaW5ncy4KLSBbeF0gSW1wbGVtZW50IGNhdXNhbCBzZWxmLWF0dGVudGlvbi4KLSBbeF0gSW1wbGVtZW50IFRyYW5zZm9ybWVyIGJsb2Nrcy4KLSBbeF0gSW1wbGVtZW50IGxhbmd1YWdlLW1vZGVsIG91dHB1dCBoZWFkLgotIFt4XSBCdWlsZCBnZW5lcmF0aW9uIGZ1bmN0aW9uYWxpdHkuCi0gW3hdIFdyaXRlIGFyY2hpdGVjdHVyZSB0ZXN0cy4KLSBbeF0gVmVyaWZ5IGZvcndhcmQgYW5kIGJhY2t3YXJkIHBhc3Nlcy4KCiMjIyBQaGFzZSA1IOKAlCBNb2RlbCBUcmFpbmluZwotIFt4XSBCdWlsZCByZXByb2R1Y2libGUgdHJhaW5pbmcgcGlwZWxpbmUuIChtaW5pbWFsIHZlcnNpb24pCi0gW3hdIENvbmZpZ3VyZSB0cmFpbmluZyBhbmQgdmFsaWRhdGlvbiBkYXRhc2V0cy4gKGNocm9ub2xvZ2ljYWwgc3BsaXQgaW4gdHJhaW5fbG0ucHkpCi0gW3hdIEltcGxlbWVudCBjaGVja3BvaW50aW5nLiAoYmVzdC9sYXN0L2ZpbmFsICsgcmVzdW1hYmxlIHRyYWluZXIgc3RhdGUpCi0gWyBdIFJ1biBpbml0aWFsIHRyYWluaW5nIGV4cGVyaW1lbnRzLiAoYXQgbWVhbmluZ2Z1bCBzY2FsZSwgYmV5b25kIHNtb2tlIHRlc3RzKQotIFt4XSBNb25pdG9yIHRyYWluaW5nIG1ldHJpY3MuIChsaWdodHdlaWdodCBKU09OTCBydW4gbG9nZ2luZzsgTUxmbG93IHN0aWxsIHRyYWNrZWQgdW5kZXIgUGhhc2UgMikKLSBbIF0gRXZhbHVhdGUgbW9kZWwgcGVyZm9ybWFuY2UuCi0gWyBdIERvY3VtZW50IGV4cGVyaW1lbnRhbCByZXN1bHRzLgoKIyMjIFBoYXNlIDYg4oCUIFByb2dyYW1taW5nIFNwZWNpYWxpemF0aW9uCi0gWyBdIEN1cmF0ZSBwcm9ncmFtbWluZyBkYXRhc2V0cy4KLSBbIF0gUHJlcGFyZSBpbnN0cnVjdGlvbiBleGFtcGxlcy4KLSBbIF0gSW1wbGVtZW50IHN1cGVydmlzZWQgZmluZS10dW5pbmcuCi0gWyBdIEV2YWx1YXRlIGNvZGUgZ2VuZXJhdGlvbi4KLSBbIF0gRXZhbHVhdGUgY29kZSBleHBsYW5hdGlvbi4KLSBbIF0gRXZhbHVhdGUgZGVidWdnaW5nIGFzc2lzdGFuY2UuCi0gWyBdIENvbXBhcmUgbW9kZWwgdmVyc2lvbnMuCgojIyMgUGhhc2UgNyDigJQgSHlicmlkIEFJIEludGVncmF0aW9uCi0gW3hdIEltcGxlbWVudCBtb2RlbCByb3V0ZXIuIChwYWNrYWdlcy9tb2RlbF9yb3V0ZXI6IGV4cGxpY2l0IHNlbGVjdGlvbiwgdGFzayByb3V0ZXMsIG9wdC1pbiBmYWxsYmFjaykKLSBbeF0gSW50ZWdyYXRlIGFuIG9wdGlvbmFsIG9wZW4td2VpZ2h0IG1vZGVsLiAoZ2VuZXJpYyBPcGVuQUktY29tcGF0aWJsZSBiYWNrZW5kOyBubyBzcGVjaWZpYyBtb2RlbCB2YWxpZGF0ZWQgeWV0KQotIFt4XSBJbXBsZW1lbnQgY29kZSByZXRyaWV2YWwuIChwYWNrYWdlcy9jb2RlX2ludGVsbGlnZW5jZTogaWRlbnRpZmllci1hd2FyZSBCTTI1OyBlbWJlZGRpbmctYmFzZWQgc2VtYW50aWMgcmV0cmlldmFsIHN0aWxsIHBsYW5uZWQ7IG5vdCB5ZXQgZXhwb3NlZCB2aWEgdGhlIEFQSSkKLSBbeF0gQWRkIHJlcG9zaXRvcnkgaW5kZXhpbmcuIChSZXBvSW5kZXg6IHNjYW4sIGNodW5rLCBzZWFyY2gsIHNhdmUvbG9hZDsgZmlsZXMgY29udGFpbmluZyBzZWNyZXRzIGFyZSBuZXZlciBpbmRleGVkKQotIFsgXSBJbXBsZW1lbnQgY29udGV4dCBtYW5hZ2VtZW50LgotIFsgXSBBZGQgY29udHJvbGxlZCB0b29sIGV4ZWN1dGlvbi4KCiMjIyBQaGFzZSA4IOKAlCBBcHBsaWNhdGlvbiBEZXZlbG9wbWVudAotIFsgXSBEZXZlbG9wIEZhc3RBUEkgc2VydmljZXMuCi0gWyBdIEJ1aWxkIHRoZSBOZXh0LmpzIGludGVyZmFjZS4KLSBbIF0gSW1wbGVtZW50IGF1dGhlbnRpY2F0aW9uLgotIFsgXSBBZGQgY29udmVyc2F0aW9uIG1hbmFnZW1lbnQuCi0gWyBdIEltcGxlbWVudCBwcm9qZWN0IGFuZCByZXBvc2l0b3J5IHZpZXdzLgotIFsgXSBDb25uZWN0IHRoZSBhcHBsaWNhdGlvbiB0byBtb2RlbCBpbmZlcmVuY2UuCgojIyMgUGhhc2UgOSDigJQgRXZhbHVhdGlvbiBhbmQgRGVwbG95bWVudAotIFsgXSBSdW4gbW9kZWwgYmVuY2htYXJrcy4KLSBbIF0gQ29uZHVjdCBzZWN1cml0eSB0ZXN0aW5nLgotIFsgXSBUZXN0IGluZmVyZW5jZSBwZXJmb3JtYW5jZS4KLSBbIF0gT3B0aW1pemUgbW9kZWwgc2VydmluZy4KLSBbIF0gUHJlcGFyZSBkZXBsb3ltZW50IGluZnJhc3RydWN0dXJlLgotIFsgXSBQdWJsaXNoIHRlY2huaWNhbCBkb2N1bWVudGF0aW9uLgotIFsgXSBSZWxlYXNlIGFuIGluaXRpYWwgZGV2ZWxvcG1lbnQgdmVyc2lvbi4KCiMjIDE0LiBDdXJyZW50IFByb2plY3QgU3RhdHVzCgp8IEFyZWEgfCBTdGF0dXMgfAp8LS0tfC0tLXwKfCBQcm9qZWN0IElkZW50aXR5IHwgRGVmaW5lZCB8CnwgQUkgU3BlY2lhbGl6YXRpb24gfCBEZWZpbmVkIHwKfCBEZXZlbG9wbWVudCBBcHByb2FjaCB8IERlZmluZWQgfAp8IFRlY2hub2xvZ3kgU3RhY2sgfCBQcm9wb3NlZCB8CnwgQXJjaGl0ZWN0dXJlIHwgUHJvcG9zZWQgfAp8IEhhcmR3YXJlIEFzc2Vzc21lbnQgfCBEb25lIChDUFUtb25seSBsb2NhbCBtYWNoaW5lOyBzZWUgZG9jcy9yZXNlYXJjaC9oYXJkd2FyZS1hc3Nlc3NtZW50Lm1kKSB8CnwgVG9rZW5pemVyIHwgSW4gUHJvZ3Jlc3MgKHRyYWluZWQgb24gYSBzbWFsbCBzZWVkIGNvcnB1czsgbmVlZHMgYSByZWFsLCBsaWNlbnNlZCBjb3JwdXMgbmV4dCkgfAp8IEN1c3RvbSBNb2RlbCB8IEFyY2hpdGVjdHVyZSBjb21wbGV0ZSArIG1pbmltYWwgdHJhaW5pbmcgbG9vcCAoVElOWSB2ZXJpZmllZCkgfAp8IFRyYWluaW5nIFBpcGVsaW5lIHwgUmVzdW1hYmxlIGNoZWNrcG9pbnRpbmcgKyBKU09OTCBtZXRyaWNzIGxvZ2dpbmcgKHRyYWluX2xtLnB5KTsgbmVlZHMgYSByZWFsLXNjYWxlIHJ1biB8CnwgSHlicmlkIEludGVncmF0aW9uIHwgSW4gUHJvZ3Jlc3MgKG1vZGVsIHJvdXRlciwgb3B0aW9uYWwgZXh0ZXJuYWwgYmFja2VuZCwgQk0yNSBjb2RlIHJldHJpZXZhbCBhbmQgcmVwb3NpdG9yeSBpbmRleGluZyBkb25lOyBBUEkgZXhwb3N1cmUsIGNvbnRleHQgbWFuYWdlbWVudCBhbmQgdG9vbHMgbm90IHN0YXJ0ZWQpIHwKfCBXZWIgQXBwbGljYXRpb24gfCBBUEkgbGl2ZSAoL3YxL2dlbmVyYXRlIHdpdGggbW9kZWwgcm91dGluZywgL3YxL21vZGVscywgL3YxL21vZGVsKSB8CnwgRGVwbG95bWVudCB8IE5vdCBTdGFydGVkIHwKCioqQ3VycmVudCBzdGFnZToqKiBNb2RlbCBBcmNoaXRlY3R1cmUgKyBpbml0aWFsIHRyYWluaW5nIGxvb3AgKFBoYXNlIDQgbGFyZ2VseSBjb21wbGV0ZSkuCgojIyAxNS4gUHJvamVjdCBQcmluY2lwbGVzCgpBZXRoZXJNaW5kIHdpbGwgcHJpb3JpdGl6ZToKCi0gSW5kZXBlbmRlbnQgZW5naW5lZXJpbmcgYW5kIGV4cGVyaW1lbnRhdGlvbi4KLSBUcmFuc3BhcmVudCBtb2RlbCBldmFsdWF0aW9uLgotIFJlcHJvZHVjaWJsZSByZXNlYXJjaC4KLSBSZXNwb25zaWJsZSBkYXRhIHVzYWdlLgotIE1vZHVsYXIgYXJjaGl0ZWN0dXJlLgotIFNlY3VyaXR5IGFuZCBwcml2YWN5LgotIFByYWN0aWNhbCBkZXZlbG9wZXIgdmFsdWUuCi0gQ29udGludW91cyBpbXByb3ZlbWVudC4KCiMjIDE2LiBQcm9qZWN0IEF1dGhvcgoKKipTYW11ZWwgRWtwbyoqCgpTb2Z0d2FyZSBFbmdpbmVlcmluZyB8IEFydGlmaWNpYWwgSW50ZWxsaWdlbmNlIHwgQ3liZXJzZWN1cml0eSB8IEFJICYgQXV0b21hdGlvbgoKLSBHaXRIdWI6IFtTYW11ZWxFa3BvXShodHRwczovL2dpdGh1Yi5jb20vU2FtdWVsRWtwbykKLSBJbnN0YWdyYW06IFtAc2FtdWVsZWtwby5kZXZdKGh0dHBzOi8vd3d3Lmluc3RhZ3JhbS5jb20vc2FtdWVsZWtwby5kZXYvKQotIFg6IFtAQmxhY2t2aWxsaWFuMTg3XShodHRwczovL3guY29tL0JsYWNrdmlsbGlhbjE4NykKLSBFbWFpbDogW3NhbXVlbGphY2tpZTE1N0BnbWFpbC5jb21dKG1haWx0bzpzYW11ZWxqYWNraWUxNTdAZ21haWwuY29tKQoKIyMgMTcuIENvcHlyaWdodAoKQ29weXJpZ2h0IMKpIDIwMjYgU2FtdWVsIEVrcG8uIEFsbCByaWdodHMgcmVzZXJ2ZWQuCgpUaGlzIHJlcG9zaXRvcnkgaXMgcHJpdmF0ZS4gTm8gcGVybWlzc2lvbiBpcyBncmFudGVkIHRvIGNvcHksIGRpc3RyaWJ1dGUsIG1vZGlmeSwgb3IgY29tbWVyY2lhbGx5IHVzZSB0aGlzIHByb2plY3Qgd2l0aG91dCB0aGUgYXV0aG9yJ3MgZXhwbGljaXQgYXV0aG9yaXphdGlvbi4KCi0tLQoKKipBZXRoZXJNaW5kIOKAlCBFbmdpbmVlcmluZyBpbnRlbGxpZ2VuY2UsIG9uZSBtb2RlbCBhdCBhIHRpbWUuKioK
+# AetherMind
+
+### AI Software Engineering & Programming Intelligence
+
+**A hybrid artificial intelligence research and development platform focused on building custom language models, code intelligence systems, and intelligent developer tools.**
+
+![Project Status](https://img.shields.io/badge/Status-Model%20Architecture-blue)
+![Visibility](https://img.shields.io/badge/Repository-Private-lightgrey)
+![Primary Language](https://img.shields.io/badge/Primary%20Language-Python-3776AB)
+![AI Framework](https://img.shields.io/badge/Framework-PyTorch-EE4C2C)
+
+---
+
+## Production deployment (this branch: `market-sale`)
+
+This branch is the **production product**, live on Render:
+
+- **API:** https://aethermind-api-5xm2.onrender.com (docs at `/docs`)
+- **Site:** https://aethermind-site.onrender.com (landing, login, dashboard)
+
+**What is live:**
+
+- Customer accounts — email/password registration and login, TOTP
+  two-factor authentication, self-service API keys — with per-tier
+  monthly quotas enforced in code (14-day trial; Starter $14/mo;
+  Pro $45/mo; Custom). Google and GitHub social login are enabled.
+- Code search (`/v1/search`) over repositories the customer ingests —
+  public git URLs, or private repos via Connect GitHub — with
+  per-customer isolation and restart persistence (Postgres + Redis).
+- Generation (`/v1/generate`) via the configured external
+  OpenAI-compatible backend; the in-house model remains the research
+  track (see §1 onwards).
+- The coding agent (`/v1/agent/run`): plans a task against a
+  customer's repo, proposes reviewed patches, and verifies them in a
+  sandboxed build step. With the customer's explicit per-run opt-in
+  it can also push the result to GitHub as a pull request (new branch
+  only — never the default branch, never a merge).
+- Billing: **Paddle** is the active payment provider (merchant of
+  record). It activates when the operator sets the `PADDLE_*`
+  environment variables — until then the billing endpoints honestly
+  report "not configured" and no charge path exists. The earlier
+  Paystack integration is dormant legacy code. See
+  `docs/payments-setup.md`.
+
+**Honest limits (not hidden):**
+
+- The services run on Render's free tier: they spin down when idle
+  and the first request after that takes ~a minute to wake.
+- Generation capacity follows the external provider's free-model
+  roster and daily caps until the operator buys credits.
+- No email provider is configured yet: password resets are
+  admin-issued and there is deliberately no fake "check your email"
+  flow. See `docs/launch-essentials.md`.
+
+The production services are managed in the Render dashboard; the
+authoritative environment checklist is `docs/deployment.md` (product
+definition: `docs/market-sale.md`). The `render.yaml` blueprint in
+this repo creates only the separate free **demo** service
+(`docs/render-demo.md`) — it does not describe production.
+
+---
+
+## 1. Overview
+
+**AetherMind** is an AI research and engineering project focused on developing an intelligent system for software engineering and programming.
+
+The project follows a hybrid AI architecture that combines:
+
+- A custom language model developed and trained by the project.
+- Optional open-weight models for extended capabilities.
+- Code intelligence and repository analysis.
+- Retrieval-augmented generation (RAG).
+- Developer-oriented AI tools and controlled automation.
+
+The long-term objective is to build an AI system capable of assisting with programming, understanding software projects, analyzing code, explaining technical concepts, identifying potential defects, and supporting software development workflows.
+
+AetherMind is intended to be developed incrementally, beginning with foundational model research and progressing toward a complete developer-facing AI platform.
+
+**Important:** AetherMind is under active development. Core model architecture and a minimal training loop are implemented and verified. Broader platform features remain development goals.
+
+## 2. Vision
+
+To develop an independently engineered AI system that understands programming concepts, assists software developers, and provides intelligent support throughout the software development lifecycle.
+
+## 3. Primary Objectives
+
+- Develop a custom Transformer-based language model.
+- Build a dedicated tokenizer for programming and natural language.
+- Establish a reproducible model-training pipeline.
+- Experiment with pretraining and instruction fine-tuning.
+- Develop programming-focused language capabilities.
+- Integrate optional open-weight AI models.
+- Build code retrieval and repository intelligence.
+- Develop controlled AI-powered developer workflows.
+- Establish reliable model evaluation and versioning.
+- Deliver an accessible developer-facing application.
+
+## 4. Planned Capabilities
+
+### 4.1 Programming Assistance
+
+- Code generation and completion.
+- Code explanation.
+- Programming concept explanations.
+- Debugging assistance.
+- Code refactoring suggestions.
+- Documentation generation.
+- Programming-language syntax assistance.
+
+### 4.2 Software Engineering Intelligence
+
+- Repository exploration.
+- Source-code analysis.
+- Project structure understanding.
+- Dependency inspection.
+- Code quality analysis.
+- Test generation assistance.
+- Technical documentation analysis.
+
+### 4.3 Custom AI Model
+
+- Custom tokenizer.
+- Transformer architecture.
+- Model pretraining.
+- Instruction fine-tuning.
+- Model checkpoint management.
+- Inference and generation.
+- Model evaluation and benchmarking.
+
+### 4.4 Retrieval and Context Management
+
+- Document indexing.
+- Source-code indexing.
+- Semantic retrieval.
+- Context-aware responses.
+- Repository-grounded question answering.
+- Retrieval-augmented generation.
+
+### 4.5 Developer Automation
+
+- Controlled file analysis.
+- Test execution through isolated environments.
+- Development workflow assistance.
+- Tool calling.
+- Multi-step task planning.
+- Human approval for sensitive operations.
+
+### 4.6 Hybrid Model Integration
+
+AetherMind will support an extensible model integration layer.
+
+It will allow the custom model to operate alongside optional open-weight models where additional capabilities are required.
+
+The system will distinguish between:
+
+- The custom AetherMind model.
+- External model integrations.
+- Retrieval and tool-based capabilities.
+
+This separation will make it possible to evaluate the project's own model independently.
+
+## 5. Technology Stack
+
+| Component | Proposed Technology |
+|---|---|
+| Primary Language | Python |
+| Deep Learning | PyTorch |
+| Model Architecture | Decoder-only Transformer |
+| Tokenization | BPE / SentencePiece |
+| Data Processing | NumPy / Pandas |
+| Model Training | PyTorch training pipelines |
+| Fine-tuning | Supervised fine-tuning / PEFT |
+| Backend API | FastAPI |
+| Frontend | Next.js / React |
+| Frontend Language | TypeScript |
+| Database | PostgreSQL |
+| Vector Search | FAISS initially |
+| Cache and Queues | Redis |
+| Experiment Tracking | MLflow |
+| Testing | Pytest / integration testing |
+| Containerization | Docker |
+| CI/CD | GitHub Actions |
+| Compute | Local and cloud GPU resources |
+
+Technology selections may evolve as research and implementation requirements become clearer.
+
+## 6. System Architecture
+
+AetherMind is planned as a modular hybrid AI system.
+
+### Model Layer
+- Custom tokenizer.
+- Custom Transformer model.
+- Model training and fine-tuning.
+- Model inference.
+- Checkpoint and version management.
+
+### Intelligence Layer
+- Code intelligence.
+- Retrieval-augmented generation.
+- Context management.
+- Model routing.
+- Tool orchestration.
+
+### Application Layer
+- FastAPI backend.
+- Developer-facing web interface.
+- Authentication and user management.
+- API and project management.
+
+### Infrastructure Layer
+- PostgreSQL.
+- Redis.
+- Model and dataset storage.
+- Local development environment.
+- Cloud GPU training infrastructure.
+- Monitoring and experiment tracking.
+
+## 7. Proposed Repository Structure
+
+```text
+aethermind-ai-engineering/
+│
+├── apps/
+│   ├── web/
+│   └── api/
+│
+├── packages/
+│   ├── model-core/
+│   ├── tokenizer/
+│   ├── inference/
+│   ├── model-router/
+│   ├── code-intelligence/
+│   ├── agent-engine/
+│   └── evaluation/
+│
+├── training/
+│   ├── configs/
+│   ├── data/
+│   ├── pretraining/
+│   ├── finetuning/
+│   ├── checkpoints/
+│   └── scripts/
+│
+├── datasets/
+│   ├── raw/
+│   ├── processed/
+│   ├── curated/
+│   └── manifests/
+│
+├── infrastructure/
+│   ├── docker/
+│   ├── cloud/
+│   └── monitoring/
+│
+├── experiments/
+│   ├── architecture/
+│   ├── tokenizer/
+│   └── training/
+│
+├── docs/
+│   ├── architecture/
+│   ├── research/
+│   ├── data-governance/
+│   ├── model-cards/
+│   └── api/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── model/
+│   └── security/
+│
+├── scripts/
+├── .env.example
+├── .gitignore
+├── pyproject.toml
+├── docker-compose.yml
+└── README.md
+```
+
+This structure is a proposed starting point and will be introduced progressively.
+
+## 8. Model Development Approach
+
+AetherMind will use a hybrid development strategy.
+
+### Custom Model Development
+
+The project will implement and train a small language model using a Transformer architecture.
+
+Initial research will cover:
+
+1. Tokenization.
+2. Embeddings.
+3. Positional information.
+4. Self-attention.
+5. Feed-forward networks.
+6. Transformer blocks.
+7. Autoregressive language modeling.
+8. Training and validation.
+9. Text generation.
+10. Instruction fine-tuning.
+
+### Open-Weight Model Integration
+
+Optional open-weight models may be integrated to provide stronger capabilities while the custom model is being developed.
+
+These integrations will be modular and will not replace the project's custom model research.
+
+### Hybrid Intelligence
+
+The system will combine model inference with retrieval, repository context, and controlled developer tools.
+
+The custom model's performance will be measured separately from the capabilities supplied by external models and tools.
+
+## 9. Compute Strategy
+
+AetherMind will use a hybrid local and cloud development environment.
+
+**Local environment**
+- Application development.
+- Model architecture implementation.
+- Small-scale experiments.
+- Unit and integration testing.
+- Lightweight inference.
+
+**Cloud environment**
+- Larger training experiments.
+- GPU-intensive pretraining.
+- Fine-tuning.
+- Evaluation at larger scale.
+- Model artifact storage.
+
+Initial model size and training configuration will depend on measured compute availability.
+
+## 10. Data Governance
+
+Training and evaluation datasets must be handled responsibly.
+
+Planned practices include:
+
+- Verify dataset sources and usage licences.
+- Document dataset provenance.
+- Remove duplicate and low-quality examples.
+- Exclude exposed credentials and secrets.
+- Protect personal and confidential information.
+- Separate training, validation, and test datasets.
+- Keep dataset manifests and processing records.
+- Respect applicable source-code licences.
+
+## 11. Security Principles
+
+- Secure API authentication and authorization.
+- Secrets stored outside source control.
+- Input validation and request limits.
+- Isolation of generated-code execution.
+- Restricted tool permissions.
+- Human approval for sensitive operations.
+- Audit logging.
+- Protection of private repositories and source code.
+- Evaluation against prompt injection and unsafe tool use.
+
+## 12. Testing and Evaluation
+
+AetherMind will use measurable evaluation rather than relying only on subjective demonstrations.
+
+Planned evaluation areas:
+
+| Area | Evaluation |
+|---|---|
+| Language Modeling | Validation loss and perplexity |
+| Code Generation | Compilation and execution tests |
+| Code Completion | Completion accuracy |
+| Debugging | Correctness of proposed fixes |
+| Code Explanation | Technical accuracy |
+| Retrieval | Relevance and retrieval quality |
+| Tool Use | Successful and safe tool execution |
+| Reliability | Reproducibility and error rates |
+
+Evaluation datasets will be held out from training to reduce data leakage and misleading results.
+
+## 13. Development Roadmap
+
+### Phase 1 — Research and Architecture
+- [x] Establish project identity.
+- [x] Define AI specialization.
+- [x] Select hybrid development approach.
+- [x] Establish proposed technology stack.
+- [x] Define initial system architecture.
+- [x] Inspect available hardware.
+- [ ] Finalize initial model specification.
+- [x] Document data and licensing strategy. (see docs/data-governance/licensing-strategy.md)
+
+### Phase 2 — Development Foundation
+- [x] Create repository structure.
+- [x] Configure Python development environment.
+- [x] Configure PyTorch.
+- [ ] Establish local and cloud compute workflows.
+- [ ] Configure experiment tracking.
+- [x] Create initial test infrastructure.
+
+### Phase 3 — Tokenizer Development
+- [ ] Select initial training corpus.
+- [ ] Prepare and clean datasets.
+- [x] Implement tokenizer training pipeline.
+- [x] Train initial tokenizer.
+- [x] Evaluate tokenization quality.
+- [x] Version tokenizer artifacts.
+
+### Phase 4 — Custom Transformer Development
+- [x] Implement embeddings.
+- [x] Implement causal self-attention.
+- [x] Implement Transformer blocks.
+- [x] Implement language-model output head.
+- [x] Build generation functionality.
+- [x] Write architecture tests.
+- [x] Verify forward and backward passes.
+
+### Phase 5 — Model Training
+- [x] Build reproducible training pipeline. (minimal version)
+- [x] Configure training and validation datasets. (chronological split in train_lm.py)
+- [x] Implement checkpointing. (best/last/final + resumable trainer state)
+- [ ] Run initial training experiments. (at meaningful scale, beyond smoke tests)
+- [x] Monitor training metrics. (lightweight JSONL run logging; MLflow still tracked under Phase 2)
+- [ ] Evaluate model performance.
+- [ ] Document experimental results.
+
+### Phase 6 — Programming Specialization
+- [ ] Curate programming datasets.
+- [ ] Prepare instruction examples.
+- [ ] Implement supervised fine-tuning.
+- [ ] Evaluate code generation.
+- [ ] Evaluate code explanation.
+- [ ] Evaluate debugging assistance.
+- [ ] Compare model versions.
+
+### Phase 7 — Hybrid AI Integration
+- [x] Implement model router. (packages/model_router: explicit selection, task routes, opt-in fallback)
+- [x] Integrate an optional open-weight model. (generic OpenAI-compatible backend; no specific model validated yet)
+- [x] Implement code retrieval. (packages/code_intelligence: identifier-aware BM25; embedding-based semantic retrieval still planned; not yet exposed via the API)
+- [x] Add repository indexing. (RepoIndex: scan, chunk, search, save/load; files containing secrets are never indexed)
+- [ ] Implement context management.
+- [ ] Add controlled tool execution.
+
+### Phase 8 — Application Development
+- [ ] Develop FastAPI services.
+- [ ] Build the Next.js interface.
+- [ ] Implement authentication.
+- [ ] Add conversation management.
+- [ ] Implement project and repository views.
+- [ ] Connect the application to model inference.
+
+### Phase 9 — Evaluation and Deployment
+- [ ] Run model benchmarks.
+- [ ] Conduct security testing.
+- [ ] Test inference performance.
+- [ ] Optimize model serving.
+- [ ] Prepare deployment infrastructure.
+- [ ] Publish technical documentation.
+- [ ] Release an initial development version.
+
+## 14. Current Project Status
+
+| Area | Status |
+|---|---|
+| Project Identity | Defined |
+| AI Specialization | Defined |
+| Development Approach | Defined |
+| Technology Stack | Proposed |
+| Architecture | Proposed |
+| Hardware Assessment | Done (CPU-only local machine; see docs/research/hardware-assessment.md) |
+| Tokenizer | In Progress (trained on a small seed corpus; needs a real, licensed corpus next) |
+| Custom Model | Architecture complete + minimal training loop (TINY verified) |
+| Training Pipeline | Resumable checkpointing + JSONL metrics logging (train_lm.py); needs a real-scale run |
+| Hybrid Integration | In Progress (model router, optional external backend, BM25 code retrieval and repository indexing done; API exposure, context management and tools not started) |
+| Web Application | API live (/v1/generate with model routing, /v1/models, /v1/model) |
+| Deployment | Not Started |
+
+**Current stage:** Model Architecture + initial training loop (Phase 4 largely complete).
+
+## 15. Project Principles
+
+AetherMind will prioritize:
+
+- Independent engineering and experimentation.
+- Transparent model evaluation.
+- Reproducible research.
+- Responsible data usage.
+- Modular architecture.
+- Security and privacy.
+- Practical developer value.
+- Continuous improvement.
+
+## 16. Project Author
+
+**Samuel Ekpo**
+
+Software Engineering | Artificial Intelligence | Cybersecurity | AI & Automation
+
+- GitHub: [SamuelEkpo](https://github.com/SamuelEkpo)
+- Instagram: [@samuelekpo.dev](https://www.instagram.com/samuelekpo.dev/)
+- X: [@Blackvillian187](https://x.com/Blackvillian187)
+- Email: [samueljackie157@gmail.com](mailto:samueljackie157@gmail.com)
+
+## 17. Copyright
+
+Copyright © 2026 Samuel Ekpo. All rights reserved.
+
+This repository is private. No permission is granted to copy, distribute, modify, or commercially use this project without the author's explicit authorization.
+
+---
+
+**AetherMind — Engineering intelligence, one model at a time.**
