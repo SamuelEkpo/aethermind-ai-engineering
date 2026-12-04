@@ -117,6 +117,27 @@ caveat as the general limiter (Redis is the multi-instance upgrade).
 4. **Stateless sessions** — no per-session revocation before expiry
    (see "Sessions").
 
+## Live verification (2026-12-04, production)
+
+Verified end-to-end against the deployed services after the
+`market-sale` push (remote `bac569dc`): health/ready green
+(database + redis ok); a throwaway account registered (201, trial
+tier), signed in, fetched `/v1/auth/me`; a user key was created,
+called `/v1/usage` (trial limits) and `/v1/search` (5 hits), and the
+search counted in `/v1/auth/usage`; a second account saw none of the
+first account's keys and got 404 revoking one; after revocation the
+key was rejected (401); Samuel's env-configured key was unaffected.
+`login.html` and `dashboard.html` serve from the site service and the
+landing page links resolve. The two throwaway accounts
+(`edith-verify-20261204@aethermind-test.dev`,
+`edith-verify2-20261204@aethermind-test.dev`) remain in the production
+database — there is no delete-account endpoint; the first account's
+only key was revoked during verification, the second never had one.
+Admin reset-token issuance returned 403 with Samuel's key because his
+key is not yet mapped to the `admin` tier in Render env (the same
+one-line step noted in gap 1 / `docs/final-stage.md`); the reset flow
+itself is covered by unit tests.
+
 ## Configuration
 
 No new required env vars. Relevant existing/optional settings:
