@@ -19,7 +19,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from apps.api.core import customer_repos, persistence
-from apps.api.core.config import normalize_database_url, settings
+from apps.api.core.config import normalize_database_url, production_secret_error, settings
 from apps.api.core.logging import configure_logging
 from apps.api.core.routing import build_external_backend
 from apps.api.core.security import (
@@ -268,6 +268,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
+    # Production secret guard (audit H-1, the guard Skyline got in its
+    # Phase 9): the session secret signs customer JWTs, TOTP challenges
+    # and OAuth state, and its placeholder default is public knowledge
+    # (it ships in this repo). In production mode the app refuses to
+    # boot with the default or a too-short secret rather than run with
+    # forgeable sessions. Development/test behaviour is unchanged.
+    if settings.is_production:
+        secret_error = production_secret_error(settings.secret_key)
+        if secret_error is not None:
+            raise RuntimeError(
+                f"Refusing to start in production: {secret_error}. "
+                "Set SECRET_KEY to a long random value in the host's "
+                "environment (e.g. Render → aethermind-api → Environment)."
+            )
+
     app = FastAPI(
         title=settings.app_name,
         debug=settings.app_debug,

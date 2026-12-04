@@ -440,6 +440,11 @@
       tier.hidden = false;
       tier.textContent = r.data.tier + " tier";
       el("plan-tier").textContent = r.data.tier;
+      if (r.data.trial_days_remaining !== null && r.data.trial_days_remaining !== undefined) {
+        var left = r.data.trial_days_remaining === 1 ? "1 day" : r.data.trial_days_remaining + " days";
+        tier.textContent += " · trial: " + left + " left";
+        el("plan-tier").textContent = r.data.tier + " (trial — " + left + " left)";
+      }
     }).catch(function () {});
   }
 

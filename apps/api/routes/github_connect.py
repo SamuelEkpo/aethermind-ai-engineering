@@ -169,6 +169,15 @@ def ingest_github_repo(request: Request, body: GitHubIngestRequest) -> GitHubIng
     # Access check with the customer's own token: a repo their token
     # cannot see cannot be ingested, full stop.
     repo_info = github_connect.fetch_repo(connection.access_token, body.full_name)
+    # Same per-tier repo cap as public ingestion (audit H-2). This is a
+    # JWT route, so the tier comes from the account, not the request's
+    # key state; the bucket is still the presented key's bucket.
+    quota.enforce_repo_limit(
+        request,
+        customer_id,
+        customer_repos.repo_id_for_url(str(repo_info["clone_url"])),
+        tier=user.tier,
+    )
     repo = customer_repos.ingest_repo(
         git_url=repo_info["clone_url"],
         customer_id=customer_id,

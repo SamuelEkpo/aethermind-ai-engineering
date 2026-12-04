@@ -81,9 +81,9 @@ only. **Now** (`apps/api/core/quota.py`):
 **Limits:** check-then-record is not transactional across processes;
 on the current single-instance deployment that is exact, and the DB
 increments themselves are atomic per row. Trial *duration* (14 days)
-is still a commercial process, not a code timer — a trial key's
-allowance is the trial tier's monthly allowance until it is remapped
-or revoked.
+was originally a commercial process, not a code timer; since the
+2026-12-04 audit fix pass it is enforced in code — see
+`docs/audit-fix-pass.md`.
 
 ## 3. Launch page — Obsidian design
 

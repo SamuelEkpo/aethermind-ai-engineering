@@ -9,10 +9,20 @@ Callbacks: GET for Google/GitHub, form POST for Apple (form_post).
 Success redirects to the site dashboard with the session JWT in the
 URL fragment; failure redirects to the login page with a generic
 ``oauth_error`` code. Provider errors are logged, never surfaced.
+
+Login-CSRF binding (audit M-5): ``/start`` also sets a short-lived
+httpOnly cookie holding the same nonce that is signed into the state
+token, and the callback requires the two to match — so a state token
+minted in one browser cannot complete a sign-in in another. Apple's
+form_post callback arrives as a cross-site POST, so its cookie uses
+``SameSite=None`` (with ``Secure`` in production, as browsers require
+for ``None``); the GET providers use ``SameSite=Lax``, which still
+covers top-level navigation redirects.
 """
 
 from __future__ import annotations
 
+import hmac
 import secrets
 from typing import Annotated
 
@@ -57,17 +67,39 @@ def _require_enabled(provider: str) -> None:
         )
 
 
+_STATE_COOKIE = "am_oauth_state"
+_STATE_COOKIE_PATH = "/v1/auth/oauth"
+_STATE_COOKIE_MAX_AGE = 600  # matches the state token's 10-minute TTL
+
+
 @router.get("/oauth/{provider}/start")
 def oauth_start(provider: str) -> RedirectResponse:
     _require_enabled(provider)
     nonce = secrets.token_urlsafe(24)
     state = oauth.make_state(provider, nonce)
-    return RedirectResponse(url=oauth.build_authorize_url(provider, state, nonce), status_code=302)
+    response = RedirectResponse(
+        url=oauth.build_authorize_url(provider, state, nonce), status_code=302
+    )
+    response.set_cookie(
+        _STATE_COOKIE,
+        nonce,
+        max_age=_STATE_COOKIE_MAX_AGE,
+        path=_STATE_COOKIE_PATH,
+        httponly=True,
+        secure=settings.is_production,
+        samesite="none" if provider == "apple" else "lax",
+    )
+    return response
 
 
 def _finish(request: Request, provider: str, code: str, state: str) -> RedirectResponse:
     try:
-        oauth.parse_state(state, provider)
+        nonce = oauth.parse_state(state, provider)
+        # Cookie binding (audit M-5): the browser completing the flow
+        # must be the browser that started it.
+        cookie_nonce = request.cookies.get(_STATE_COOKIE, "")
+        if not cookie_nonce or not hmac.compare_digest(cookie_nonce, nonce):
+            raise oauth.OAuthError("state")
         tokens = oauth.exchange_code(provider, code)
         profile = oauth.fetch_profile(provider, tokens)
         user = oauth.find_or_create_user(request, provider, profile)
@@ -75,7 +107,9 @@ def _finish(request: Request, provider: str, code: str, state: str) -> RedirectR
         return _fail(exc.code, provider)
     token = auth.create_access_token(user)
     # Fragment delivery: never in a server log or Referer header.
-    return RedirectResponse(url=_site_url(f"/dashboard.html#am_token={token}"), status_code=302)
+    response = RedirectResponse(url=_site_url(f"/dashboard.html#am_token={token}"), status_code=302)
+    response.delete_cookie(_STATE_COOKIE, path=_STATE_COOKIE_PATH)
+    return response
 
 
 @router.get("/oauth/{provider}/callback")

@@ -42,6 +42,25 @@ def normalize_database_url(url: str) -> str:
     return urlunsplit(parts._replace(query=urlencode(rewritten)))
 
 
+# The placeholder the session secret ships with. It is public knowledge
+# (it is right here in the repository), so a production deployment must
+# never run with it: anyone who can read this file could otherwise mint
+# session JWTs for any customer. ``create_app`` refuses to boot in
+# production with this value or a too-short secret — see
+# :func:`production_secret_error` (audit finding H-1).
+DEFAULT_SECRET_KEY = "change-me-before-any-real-deployment"
+SECRET_KEY_MIN_LENGTH = 32
+
+
+def production_secret_error(secret_key: str) -> str | None:
+    """Why ``secret_key`` is unacceptable in production, or None if fine."""
+    if not secret_key or secret_key == DEFAULT_SECRET_KEY:
+        return "SECRET_KEY is unset or still the public placeholder default"
+    if len(secret_key) < SECRET_KEY_MIN_LENGTH:
+        return f"SECRET_KEY is shorter than the {SECRET_KEY_MIN_LENGTH}-character minimum"
+    return None
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -59,7 +78,11 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # --- Security ---
-    secret_key: str = "change-me-before-any-real-deployment"
+    # Signs customer session JWTs, TOTP challenges and OAuth state. In
+    # production the app refuses to boot with the placeholder default
+    # or a value under SECRET_KEY_MIN_LENGTH chars (see the guard in
+    # apps/api/main.py create_app and production_secret_error above).
+    secret_key: str = DEFAULT_SECRET_KEY
     access_token_expire_minutes: int = 60
 
     # --- API protection (production) ---
@@ -104,6 +127,20 @@ class Settings(BaseSettings):
     # generous defaults applied until a per-customer mapping says otherwise.
     quota_custom_searches: int = Field(default=100_000, ge=1)
     quota_custom_generations: int = Field(default=10_000, ge=1)
+    # Per-tier entitlement counts promised by the pricing page and now
+    # enforced in code (audit finding H-2, see apps/api/core/quota.py):
+    # repos per customer bucket — trial 1, starter 1, pro 5; API keys
+    # per account — trial 1, starter 1, pro 3; admin unlimited. The
+    # "custom" tier is negotiated per customer ("tailored" in the site
+    # copy); these generous defaults apply until a per-customer
+    # arrangement replaces them.
+    quota_custom_repos: int = Field(default=25, ge=1)
+    quota_custom_keys: int = Field(default=10, ge=1)
+    # Free-trial lifetime (audit finding M-1): a trial account's keys
+    # stop passing quota checks this many days after registration,
+    # until the account upgrades to a paid tier. Env-configured keys
+    # and paid/admin tiers are never trial-expired.
+    trial_duration_days: int = Field(default=14, ge=1)
 
     # --- Customer accounts (login) ---
     # Customers register with email + password and sign in for a short-lived

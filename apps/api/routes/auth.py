@@ -47,6 +47,10 @@ class UserResponse(BaseModel):
     email: str
     tier: str
     created_at: str
+    # Trial lifecycle (audit M-1): set only for trial-tier accounts —
+    # when the trial ends and whole days remaining. Paid tiers get null.
+    trial_ends_at: str | None = None
+    trial_days_remaining: int | None = None
 
 
 class TokenResponse(BaseModel):
@@ -99,6 +103,8 @@ class AccountUsageResponse(BaseModel):
     searches: UsageBucket
     generations: UsageBucket
     keys: list[KeyUsage]
+    trial_ends_at: str | None = None
+    trial_days_remaining: int | None = None
 
 
 class ResetConfirmRequest(BaseModel):
@@ -108,7 +114,15 @@ class ResetConfirmRequest(BaseModel):
 
 
 def _user_response(user: persistence.UserRecord) -> UserResponse:
-    return UserResponse(id=user.id, email=user.email, tier=user.tier, created_at=user.created_at)
+    trial_ends_at, trial_days_remaining = quota.trial_status_for_user(user)
+    return UserResponse(
+        id=user.id,
+        email=user.email,
+        tier=user.tier,
+        created_at=user.created_at,
+        trial_ends_at=trial_ends_at,
+        trial_days_remaining=trial_days_remaining,
+    )
 
 
 def _token_response(user: persistence.UserRecord) -> TokenResponse:
@@ -222,6 +236,11 @@ def list_keys(request: Request) -> ApiKeyListResponse:
 @router.post("/keys", response_model=CreateKeyResponse, status_code=201)
 def create_key(request: Request, body: CreateKeyRequest) -> CreateKeyResponse:
     user = auth.get_current_user(request)
+    # Per-tier active-key cap (pricing promise, audit H-2). Revoked keys
+    # do not count; existing keys are never touched by the enforcement.
+    store = auth.get_user_store(request)
+    active_keys = sum(1 for record in store.list_user_keys(user.id) if not record.revoked)
+    quota.enforce_api_key_limit(user.tier, active_keys)
     label = body.label.strip()
     raw_key, key_hash, key_id = auth.generate_user_api_key(label or user.email)
     record = persistence.UserKeyRecord(
@@ -285,12 +304,15 @@ def account_usage(request: Request) -> AccountUsageResponse:
     # Limits in the existing system are enforced per key; the totals
     # below are the sum of what the account's keys have used, and each
     # key's limit is the account tier's per-key allowance.
+    trial_ends_at, trial_days_remaining = quota.trial_status_for_user(user)
     return AccountUsageResponse(
         tier=user.tier,
         period=period,
         searches=UsageBucket(used=total_searches, limit=searches_limit),
         generations=UsageBucket(used=total_generations, limit=generations_limit),
         keys=keys,
+        trial_ends_at=trial_ends_at,
+        trial_days_remaining=trial_days_remaining,
     )
 
 

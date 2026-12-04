@@ -55,6 +55,11 @@ def _summary(repo: customer_repos.IngestedRepo) -> RepoSummary:
 @router.post("/ingest", response_model=IngestResponse)
 def ingest(request: Request, body: IngestRequest) -> IngestResponse:
     customer_id = customer_repos.customer_id_for_request(request)
+    # Per-tier repo cap (pricing promise, audit H-2): refuse a *new*
+    # repo beyond the caller's tier limit before any clone work runs.
+    quota.enforce_repo_limit(
+        request, customer_id, customer_repos.repo_id_for_url(body.git_url.strip())
+    )
     repo = customer_repos.ingest_repo(
         git_url=body.git_url,
         customer_id=customer_id,
