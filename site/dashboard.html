@@ -195,9 +195,12 @@
       <div class="card">
         <p style="color:var(--muted)">Connect your GitHub account to let the agent work on your
           own repositories — including private ones. This is separate from social sign-in:
-          it asks GitHub for repo access, the token stays on our server (it is never shown
-          in this page), and it is only ever used to list and clone <b>your</b> repos into
-          your isolated workspace. Disconnect any time; disconnecting deletes the token.</p>
+          it asks GitHub for repo access (<code>repo</code> scope — read <b>and</b> write),
+          the token stays on our server (it is never shown in this page), and it is used to
+          list and clone <b>your</b> repos into your isolated workspace — plus, <b>only when
+          you tick the push box on an agent run</b>, to write that run's patch to a new
+          branch and open a pull request. It never pushes to a default branch and never
+          merges. Disconnect any time; disconnecting deletes the token.</p>
         <div id="github-area" style="margin-top:14px"><p class="empty">Loading…</p></div>
         <div id="github-repos"></div>
         <div class="msg" id="github-msg" role="alert"></div>
@@ -209,8 +212,12 @@
       <div class="card">
         <p style="color:var(--muted)">Describe a coding task and the AetherMind Agent will plan it,
           search your repo, and propose patches — then apply them to an <b>isolated copy</b> and
-          run the project's build/tests. The agent <b>never writes to your repository</b>, never
-          commits, and never pushes: patches are proposals for you to review and apply yourself.
+          run the project's build/tests. By default patches are proposals for you to review and
+          apply yourself: the agent writes nothing to your repository. If you tick the box
+          below, the finished patches are instead also committed to a <b>new branch</b> on
+          GitHub and opened as a <b>pull request</b> for your review — never pushed to your
+          default branch, never merged by the agent. That only works for repositories
+          ingested through GitHub Connect above.
           Each model call the agent makes counts against your monthly generation quota, just
           like a <code>/v1/generate</code> call.</p>
         <form id="agent-form" style="margin-top:16px">
@@ -227,6 +234,17 @@
           <label for="agent-task" style="margin-top:14px">Task</label>
           <textarea id="agent-task" rows="3" maxlength="2000"
             placeholder="e.g. add input validation to the signup handler"></textarea>
+          <div style="margin-top:14px">
+            <label for="agent-push" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+              <input type="checkbox" id="agent-push" style="margin-top:3px">
+              <span>Push result to GitHub as a pull request
+                <small id="agent-push-hint" style="display:block;color:var(--muted)">Off by default.
+                  When on, the run's final patches are committed to a new
+                  <code>aethermind/agent-…</code> branch and opened as a pull request —
+                  the agent never pushes to your default branch and never merges.</small>
+              </span>
+            </label>
+          </div>
           <div class="row" style="margin-top:14px">
             <button class="btn primary" id="agent-run" type="submit">Run agent</button>
             <small style="color:var(--muted)">A run takes a little while — planning, patching,
@@ -252,7 +270,8 @@
           provider when you ask for it, exactly like this)</p>
         <pre class="snippet" id="qs-generate"></pre>
         <p><b>4 · Run the coding agent</b> (plans, patches, self-review and a
-          build on an isolated copy — proposals only, it never writes to your repo)</p>
+          build on an isolated copy — proposals only unless you opt in to a
+          pull request per run)</p>
         <pre class="snippet" id="qs-agent"></pre>
       </div>
     </section>
@@ -839,11 +858,37 @@
     var select = el("agent-repo");
     if (!lastRepos.length) {
       select.innerHTML = '<option value="">No repositories ingested with the active key yet</option>';
+      updatePushAvailability();
       return;
     }
     select.innerHTML = lastRepos.map(function (repo) {
       return '<option value="' + escapeHtml(repo.repo_id) + '">' + escapeHtml(repo.git_url) + "</option>";
     }).join("");
+    updatePushAvailability();
+  }
+
+  // Push-back is only possible for repos that arrived via GitHub
+  // Connect (source === "github"); the API enforces the same rule —
+  // this just makes the reason visible before the run instead of after.
+  function updatePushAvailability() {
+    var box = el("agent-push");
+    var hint = el("agent-push-hint");
+    if (!box) return;
+    var repoId = el("agent-repo").value;
+    var repo = null;
+    lastRepos.forEach(function (r) { if (r.repo_id === repoId) repo = r; });
+    var base = "Off by default. When on, the run's final patches are committed to a new " +
+      "aethermind/agent-… branch and opened as a pull request — the agent never pushes " +
+      "to your default branch and never merges.";
+    if (repo && repo.source !== "github") {
+      box.checked = false;
+      box.disabled = true;
+      hint.textContent = "Not available for this repository: it was ingested from a public " +
+        "URL. Push-back only works for repositories ingested through GitHub Connect (above).";
+    } else {
+      box.disabled = false;
+      hint.textContent = base;
+    }
   }
 
   function renderDiff(diff) {
@@ -856,6 +901,8 @@
       return '<span class="' + cls + '">' + escapeHtml(line) + "</span>";
     }).join("");
   }
+
+  el("agent-repo").addEventListener("change", updatePushAvailability);
 
   el("agent-form").addEventListener("submit", function (event) {
     event.preventDefault();
@@ -873,6 +920,8 @@
     var body = { repo_id: repoId, task: task, build: true };
     var steps = parseInt(el("agent-steps").value, 10);
     if (steps >= 1 && steps <= 10) body.max_steps = steps;
+    var pushBox = el("agent-push");
+    body.push_to_github = !!(pushBox && pushBox.checked && !pushBox.disabled);
     keyApi("/v1/agent/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -927,9 +976,28 @@
       (b.stack ? ' <span style="color:var(--muted)">stack: ' + escapeHtml(b.stack) + "</span>" : "") +
       (b.fix_attempted ? ' <span style="color:var(--muted)">(one fix round was attempted)</span>' : "") + "</p>";
     if (b.log_tail) html += '<div class="buildlog">' + escapeHtml(b.log_tail) + "</div>";
+    var p = d.push || { status: "not_requested" };
+    html += "<h3 style='margin-top:20px'>GitHub pull request</h3>";
+    if (p.status === "created") {
+      html += '<p><span class="pill">Pull request opened</span> <a href="' + escapeHtml(p.pr_url || "#") +
+        '" target="_blank" rel="noopener">' + escapeHtml(p.pr_url || "") + "</a>" +
+        (p.branch ? ' <span style="color:var(--muted)">from branch <code>' + escapeHtml(p.branch) + "</code></span>" : "") +
+        "</p><p style='color:var(--muted)'>Review it on GitHub — the agent never merges its own pull requests.</p>";
+    } else if (p.status === "failed") {
+      html += '<p><span class="pill">Push failed</span></p><p style="color:var(--muted)">' +
+        escapeHtml(p.reason || "GitHub refused the push.") +
+        " The patches above are unaffected — you can still apply them yourself.</p>";
+    } else if (p.status === "not_eligible") {
+      html += '<p style="color:var(--muted)">' + escapeHtml(p.reason || "This repository is not eligible for push-back.") + "</p>";
+    } else if (p.status === "no_patch") {
+      html += '<p style="color:var(--muted)">' + escapeHtml(p.reason || "There was no patch to push.") + "</p>";
+    } else {
+      html += '<p style="color:var(--muted)">Not requested for this run — nothing was written to your repository.</p>';
+    }
     html += '<p style="color:var(--muted);margin-top:14px">Usage: ' + d.usage.llm_calls +
       " model calls charged to your generation quota · " + d.usage.steps_completed +
-      " steps completed. Nothing was written to your repository — apply the patches yourself if you approve them.</p>";
+      " steps completed." +
+      (p.status === "created" ? "" : " Nothing was written to your repository — apply the patches yourself if you approve them.") + "</p>";
     el("agent-result").innerHTML = html;
     el("agent-result").querySelectorAll("[data-copy-patch]").forEach(function (btn) {
       btn.addEventListener("click", function () {

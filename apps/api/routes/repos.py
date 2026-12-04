@@ -32,6 +32,9 @@ class RepoSummary(BaseModel):
     files_indexed: int
     chunks: int
     size_bytes: int
+    # "github" repos (Connect-GitHub ingest) are eligible for the
+    # agent's opt-in push-back PR flow; "public" ones are not.
+    source: str = "public"
 
 
 class IngestResponse(RepoSummary):
@@ -49,6 +52,7 @@ def _summary(repo: customer_repos.IngestedRepo) -> RepoSummary:
         files_indexed=repo.index.stats.files_indexed,
         chunks=repo.index.stats.chunks,
         size_bytes=repo.size_bytes,
+        source=repo.source,
     )
 
 

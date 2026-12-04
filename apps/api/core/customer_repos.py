@@ -205,6 +205,10 @@ class IngestedRepo:
     root: Path
     size_bytes: int
     index: RepoIndex
+    # "public" (anonymous URL ingest) or "github" (Connect-GitHub
+    # ingest). Only "github" repos may be pushed back to GitHub by the
+    # agent's opt-in PR flow — see apps.api.core.github_push.
+    source: str = "public"
 
 
 def get_customer_store(request: Request) -> dict[str, dict[str, IngestedRepo]]:
@@ -225,6 +229,7 @@ def ingest_repo(
     clone_fn: CloneFn | None = None,
     resolver: Resolver | None = None,
     auth_env: dict[str, str] | None = None,
+    source: str = "public",
 ) -> IngestedRepo:
     """Clone, size-check and index one customer repository.
 
@@ -278,6 +283,7 @@ def ingest_repo(
         size_bytes=size,
         files_indexed=index.stats.files_indexed,
         chunks=index.stats.chunks,
+        source=source,
     )
     log.info(
         "customer_repo_ingested",
@@ -286,8 +292,11 @@ def ingest_repo(
         files_indexed=index.stats.files_indexed,
         chunks=index.stats.chunks,
         size_bytes=size,
+        source=source,
     )
-    return IngestedRepo(repo_id=repo_id, git_url=url, root=dest, size_bytes=size, index=index)
+    return IngestedRepo(
+        repo_id=repo_id, git_url=url, root=dest, size_bytes=size, index=index, source=source
+    )
 
 
 # --- restart persistence (disk layer) --------------------------------------
@@ -312,6 +321,7 @@ def _update_disk_registry(
     size_bytes: int,
     files_indexed: int,
     chunks: int,
+    source: str = "public",
 ) -> None:
     registry_path = customer_dir / _REGISTRY_FILENAME
     registry: dict[str, dict[str, object]] = {}
@@ -325,6 +335,7 @@ def _update_disk_registry(
         "size_bytes": size_bytes,
         "files_indexed": files_indexed,
         "chunks": chunks,
+        "source": source,
     }
     registry_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
 
@@ -359,6 +370,7 @@ def restore_from_disk(workspace_root: str | Path) -> dict[str, dict[str, Ingeste
                 root=customer_dir / repo_id,
                 size_bytes=int(meta.get("size_bytes", 0)),
                 index=index,
+                source=str(meta.get("source", "public")),
             )
     if restored:
         log.info(

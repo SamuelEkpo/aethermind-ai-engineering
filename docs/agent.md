@@ -162,11 +162,52 @@ docs/sandboxed-builds.md):
 
 ## 4. Safety model
 
-- The agent **never writes** to the customer's repository or GitHub,
-  never commits, never pushes, and never executes code from the repo
-  outside the build step's isolated copy described above.
-- Output is **patch proposals for human review**. Applying them is
-  the customer's own action, in their own environment.
+- **By default** the agent never writes to the customer's repository
+  or GitHub, never commits, and never pushes; output is **patch
+  proposals for human review**, and applying them is the customer's
+  own action, in their own environment. It never executes code from
+  the repo outside the build step's isolated copy described above.
+- **The one exception is the opt-in push-back** (next section),
+  authorised by Samuel on 2026-12-04: a per-run checkbox, default
+  off. Even then the agent can only create a new branch and open a
+  pull request — never push to the default branch, never force-push,
+  never merge.
+
+## 4a. Push-back to GitHub (opt-in pull requests)
+
+`POST /v1/agent/run` accepts `push_to_github: true` (default
+`false`; the dashboard's Agent form has the matching checkbox, also
+default off). When — and only when — it is set:
+
+- **Eligibility:** the repo must have been ingested through the
+  caller's own GitHub Connect connection (registry rows carry
+  `source: "github"`; public-URL ingests are `source: "public"` and
+  are refused with `push.status = "not_eligible"`), the run must use
+  one of the account's own API keys, GitHub must currently be
+  connected, and the run must have produced a valid patch set
+  (otherwise `push.status = "no_patch"` — a discarded/invalid patch
+  is never pushed).
+- **Mechanics** (`apps/api/core/github_push.py`): after the review
+  step, the final (post-fix-round) file contents are committed via
+  the GitHub git-data API to a **new branch**
+  `aethermind/agent-<run_id>` created from the default branch, and a
+  pull request is opened against the default branch. The PR body
+  carries the plan, per-file explanations, the self-review notes and
+  the build outcome — stated honestly, including "build failed" with
+  the log tail when it failed. Only files the validated patches
+  actually change are committed.
+- **Rails:** no direct pushes to the default branch, no force-push
+  (ref updates are created/`force: false`), no auto-merge, exactly
+  one push attempt per run. A GitHub refusal (token lacks write
+  access, an organisation has not approved the Connect OAuth app,
+  branch protection) comes back as `push.status = "failed"` with the
+  reason — the run itself still succeeds and returns its patches.
+- **Credentials & audit:** the write uses the stored Connect token
+  via the API Authorization header only — no clone is made, so the
+  token never touches a git remote, URL, argv or disk, and it never
+  appears in responses, logs or the PR body. Every attempt is
+  audit-logged (structured log + an `agent_push_log` row: user,
+  repo, branch, PR URL, outcome).
 - **Isolation:** the repo lookup is keyed by the caller's API-key
   identity in the same per-customer store as search — an unknown or
   foreign `repo_id` is a plain 404.
@@ -193,7 +234,10 @@ git via environment (never argv/URL), and deleted on disconnect.
 Dashboard: sign in → activate one of your API keys in the browser →
 **Agent** section → pick the repo, describe the task, run. Results
 show the plan, per-file diffs with copy buttons, review notes, build
-status and log tail.
+status and log tail. To also get a pull request: ingest the repo via
+**GitHub Connect** (above), tick **"Push result to GitHub as a pull
+request"** on the run, and the result shows the PR link (or the
+reason no PR was created).
 
 API:
 

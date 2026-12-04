@@ -185,12 +185,13 @@ def ingest_github_repo(request: Request, body: GitHubIngestRequest) -> GitHubIng
         max_repo_bytes=settings.ingest_max_repo_bytes,
         clone_timeout_seconds=settings.ingest_clone_timeout_seconds,
         auth_env=customer_repos.github_auth_env(connection.access_token),
+        source="github",
     )
     store = customer_repos.get_customer_store(request)
     store.setdefault(customer_id, {})[repo.repo_id] = repo
     quota.get_store(request).save_repo(
         persistence.record_for_repo(
-            customer_id, repo.repo_id, repo.git_url, repo.index, repo.size_bytes
+            customer_id, repo.repo_id, repo.git_url, repo.index, repo.size_bytes, source="github"
         )
     )
     log.info(

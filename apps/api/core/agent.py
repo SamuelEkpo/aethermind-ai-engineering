@@ -17,11 +17,16 @@ multi-step loop against one repository the caller has ingested:
 
 Safety model (also stated in docs/agent.md and the dashboard):
 
-- the agent **never writes** to the customer's repository or GitHub
-  and never commits — it returns patch proposals for a human to
-  review and apply; the optional build step executes the repo's own
-  build/test commands only inside the sandbox boundary
-  (apps.api.core.sandbox, docs/sandboxed-builds.md);
+- by default the agent **never writes** to the customer's repository
+  or GitHub and never commits — it returns patch proposals for a
+  human to review and apply. The single exception is the explicit
+  per-run opt-in (``push_to_github`` on the run request): the *route*
+  may then hand the final validated patches to
+  apps.api.core.github_push, which opens a pull request from a new
+  branch — never a direct push to the default branch, never a merge.
+  This module itself performs no writes; the optional build step
+  executes the repo's own build/test commands only inside the sandbox
+  boundary (apps.api.core.sandbox, docs/sandboxed-builds.md);
 - it only ever sees the caller's own ingested index (repo isolation is
   enforced by the route, by construction of the customer store);
 - file contents come from the index snapshot, which already excludes
@@ -463,6 +468,24 @@ def _apply_patch_set(
     return final
 
 
+def changed_file_contents(index: RepoIndex, patches: list[PatchProposal]) -> dict[str, str] | None:
+    """Final contents of exactly the files ``patches`` change.
+
+    Applies the patch set to the index snapshot (same validation the
+    build step uses) and diffs the result against the originals, so
+    the caller — the opt-in GitHub push-back flow — commits precisely
+    the files the validated patches touch, with their final
+    (post-review, post-build-fix) contents. Returns None when the
+    patch set does not apply cleanly as a whole, and an empty dict
+    when the patches change nothing.
+    """
+    contents = file_contents_from_index(index)
+    final = _apply_patch_set(contents, patches)
+    if final is None:
+        return None
+    return {path: text for path, text in final.items() if contents.get(path) != text}
+
+
 def _fix_prompt(
     task: str, final_files: dict[str, str], patches: list[PatchProposal], log_tail: str
 ) -> str:
@@ -730,6 +753,7 @@ __all__ = [
     "PatchProposal",
     "PlanStep",
     "apply_diff",
+    "changed_file_contents",
     "extract_diff",
     "file_contents_from_index",
     "parse_plan",

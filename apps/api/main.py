@@ -190,6 +190,7 @@ async def _restore_customer_repos(
                     root=root,
                     size_bytes=record.size_bytes,
                     index=index,
+                    source=record.source,
                 ),
             )
         else:
@@ -219,7 +220,12 @@ async def _restore_customer_repos(
         _add(record.customer_id, repo)
         store.save_repo(
             persistence.record_for_repo(
-                record.customer_id, repo.repo_id, repo.git_url, repo.index, repo.size_bytes
+                record.customer_id,
+                repo.repo_id,
+                repo.git_url,
+                repo.index,
+                repo.size_bytes,
+                source=record.source,
             )
         )
 

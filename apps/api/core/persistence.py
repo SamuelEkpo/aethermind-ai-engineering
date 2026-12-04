@@ -73,6 +73,13 @@ customer_repos_table = Table(
     Column("files_indexed", Integer, nullable=False, default=0),
     Column("chunks", Integer, nullable=False, default=0),
     Column("index_json", Text, nullable=True),
+    # How the repo entered the customer's bucket: "public" (anonymous
+    # URL ingest) or "github" (Connect-GitHub ingest). Only "github"
+    # repos are eligible for the agent's opt-in push-back-to-GitHub
+    # flow (docs/agent.md). Added after the table first shipped, so
+    # DatabaseBackend also runs an ensure-column step at startup for
+    # databases created before this column existed.
+    Column("source", String(16), nullable=False, default="public"),
     Column("updated_at", String(40), nullable=False, default=""),
 )
 
@@ -164,6 +171,41 @@ github_connections_table = Table(
     Column("connected_at", String(40), nullable=False, default=""),
 )
 
+# Agent push-back audit log: one row per opt-in "push to GitHub"
+# attempt by the coding agent (docs/agent.md). Records WHO pushed
+# WHAT where — user, repo, branch, PR URL — and the outcome. The
+# GitHub access token is never written here (or anywhere but
+# github_connections).
+agent_push_log_table = Table(
+    "agent_push_log",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column("user_id", String(36), nullable=False),
+    Column("customer_id", String(64), nullable=False, default=""),
+    Column("repo_id", String(32), nullable=False, default=""),
+    Column("repo_full_name", String(255), nullable=False, default=""),
+    Column("branch", String(255), nullable=False, default=""),
+    Column("pr_url", Text, nullable=True),
+    Column("status", String(16), nullable=False, default="failed"),
+    Column("reason", Text, nullable=False, default=""),
+    Column("created_at", String(40), nullable=False, default=""),
+)
+
+
+@dataclass(frozen=True)
+class AgentPushRecord:
+    id: str
+    user_id: str
+    customer_id: str
+    repo_id: str
+    repo_full_name: str
+    branch: str
+    pr_url: str | None
+    status: str  # created | failed
+    reason: str
+    created_at: str
+
+
 # Billing transactions (Paystack / Google Pay via processor): one row
 # per checkout attempt, keyed by the provider reference. The webhook
 # and the callback both fulfil through the same idempotent path: a
@@ -238,10 +280,32 @@ class RepoRecord:
     files_indexed: int
     chunks: int
     index_json: str | None
+    source: str = "public"  # public | github (Connect-GitHub ingest)
 
 
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def _ensure_repo_source_column(sync_conn) -> None:  # type: ignore[no-untyped-def]
+    """Add ``customer_repos.source`` to databases created before it existed.
+
+    ``create_all`` never alters an existing table, and ``source`` was
+    added after the table first shipped (it records whether a repo was
+    ingested publicly or via Connect GitHub, which gates the agent's
+    push-back flow). Idempotent: inspects first, alters only if the
+    column is missing. Databases created fresh already have it.
+    """
+    from sqlalchemy import inspect as sa_inspect
+    from sqlalchemy import text
+
+    columns = {col["name"] for col in sa_inspect(sync_conn).get_columns("customer_repos")}
+    if "source" not in columns:
+        sync_conn.execute(
+            text(
+                "ALTER TABLE customer_repos ADD COLUMN source VARCHAR(16) NOT NULL DEFAULT 'public'"
+            )
+        )
 
 
 @dataclass(frozen=True)
@@ -289,6 +353,7 @@ class InMemoryBackend:
         self._totp: dict[str, TotpRecord] = {}
         self._github_connections: dict[str, GitHubConnectionRecord] = {}
         self._payments: dict[str, PaymentTransactionRecord] = {}
+        self._agent_pushes: dict[str, AgentPushRecord] = {}
         self._lock = threading.Lock()
 
     def save_repo(self, record: RepoRecord) -> None:
@@ -387,6 +452,15 @@ class InMemoryBackend:
     def list_payment_transactions(self, user_id: str) -> list[PaymentTransactionRecord]:
         with self._lock:
             rows = [r for r in self._payments.values() if r.user_id == user_id]
+        return sorted(rows, key=lambda r: r.created_at, reverse=True)
+
+    def save_agent_push(self, record: AgentPushRecord) -> None:
+        with self._lock:
+            self._agent_pushes[record.id] = record
+
+    def list_agent_pushes(self, user_id: str) -> list[AgentPushRecord]:
+        with self._lock:
+            rows = [r for r in self._agent_pushes.values() if r.user_id == user_id]
         return sorted(rows, key=lambda r: r.created_at, reverse=True)
 
     def save_user_key(self, record: UserKeyRecord) -> None:
@@ -556,6 +630,7 @@ class DatabaseBackend:
         async with engine.begin() as conn:
             await conn.execute(text("SELECT 1"))
             await conn.run_sync(_metadata.create_all)
+            await conn.run_sync(_ensure_repo_source_column)
         return engine
 
     # -- repos ---------------------------------------------------------
@@ -572,6 +647,7 @@ class DatabaseBackend:
             "files_indexed": record.files_indexed,
             "chunks": record.chunks,
             "index_json": record.index_json,
+            "source": record.source,
             "updated_at": _now_iso(),
         }
         updates = {k: v for k, v in values.items() if k not in ("customer_id", "repo_id")}
@@ -625,6 +701,7 @@ class DatabaseBackend:
                 files_indexed=row["files_indexed"],
                 chunks=row["chunks"],
                 index_json=row["index_json"],
+                source=str(row["source"] or "public"),
             )
             for row in rows
         ]
@@ -784,6 +861,48 @@ class DatabaseBackend:
             },
             ["reference"],
         )
+
+    async def _save_agent_push(self, record: AgentPushRecord) -> None:
+        await self._upsert_row(
+            agent_push_log_table,
+            {
+                "id": record.id,
+                "user_id": record.user_id,
+                "customer_id": record.customer_id,
+                "repo_id": record.repo_id,
+                "repo_full_name": record.repo_full_name,
+                "branch": record.branch,
+                "pr_url": record.pr_url,
+                "status": record.status,
+                "reason": record.reason,
+                "created_at": record.created_at,
+            },
+            ["id"],
+        )
+
+    async def _list_agent_pushes(self, user_id: str) -> list[AgentPushRecord]:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(agent_push_log_table)
+                .where(agent_push_log_table.c.user_id == user_id)
+                .order_by(agent_push_log_table.c.created_at.desc())
+            )
+            rows = result.mappings().all()
+        return [
+            AgentPushRecord(
+                id=str(row["id"]),
+                user_id=str(row["user_id"]),
+                customer_id=str(row["customer_id"]),
+                repo_id=str(row["repo_id"]),
+                repo_full_name=str(row["repo_full_name"]),
+                branch=str(row["branch"]),
+                pr_url=str(row["pr_url"]) if row["pr_url"] else None,
+                status=str(row["status"]),
+                reason=str(row["reason"]),
+                created_at=str(row["created_at"]),
+            )
+            for row in rows
+        ]
 
     async def _get_payment_transaction(self, reference: str) -> PaymentTransactionRecord | None:
         async with self._engine.connect() as conn:
@@ -1141,6 +1260,12 @@ class DatabaseBackend:
     def list_payment_transactions(self, user_id: str) -> list[PaymentTransactionRecord]:
         return self._call(self._list_payment_transactions(user_id))
 
+    def save_agent_push(self, record: AgentPushRecord) -> None:
+        self._call(self._save_agent_push(record))
+
+    def list_agent_pushes(self, user_id: str) -> list[AgentPushRecord]:
+        return self._call(self._list_agent_pushes(user_id))
+
     def get_tokens_valid_after(self, user_id: str) -> str | None:
         return self._call(self._get_tokens_valid_after(user_id))
 
@@ -1232,6 +1357,19 @@ class StoreFacade:
             return self.backend.load_repos()
         except Exception as exc:
             log.warning("store_load_repos_failed", error=repr(exc))
+            return []
+
+    def save_agent_push(self, record: AgentPushRecord) -> None:
+        try:
+            self.backend.save_agent_push(record)
+        except Exception as exc:
+            log.warning("store_save_agent_push_failed", error=repr(exc))
+
+    def list_agent_pushes(self, user_id: str) -> list[AgentPushRecord]:
+        try:
+            return self.backend.list_agent_pushes(user_id)
+        except Exception as exc:
+            log.warning("store_list_agent_pushes_failed", error=repr(exc))
             return []
 
     def get_usage(self, customer_id: str, period: str) -> dict[str, int]:
@@ -1378,7 +1516,12 @@ def build_store(settings: Settings) -> StoreFacade:
 
 
 def record_for_repo(
-    customer_id: str, repo_id: str, git_url: str, index: RepoIndex, size_bytes: int
+    customer_id: str,
+    repo_id: str,
+    git_url: str,
+    index: RepoIndex,
+    size_bytes: int,
+    source: str = "public",
 ) -> RepoRecord:
     return RepoRecord(
         customer_id=customer_id,
@@ -1388,10 +1531,12 @@ def record_for_repo(
         files_indexed=index.stats.files_indexed,
         chunks=index.stats.chunks,
         index_json=index.dumps(),
+        source=source,
     )
 
 
 __all__ = [
+    "AgentPushRecord",
     "DatabaseBackend",
     "GitHubConnectionRecord",
     "InMemoryBackend",

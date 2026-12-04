@@ -4,6 +4,20 @@ Status: **SHIPPED (2026-12-04) via the OAuth-connect fallback
 described below**, at Samuel's direction as part of the coding-agent
 build. Public-repo ingestion (`POST /v1/repos/ingest`) is unaffected.
 
+**Update (2026-12-04, later):** at Samuel's explicit direction the
+Connect token is now also used for one carefully-railed *write*
+operation: when a customer opts in per agent run, the agent commits
+its final patches to a **new branch** in a repo that customer
+ingested through Connect and opens a **pull request** (see
+docs/agent.md §4a and `apps/api/core/github_push.py`). The earlier
+"the agent never writes to GitHub" statements in the docs are
+superseded by that opt-in flow. The rails: new branch only, never
+the default branch, never force-push, never merge, default off,
+one attempt per run, failures reported in the run result. The token
+handling rules below are unchanged — the write path uses the API
+Authorization header only and makes no clone, so the token still
+never appears in a URL, argv, disk, any response, or the PR body.
+
 ## What shipped
 
 **Connect GitHub** (`apps/api/core/github_connect.py`,
