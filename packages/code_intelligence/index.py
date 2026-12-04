@@ -156,9 +156,8 @@ class RepoIndex:
 
     # -- persistence --------------------------------------------------------
 
-    def save(self, path: str | Path) -> None:
-        target = Path(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
+    def dumps(self) -> str:
+        """Serialise the index to a JSON string (the save-file format)."""
         payload = {
             "version": INDEX_FORMAT_VERSION,
             "chunks": [
@@ -171,12 +170,13 @@ class RepoIndex:
                 for c in self.chunks
             ],
         }
-        target.write_text(json.dumps(payload), encoding="utf-8")
+        return json.dumps(payload)
 
     @classmethod
-    def load(cls, path: str | Path) -> RepoIndex:
+    def loads(cls, raw: str) -> RepoIndex:
+        """Rebuild an index from :meth:`dumps` output (e.g. a DB column)."""
         try:
-            payload = json.loads(Path(path).read_text(encoding="utf-8"))
+            payload = json.loads(raw)
             if payload["version"] != INDEX_FORMAT_VERSION:
                 raise ValueError(f"unsupported index version: {payload['version']}")
             chunks = [
@@ -189,5 +189,17 @@ class RepoIndex:
                 for item in payload["chunks"]
             ]
         except (KeyError, TypeError, ValueError) as exc:  # JSONDecodeError is a ValueError
-            raise ValueError(f"malformed index file: {exc}") from exc
+            raise ValueError(f"malformed index payload: {exc}") from exc
         return cls(chunks)
+
+    def save(self, path: str | Path) -> None:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(self.dumps(), encoding="utf-8")
+
+    @classmethod
+    def load(cls, path: str | Path) -> RepoIndex:
+        try:
+            return cls.loads(Path(path).read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise ValueError(f"malformed index file: {exc}") from exc

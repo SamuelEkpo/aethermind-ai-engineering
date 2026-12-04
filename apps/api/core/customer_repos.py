@@ -25,14 +25,22 @@ surface by design and is treated as one):
 Known remaining risks, documented rather than hidden: DNS rebinding
 between the resolve check and git's own resolution (TOCTOU) is not fully
 eliminated by this MVP — the production hardening is to clone through an
-egress proxy / resolved-IP pinning. Private repositories, uploaded
-archives and webhook re-indexing are out of scope for this slice.
+egress proxy / resolved-IP pinning. Private repositories (designed in
+docs/private-repos.md, not shipped), uploaded archives and webhook
+re-indexing are out of scope.
+
+Restart persistence (final stage): ingested repos are recorded in the
+persistent store (registry + serialised index in Postgres — see
+apps/api/core/persistence.py) and in a per-customer disk registry
+(``registry.json`` next to the saved index), and are restored at
+startup by apps.api.main without customer action.
 """
 
 from __future__ import annotations
 
 import hashlib
 import ipaddress
+import json
 import os
 import shutil
 import socket
@@ -208,6 +216,14 @@ def ingest_repo(
             shutil.rmtree(dest, ignore_errors=True)
         raise
     index.save(customer_dir / f"{repo_id}.index.json")
+    _update_disk_registry(
+        customer_dir,
+        repo_id=repo_id,
+        git_url=url,
+        size_bytes=size,
+        files_indexed=index.stats.files_indexed,
+        chunks=index.stats.chunks,
+    )
     log.info(
         "customer_repo_ingested",
         customer_id=customer_id,
@@ -219,6 +235,85 @@ def ingest_repo(
     return IngestedRepo(repo_id=repo_id, git_url=url, root=dest, size_bytes=size, index=index)
 
 
+# --- restart persistence (disk layer) --------------------------------------
+#
+# The database registry (apps/api/core/persistence.py) is the primary
+# persistence layer in production. This disk layer is the fallback for
+# deployments without a database (and a cache alongside it): each
+# customer directory carries a registry.json next to the saved index
+# files, so a restart on the same filesystem restores every ingested
+# repo without re-cloning. On hosts with an ephemeral filesystem
+# (e.g. Render free tier) the disk layer alone does not survive a
+# restart — that is exactly what the database layer is for.
+
+_REGISTRY_FILENAME = "registry.json"
+
+
+def _update_disk_registry(
+    customer_dir: Path,
+    *,
+    repo_id: str,
+    git_url: str,
+    size_bytes: int,
+    files_indexed: int,
+    chunks: int,
+) -> None:
+    registry_path = customer_dir / _REGISTRY_FILENAME
+    registry: dict[str, dict[str, object]] = {}
+    if registry_path.exists():
+        try:
+            registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            registry = {}
+    registry[repo_id] = {
+        "git_url": git_url,
+        "size_bytes": size_bytes,
+        "files_indexed": files_indexed,
+        "chunks": chunks,
+    }
+    registry_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
+
+
+def restore_from_disk(workspace_root: str | Path) -> dict[str, dict[str, IngestedRepo]]:
+    """Rebuild the in-memory store from on-disk registries and indexes."""
+    root = Path(workspace_root)
+    restored: dict[str, dict[str, IngestedRepo]] = {}
+    if not root.is_dir():
+        return restored
+    for customer_dir in sorted(p for p in root.iterdir() if p.is_dir()):
+        registry_path = customer_dir / _REGISTRY_FILENAME
+        if not registry_path.exists():
+            continue
+        try:
+            registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            log.warning("customer_repo_registry_unreadable", customer=customer_dir.name)
+            continue
+        for repo_id, meta in registry.items():
+            index_path = customer_dir / f"{repo_id}.index.json"
+            if not index_path.exists():
+                continue
+            try:
+                index = RepoIndex.load(index_path)
+            except ValueError:
+                log.warning("customer_repo_index_unreadable", repo_id=repo_id)
+                continue
+            restored.setdefault(customer_dir.name, {})[repo_id] = IngestedRepo(
+                repo_id=repo_id,
+                git_url=str(meta.get("git_url", "")),
+                root=customer_dir / repo_id,
+                size_bytes=int(meta.get("size_bytes", 0)),
+                index=index,
+            )
+    if restored:
+        log.info(
+            "customer_repos_restored_from_disk",
+            customers=len(restored),
+            repos=sum(len(v) for v in restored.values()),
+        )
+    return restored
+
+
 __all__ = [
     "IngestError",
     "IngestedRepo",
@@ -227,5 +322,6 @@ __all__ = [
     "get_customer_store",
     "ingest_repo",
     "repo_id_for_url",
+    "restore_from_disk",
     "validate_git_url",
 ]

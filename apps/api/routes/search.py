@@ -17,7 +17,7 @@ import structlog
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from apps.api.core import customer_repos
+from apps.api.core import customer_repos, quota
 from apps.api.core.config import settings
 
 if TYPE_CHECKING:
@@ -74,6 +74,7 @@ def search(
     k: int = Query(5, ge=1, le=20),
     repo_id: str | None = Query(None, max_length=64),
 ) -> SearchResponse:
+    quota.check_quota(request, "search")
     if repo_id is not None:
         # Per-customer ingested repository: the store is keyed by the
         # caller's API-key id first, so a customer can never reach another
@@ -84,6 +85,7 @@ def search(
         if repo is None:
             raise HTTPException(status_code=404, detail="Repository not found for this API key.")
         hits = repo.index.search(q, k=k)
+        quota.record_usage(request, "search")
         return SearchResponse(
             query=q,
             root=f"customer-repo:{repo_id}",
@@ -102,6 +104,7 @@ def search(
         )
     index = _get_index(request)
     hits = index.search(q, k=k)
+    quota.record_usage(request, "search")
     return SearchResponse(
         query=q,
         root=settings.code_index_root,

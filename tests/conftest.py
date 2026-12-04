@@ -29,6 +29,16 @@ def _isolate_api_startup(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api_main, "_try_init_db", _no_db)
     monkeypatch.setattr(api_main, "_try_init_redis", _no_redis)
 
+    # The persistent store (repo registry + quota counters) must never
+    # touch a real database from tests: force the in-memory backend.
+    from apps.api.core import persistence
+
+    monkeypatch.setattr(
+        persistence,
+        "build_store",
+        lambda _settings: persistence.StoreFacade(persistence.InMemoryBackend()),
+    )
+
 
 @pytest.fixture()
 def client() -> TestClient:

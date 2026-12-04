@@ -18,6 +18,7 @@ import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from apps.api.core import customer_repos, persistence
 from apps.api.core.config import normalize_database_url, settings
 from apps.api.core.logging import configure_logging
 from apps.api.core.routing import build_external_backend
@@ -30,6 +31,7 @@ from apps.api.routes.generate import router as generate_router
 from apps.api.routes.health import router as health_router
 from apps.api.routes.repos import router as repos_router
 from apps.api.routes.search import router as search_router
+from apps.api.routes.usage import router as usage_router
 
 if TYPE_CHECKING:
     from packages.inference import InferenceEngine
@@ -138,6 +140,92 @@ async def _try_init_redis() -> Any | None:
         return None
 
 
+async def _restore_customer_repos(
+    app: FastAPI,
+) -> dict[str, dict[str, customer_repos.IngestedRepo]]:
+    """Rebuild the per-customer repo store after a (re)start.
+
+    Layers, in priority order (later layers only fill gaps):
+    1. the persistent registry (Postgres in production): each row's
+       stored index payload rebuilds the searchable index in memory —
+       no re-clone, no network;
+    2. rows without an index payload (legacy) and disk-registry
+       entries are restored from the on-disk saved index when present;
+    3. anything still missing is re-cloned + re-indexed from its
+       registered public URL, so search works again without the
+       customer re-submitting.
+    """
+    from pathlib import Path
+
+    from packages.code_intelligence import RepoIndex
+
+    store: persistence.StoreFacade = app.state.usage_store
+    restored: dict[str, dict[str, customer_repos.IngestedRepo]] = {}
+    workspace = Path(settings.customer_workspace_root)
+
+    def _add(record_customer: str, repo: customer_repos.IngestedRepo) -> None:
+        restored.setdefault(record_customer, {})[repo.repo_id] = repo
+
+    needs_reclone: list[persistence.RepoRecord] = []
+    for record in await asyncio.to_thread(store.load_repos):
+        root = workspace / record.customer_id / record.repo_id
+        if record.index_json:
+            try:
+                index = RepoIndex.loads(record.index_json)
+            except ValueError:
+                log.warning("customer_repo_index_payload_unreadable", repo_id=record.repo_id)
+                needs_reclone.append(record)
+                continue
+            _add(
+                record.customer_id,
+                customer_repos.IngestedRepo(
+                    repo_id=record.repo_id,
+                    git_url=record.git_url,
+                    root=root,
+                    size_bytes=record.size_bytes,
+                    index=index,
+                ),
+            )
+        else:
+            needs_reclone.append(record)
+
+    # Disk layer fills gaps (repos ingested while the DB was down, or
+    # deployments running without a database at all).
+    for customer_id, repos in customer_repos.restore_from_disk(workspace).items():
+        for repo_id, repo in repos.items():
+            if repo_id not in restored.get(customer_id, {}):
+                _add(customer_id, repo)
+    needs_reclone = [r for r in needs_reclone if r.repo_id not in restored.get(r.customer_id, {})]
+
+    for record in needs_reclone:
+        try:
+            repo = await asyncio.to_thread(
+                customer_repos.ingest_repo,
+                git_url=record.git_url,
+                customer_id=record.customer_id,
+                workspace_root=workspace,
+                max_repo_bytes=settings.ingest_max_repo_bytes,
+                clone_timeout_seconds=settings.ingest_clone_timeout_seconds,
+            )
+        except Exception as exc:  # one bad repo must not block startup
+            log.warning("customer_repo_reclone_failed", repo_id=record.repo_id, error=repr(exc))
+            continue
+        _add(record.customer_id, repo)
+        store.save_repo(
+            persistence.record_for_repo(
+                record.customer_id, repo.repo_id, repo.git_url, repo.index, repo.size_bytes
+            )
+        )
+
+    if restored:
+        log.info(
+            "customer_repos_restored",
+            customers=len(restored),
+            repos=sum(len(v) for v in restored.values()),
+        )
+    return restored
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
@@ -148,6 +236,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # reachable, and /health/ready reports that as "degraded", not a crash.
     app.state.db_engine = await _try_init_db()
     app.state.redis_client = await _try_init_redis()
+    # Final stage: persistent store (repo registry + quota counters) and
+    # restoration of customer repos ingested before this (re)start.
+    app.state.usage_store = await asyncio.to_thread(persistence.build_store, settings)
+    app.state.customer_repos = await _restore_customer_repos(app)
     yield
     app.state.engine = None
     if app.state.external_backend is not None:
@@ -159,6 +251,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if getattr(app.state, "redis_client", None) is not None:
         await app.state.redis_client.aclose()
     app.state.redis_client = None
+    if getattr(app.state, "usage_store", None) is not None:
+        app.state.usage_store.close()
+    app.state.usage_store = None
     app.state.code_index = None
     app.state.customer_repos = {}
 
@@ -201,6 +296,7 @@ def create_app() -> FastAPI:
     app.include_router(generate_router)
     app.include_router(search_router)
     app.include_router(repos_router)
+    app.include_router(usage_router)
 
     return app
 

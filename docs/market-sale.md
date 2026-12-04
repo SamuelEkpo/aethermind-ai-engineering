@@ -1,11 +1,14 @@
 # AetherMind — market-sale readiness (2026-12-04)
 
-> **Status: pricing (§2) and provider choice (§1) APPROVED by Samuel
-> on 2026-12-04.** Nothing in this document is published, deployed,
-> or offered to any customer yet — pricing is approved but **not live**:
-> going on sale still waits on Samuel providing the OpenRouter API
-> key and $25 starter credit (see §5). The data-handling statement in
-> §3 still awaits Samuel's final approval for publication.
+> **Status: LIVE (updated 2026-12-04, final stage).** Pricing (§2)
+> and provider choice (§1) were APPROVED by Samuel on 2026-12-04; the
+> OpenRouter key was subsequently wired (free model tier at launch —
+> see docs/final-stage.md §5) and both Render services run the
+> `market-sale` branch. The data-handling statement in §3 is
+> published on the launch page but still awaits Samuel's final
+> read-through. Final-stage additions (persistence of ingested repos,
+> monthly quota enforcement in code, Obsidian launch page) are
+> documented in docs/final-stage.md.
 
 Verified starting point (2026-12-04): the production API is live at
 `https://aethermind-api-5xm2.onrender.com` with `/health/ready`
@@ -113,11 +116,13 @@ Re-check the rate before publishing.
 in the API at 512 output tokens per call and rate limiting is
 implemented per API key (current global default 100 requests / 60 s).
 The per-tier rate limits above are the values to
-configure per tier as key issuance is tiered, and the monthly
-search/generation allowances are contractual fair-use caps for v1:
-per-key *monthly quota enforcement in code* (usage records in
-Postgres) is still an outstanding build — do not advertise the monthly
-caps as technically enforced until that lands. Provider cost at the
+configure per tier as key issuance is tiered. **Monthly quota
+enforcement in code has landed** (final stage, docs/final-stage.md
+§2): per-key monthly counters persist in Postgres, over-limit
+requests get a 429 with quota details, tiers are assigned via
+`AETHERMIND_API_KEY_TIERS`, and `GET /v1/usage` exposes the counters
+— the monthly caps may now be advertised as technically enforced.
+Provider cost at the
 recommended rates is ~$0.02 / ~$0.18 / ~$0.88 per customer/month
 (trial / Starter / Pro) even
 if a customer uses their *entire* generation allowance, so the tiers
@@ -175,27 +180,32 @@ Implemented on this branch (`market-sale`): see
   built-in demo index) — no existing behaviour changed.
 
 **Still remaining after this MVP:** DNS-rebinding (TOCTOU) hardening
-via egress proxy/IP pinning; private-repository support (needs a
-credential story — GitHub App or deploy keys); archive-upload
-ingestion; re-indexing on push/webhook; persisting the in-memory
-per-customer store across restarts (indexes are saved to disk, but
-the registry is rebuilt only by re-ingesting in this slice);
-per-key monthly quota/usage records in Postgres (needed to enforce
-the §2 monthly allowances technically).
+via egress proxy/IP pinning; private-repository support (designed in
+docs/private-repos.md — GitHub App tokens preferred — not shipped);
+archive-upload ingestion; re-indexing on push/webhook.
+**Done since the MVP (final stage):** the per-customer registry and
+indexes now persist across restarts (Postgres + disk layers, with
+re-clone fallback — docs/final-stage.md §1), and per-key monthly
+quota enforcement is implemented in code (§2 above).
 
 ---
 
 ## 5. Decisions Samuel must make to go live for sale
 
-1. **Provider:** approve OpenRouter + Qwen3-Coder-Next (or choose
-   another row of the §1 table), create the account, add **$25**
-   starter credit, and paste the API key into Render as
-   `EXTERNAL_LLM_API_KEY` via the secure route — plus set the base
-   URL and model env values from §1.
+1. **Provider:** ✅ done — OpenRouter account created and the key
+   wired into the production service; generation runs on the free
+   model tier (Nemotron 3 Ultra free) until credit is added, at
+   which point switching to Qwen3-Coder-Next is an env change only.
+   The $25 starter credit was deferred by Samuel until revenue
+   starts (a $5 top-up was his stated first step at that point).
 2. **Pricing:** ✅ approved by Samuel on 2026-12-04 (the §2 tiers:
-   14-day free trial, Starter $14/mo, Pro $45/mo, Custom). Remaining:
-   confirm the NGN rate to publish.
-3. **Terms:** approve the §3 data-handling statement (after the
-   provider-terms re-check) for publication on the launch page.
-4. Only after 1–3: approve deploying this branch (ingestion MVP +
-   updated launch page) to the production service.
+   14-day free trial, Starter $14/mo, Pro $45/mo, Custom) and
+   published on the launch page.
+3. **Terms:** the §3 data-handling statement is published on the
+   launch page; Samuel's final read-through is still outstanding.
+4. **Deploy:** ✅ done — both Render services run `market-sale`;
+   the final stage (persistence, quotas, Obsidian page) deploys
+   from the same branch. Remaining dashboard step for Samuel: set
+   `AETHERMIND_API_KEY_TIERS=82a06d76a217:admin` on the API service
+   to lift his own key off the trial allowance
+   (docs/final-stage.md §2).

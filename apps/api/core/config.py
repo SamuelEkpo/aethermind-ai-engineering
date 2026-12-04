@@ -82,6 +82,29 @@ class Settings(BaseSettings):
     rate_limit_requests: int = Field(default=100, ge=1)
     rate_limit_window_seconds: int = Field(default=60, ge=1)
 
+    # --- Monthly quota enforcement (final stage) ---
+    # Per-API-key monthly counters for searches and generations, enforced in
+    # code against the settled pricing tiers (docs/market-sale.md §2). See
+    # apps/api/core/quota.py for the tier table. Counters persist in Postgres
+    # when a database is configured (apps/api/core/persistence.py), with an
+    # in-memory fallback for local development.
+    quota_enabled: bool = True
+    # Tier mapping, comma-separated `key_id:tier` pairs, where key_id is the
+    # short id the auth middleware derives from a key's hash (first 12 hex
+    # chars — non-secret, safe for env config; a full 64-char hash is also
+    # accepted and truncated). Tiers: trial | starter | pro | custom | admin.
+    # Example: AETHERMIND_API_KEY_TIERS=ab12cd34ef56:pro,998877665544:starter
+    api_key_tiers: str = Field(
+        default="",
+        validation_alias=AliasChoices("AETHERMIND_API_KEY_TIERS", "API_KEY_TIERS"),
+    )
+    # Tier applied to any authenticated key with no explicit mapping.
+    quota_default_tier: str = "trial"
+    # "Custom" tier allowances are negotiated per customer; these are the
+    # generous defaults applied until a per-customer mapping says otherwise.
+    quota_custom_searches: int = Field(default=100_000, ge=1)
+    quota_custom_generations: int = Field(default=10_000, ge=1)
+
     # Browser origins allowed to call the API (comma-separated). Empty means
     # no cross-origin browser access. Credentials are never allowed: auth is
     # via the X-API-Key header, not cookies, so a wildcard origin is refused.
@@ -145,6 +168,18 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [part.strip() for part in self.cors_allowed_origins.split(",") if part.strip()]
+
+    @property
+    def api_key_tier_map(self) -> dict[str, str]:
+        """Parsed AETHERMIND_API_KEY_TIERS: short key id -> tier name."""
+        mapping: dict[str, str] = {}
+        for part in self.api_key_tiers.split(","):
+            part = part.strip()
+            if not part or ":" not in part:
+                continue
+            key_id, tier = part.split(":", 1)
+            mapping[key_id.strip().lower()[:12]] = tier.strip().lower()
+        return mapping
 
 
 @lru_cache

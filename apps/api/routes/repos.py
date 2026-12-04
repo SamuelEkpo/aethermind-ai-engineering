@@ -15,7 +15,7 @@ import structlog
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
-from apps.api.core import customer_repos
+from apps.api.core import customer_repos, persistence, quota
 from apps.api.core.config import settings
 
 router = APIRouter(prefix="/v1/repos", tags=["repos"])
@@ -64,6 +64,13 @@ def ingest(request: Request, body: IngestRequest) -> IngestResponse:
     )
     store = customer_repos.get_customer_store(request)
     store.setdefault(customer_id, {})[repo.repo_id] = repo
+    # Persist registry + index so the repo survives a service restart
+    # (best-effort: a store failure is logged, never fails the ingest).
+    quota.get_store(request).save_repo(
+        persistence.record_for_repo(
+            customer_id, repo.repo_id, repo.git_url, repo.index, repo.size_bytes
+        )
+    )
     return _summary(repo)
 
 

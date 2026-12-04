@@ -4,69 +4,106 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AetherMind — AI Software Engineering &amp; Programming Intelligence</title>
-<meta name="description" content="AetherMind is a hybrid AI software engineering platform: custom language-model research, code intelligence and BM25 repository search, and developer automation. Live demo available.">
+<meta name="description" content="AetherMind is a hybrid AI software engineering platform: code intelligence and BM25 repository search over your own code, plus opt-in AI generation, behind one API. Live now.">
 <style>
   :root{
-    --bg:#0b1020; --bg2:#111830; --card:#151d38; --line:#263157;
-    --text:#eef1ff; --muted:#a7b0d4; --accent:#7c9cff; --accent2:#b48cff;
-    --good:#4ade80; --warn:#fbbf24; --radius:14px;
+    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
+    --line:#232a30; --line2:#2d363e;
+    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
+    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
+    --warn:#fbbf24; --warn-dim:rgba(251,191,36,.12);
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:12px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
   body{background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     line-height:1.6;-webkit-font-smoothing:antialiased}
-  a{color:var(--accent)}
-  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-  header{position:sticky;top:0;background:rgba(11,16,32,.92);backdrop-filter:blur(6px);
+  a{color:var(--emerald2)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  .mono{font-family:var(--mono)}
+  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);z-index:10}
   .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px;flex-wrap:wrap}
-  .brand{font-weight:800;font-size:1.25rem;letter-spacing:.3px;color:var(--text);text-decoration:none}
-  .brand span{background:linear-gradient(90deg,var(--accent),var(--accent2));
-    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand span{color:var(--emerald2)}
+  .brand .dot{color:var(--emerald)}
   .nav nav{display:flex;gap:18px;flex-wrap:wrap}
-  .nav nav a{color:var(--muted);text-decoration:none;font-size:.95rem}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
   .nav nav a:hover{color:var(--text)}
-  .hero{padding:84px 0 64px;text-align:center;
-    background:radial-gradient(720px 340px at 50% -60px,rgba(124,156,255,.22),transparent 70%)}
-  .badge{display:inline-block;border:1px solid var(--line);background:var(--bg2);
-    color:var(--muted);border-radius:999px;padding:4px 14px;font-size:.85rem;margin-bottom:20px}
-  .badge b{color:var(--good);font-weight:600}
-  h1{font-size:clamp(2.2rem,5.5vw,3.6rem);line-height:1.12;letter-spacing:-.5px}
-  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .hero p{max-width:680px;margin:20px auto 0;color:var(--muted);font-size:1.13rem}
-  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
-  .btn{display:inline-block;padding:13px 26px;border-radius:10px;text-decoration:none;
-    font-weight:600;font-size:1rem;border:1px solid var(--line);color:var(--text);background:var(--bg2)}
-  .btn.primary{background:linear-gradient(90deg,#4f74e0,#8a5fe0);border:none;color:#fff}
-  .btn:hover{filter:brightness(1.12)}
+  .hero{padding:88px 0 64px;
+    background:radial-gradient(760px 360px at 50% -80px,rgba(16,185,129,.13),transparent 70%)}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+  @media (max-width:880px){.hero-grid{grid-template-columns:1fr}}
+  .badge{display:inline-block;border:1px solid var(--line2);background:var(--panel);
+    color:var(--muted);border-radius:999px;padding:4px 14px;font-size:.84rem;margin-bottom:20px;font-family:var(--mono)}
+  .badge b{color:var(--emerald2);font-weight:600}
+  h1{font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.13;letter-spacing:-.5px}
+  h1 .grad{color:var(--emerald2)}
+  .hero p.lede{margin-top:20px;color:var(--muted);font-size:1.1rem;max-width:560px}
+  .cta{display:flex;gap:13px;flex-wrap:wrap;margin-top:32px}
+  .btn{display:inline-block;padding:12px 24px;border-radius:9px;text-decoration:none;
+    font-weight:600;font-size:.98rem;border:1px solid var(--line2);color:var(--text);background:var(--panel2)}
+  .btn.primary{background:var(--emerald);border-color:var(--emerald);color:#04150d}
+  .btn:hover{filter:brightness(1.13)}
+  .term{background:#0d1117;border:1px solid var(--line2);border-radius:var(--radius);
+    font-family:var(--mono);font-size:.83rem;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  .term-bar{display:flex;gap:7px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .term-bar i{width:11px;height:11px;border-radius:50%;background:#2a3238;display:inline-block}
+  .term-bar i:first-child{background:#3a2323}.term-bar i:nth-child(2){background:#3a3523}.term-bar i:nth-child(3){background:#14532d}
+  .term-bar span{margin-left:8px;color:var(--faint);font-size:.78rem}
+  .term pre{padding:16px 18px;overflow-x:auto;color:#c9d4dc;line-height:1.65;white-space:pre}
+  .term .cm{color:#5f7182}.term .kw{color:var(--emerald2)}.term .str{color:#a5d6a7}
   section{padding:64px 0}
-  h2{font-size:1.9rem;letter-spacing:-.3px;margin-bottom:10px}
-  .sub{color:var(--muted);max-width:720px;margin-bottom:34px}
+  section.alt{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  h2{font-size:1.85rem;letter-spacing:-.3px;margin-bottom:10px}
+  h2 .accent{color:var(--emerald2)}
+  .sub{color:var(--muted);max-width:740px;margin-bottom:34px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
-  .card h3{font-size:1.15rem;margin-bottom:8px}
-  .card p{color:var(--muted);font-size:.97rem}
-  .tag{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
-    border-radius:6px;padding:2px 8px;margin-bottom:12px}
-  .tag.live{background:rgba(74,222,128,.14);color:var(--good)}
-  .tag.soon{background:rgba(251,191,36,.14);color:var(--warn)}
-  table{width:100%;border-collapse:collapse;background:var(--card);
-    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:.96rem}
+  .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+  .card h3{font-size:1.12rem;margin-bottom:8px}
+  .card p{color:var(--muted);font-size:.96rem}
+  .tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
+    border-radius:6px;padding:2px 9px;margin-bottom:12px;font-family:var(--mono)}
+  .tag.live{background:var(--emerald-dim);color:var(--emerald2)}
+  .tag.soon{background:var(--warn-dim);color:var(--warn)}
+  .tag.sample{background:rgba(124,156,255,.14);color:#93b4ff}
+  table{width:100%;border-collapse:collapse;background:var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:.95rem}
   th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{background:var(--bg2);color:var(--muted);font-size:.82rem;text-transform:uppercase;letter-spacing:.6px}
+  th{background:var(--panel2);color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.6px}
   tr:last-child td{border-bottom:none}
-  td code{color:var(--accent);font-size:.9em}
-  .ok{color:var(--good);font-weight:600;white-space:nowrap}
-  .phase{color:var(--warn);font-weight:600;white-space:nowrap}
-  .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  td code, p code{font-family:var(--mono);color:var(--emerald2);font-size:.9em}
+  .ok{color:var(--emerald2);font-weight:600;white-space:nowrap}
   ul.checks{list-style:none}
-  ul.checks li{padding:7px 0 7px 28px;position:relative;color:var(--muted)}
-  ul.checks li::before{content:"—";position:absolute;left:4px;color:var(--accent)}
+  ul.checks li{padding:6px 0 6px 26px;position:relative;color:var(--muted);font-size:.96rem}
+  ul.checks li::before{content:"▸";position:absolute;left:4px;color:var(--emerald)}
   ul.checks li b{color:var(--text)}
-  .note{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--warn);
+  .price{font-size:1.7rem;font-weight:800;margin:4px 0 12px}
+  .price small{font-size:.9rem;color:var(--muted);font-weight:500}
+  .featured{border-color:var(--emerald);box-shadow:0 0 0 1px var(--emerald) inset}
+  .note{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--emerald);
     border-radius:10px;padding:18px 20px;color:var(--muted)}
+  .note.warn{border-left-color:var(--warn)}
   .note b{color:var(--text)}
+  /* dashboard sample */
+  .dash{display:grid;grid-template-columns:210px 1fr;border:1px solid var(--line2);
+    border-radius:var(--radius);overflow:hidden;background:var(--panel);font-size:.92rem}
+  @media (max-width:760px){.dash{grid-template-columns:1fr}.dash aside{display:none}}
+  .dash aside{background:var(--bg2);border-right:1px solid var(--line);padding:20px 16px}
+  .dash aside .brand{font-size:1rem}
+  .dash aside ul{list-style:none;margin-top:18px}
+  .dash aside li{padding:7px 10px;border-radius:7px;color:var(--muted);font-family:var(--mono);font-size:.85rem}
+  .dash aside li.on{background:var(--emerald-dim);color:var(--emerald2)}
+  .dash main{padding:22px}
+  .dash .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
+  .dash .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .dash .stat b{display:block;font-size:1.35rem;font-family:var(--mono)}
+  .dash .stat span{color:var(--faint);font-size:.8rem;text-transform:uppercase;letter-spacing:.5px}
+  .dash .bar{height:8px;border-radius:99px;background:#20262b;overflow:hidden;margin-top:8px}
+  .dash .bar i{display:block;height:100%;background:var(--emerald)}
   footer{border-top:1px solid var(--line);padding:34px 0 44px;color:var(--muted);font-size:.92rem}
   footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
 </style>
@@ -75,14 +112,14 @@
 
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#top">Aether<span>Mind</span></a>
+    <a class="brand" href="#top">aether<span>mind</span><span class="dot">_</span></a>
     <nav>
       <a href="#platform">Platform</a>
-      <a href="#demo">Live demo</a>
-      <a href="#business">For businesses</a>
+      <a href="#dashboard">Dashboard</a>
       <a href="#pricing">Pricing</a>
-      <a href="#data">Data handling (draft)</a>
-      <a href="#status">Status</a>
+      <a href="#data">Data handling</a>
+      <a href="#limits">Limits</a>
+      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
     </nav>
   </div>
 </header>
@@ -90,148 +127,162 @@
 <main id="top">
 
   <div class="hero">
-    <div class="wrap">
-      <div class="badge"><b>● Live demo</b>&nbsp; running now on Render</div>
-      <h1>AI that understands<br><span class="grad">software engineering</span></h1>
-      <p>AetherMind is a hybrid AI platform for programming intelligence — combining
-         custom language-model research, code intelligence over real repositories,
-         and developer automation, behind one API.</p>
-      <div class="cta">
-        <a class="btn primary" href="https://aethermind-nrys.onrender.com/docs">Try the live demo</a>
-        <a class="btn" href="https://aethermind-nrys.onrender.com/v1/search?q=RepoIndex">See code search in action</a>
-        <a class="btn" href="#business">AetherMind for business</a>
+    <div class="wrap hero-grid">
+      <div>
+        <div class="badge"><b>● Live</b>&nbsp; production API running now</div>
+        <h1>Code intelligence for<br><span class="grad">your own repositories</span></h1>
+        <p class="lede">AetherMind indexes your codebase and answers search and
+           generation queries over it — per-customer API keys, monthly quotas,
+           and a hard rule enforced in code: your code is never sent to an
+           external model unless you explicitly ask.</p>
+        <div class="cta">
+          <a class="btn primary" href="#pricing">See pricing</a>
+          <a class="btn" href="https://aethermind-api-5xm2.onrender.com/docs">Read the API docs</a>
+          <a class="btn" href="https://aethermind-api-5xm2.onrender.com/health/ready">Live status</a>
+        </div>
+      </div>
+      <div class="term" aria-hidden="true">
+        <div class="term-bar"><i></i><i></i><i></i><span>aethermind — quickstart</span></div>
+        <pre><span class="cm"># ingest your public repo</span>
+curl -X POST <span class="str">https://aethermind-api-5xm2.onrender.com/v1/repos/ingest</span> \
+  -H <span class="str">"X-API-Key: $AETHERMIND_KEY"</span> \
+  -d <span class="str">'{"git_url": "https://github.com/you/repo.git"}'</span>
+
+<span class="cm"># search only your code</span>
+curl <span class="str">"https://aethermind-api-5xm2.onrender.com/v1/search?q=auth+middleware&amp;repo_id=…"</span> \
+  -H <span class="str">"X-API-Key: $AETHERMIND_KEY"</span>
+
+<span class="cm"># generation — external model is opt-in</span>
+curl -X POST <span class="str">…/v1/generate</span> \
+  -d <span class="str">'{"prompt": "…", "model": "external"}'</span></pre>
       </div>
     </div>
   </div>
 
   <section id="platform">
     <div class="wrap">
-      <h2>The platform</h2>
-      <p class="sub">Three research and engineering tracks, one API. We label each
-         track with its real status — what you can use today, and what is in
-         active development.</p>
+      <h2>The <span class="accent">platform</span></h2>
+      <p class="sub">One API, honest statuses. What is live is labelled live;
+         what is research is labelled research.</p>
       <div class="grid">
         <div class="card">
-          <div class="tag live">Working today</div>
-          <h3>Code intelligence</h3>
-          <p>Repository indexing and BM25 retrieval over a codebase: point the API
-             at a repository tree and search it by meaning-bearing terms, with
-             file, line-range and relevance score for every hit. Files containing
-             detected secrets are never indexed. This is live in the demo now.</p>
+          <div class="tag live">Live</div>
+          <h3>Code search over your repos</h3>
+          <p>Submit a public git repository; it is cloned into a workspace
+             isolated to your API key and indexed (BM25). Only your key can
+             search your index. Files containing detected secrets are never
+             indexed. Ingested repos <b>persist across restarts</b> — no
+             re-submitting after a deploy.</p>
+        </div>
+        <div class="card">
+          <div class="tag live">Live</div>
+          <h3>AI generation, opt-in external</h3>
+          <p>Generation runs through a model router. The external model
+             (via OpenRouter) is reached <b>only</b> when a request explicitly
+             names it — there is no silent external sending, and that is
+             enforced in the routing code, not just promised here.</p>
+        </div>
+        <div class="card">
+          <div class="tag live">Live</div>
+          <h3>Keys, quotas &amp; usage</h3>
+          <p>Per-customer API keys with rate limits and <b>monthly quotas
+             enforced in code</b> — check your tier and remaining allowance
+             any time at <code>GET /v1/usage</code>. Over-quota requests get a
+             clear 429 with the numbers, not a silent failure.</p>
         </div>
         <div class="card">
           <div class="tag soon">Research track</div>
           <h3>Custom language model</h3>
-          <p>A from-scratch Transformer language model and BPE tokenizer built for
-             programming corpora. The training pipeline has been proven end-to-end
-             on a reduced CPU run; a production-scale model is the next training
-             phase, not a finished product.</p>
-        </div>
-        <div class="card">
-          <div class="tag soon">In development</div>
-          <h3>Developer automation</h3>
-          <p>Planned agent workflows — multi-step task planning, sandboxed tool
-             execution and human-approval gates for sensitive operations. The
-             architecture is designed; the agent engine is not yet shipped, and
-             we won't pretend otherwise.</p>
+          <p>A from-scratch Transformer language model and BPE tokenizer built
+             for programming corpora. The training pipeline is proven
+             end-to-end on a reduced CPU run; a production-scale model is a
+             later training phase, not a finished product.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="demo" style="background:var(--bg2)">
+  <section id="dashboard" class="alt">
     <div class="wrap">
-      <h2>Live demo</h2>
-      <p class="sub">The demo runs the real AetherMind API — the same FastAPI
-         service, model router and code-intelligence packages as the repository.
-         It runs on a free tier, so the first request after a quiet spell can
-         take about a minute while it wakes.</p>
+      <div class="tag sample">Sample preview</div>
+      <h2>The <span class="accent">dashboard</span></h2>
+      <p class="sub">This is an <b>illustrative preview</b> of the customer
+         dashboard layout with sample data — it is not a live account view.
+         Your real numbers are always available from the API itself at
+         <code>GET /v1/usage</code> with your key.</p>
+      <div class="dash">
+        <aside>
+          <span class="brand">aether<span>mind</span><span class="dot">_</span></span>
+          <ul>
+            <li class="on">Overview</li>
+            <li>Repositories</li>
+            <li>API keys</li>
+            <li>Usage</li>
+            <li>Support</li>
+          </ul>
+        </aside>
+        <main>
+          <div class="stats">
+            <div class="stat"><span>Plan</span><b>Pro</b></div>
+            <div class="stat"><span>Repositories</span><b>3 / 5</b></div>
+            <div class="stat"><span>Searches (sample)</span><b>1,240</b>
+              <div class="bar"><i style="width:12%"></i></div></div>
+            <div class="stat"><span>Generations (sample)</span><b>86</b>
+              <div class="bar"><i style="width:9%"></i></div></div>
+          </div>
+          <p style="color:var(--muted)">Sample data for illustration only.
+             Connect with your API key to see your actual usage, repositories
+             and quota status.</p>
+          <div class="cta" style="margin-top:18px">
+            <a class="btn primary" href="https://aethermind-api-5xm2.onrender.com/docs">Open the API docs</a>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section id="api">
+    <div class="wrap">
+      <h2>API <span class="accent">surface</span></h2>
+      <p class="sub">The production service at
+         <span class="mono">aethermind-api-5xm2.onrender.com</span>. Every
+         <code>/v1</code> endpoint requires your API key.</p>
       <table>
         <tr><th>Endpoint</th><th>What it does</th><th>Status</th></tr>
-        <tr>
-          <td><code>GET /docs</code></td>
-          <td>Interactive API documentation — try every endpoint in your browser.</td>
-          <td class="ok">Live</td>
-        </tr>
-        <tr>
-          <td><code>GET /v1/search?q=…</code></td>
-          <td>BM25 code search over the indexed repository.
-              <a href="https://aethermind-nrys.onrender.com/v1/search?q=RepoIndex">Try a sample query →</a></td>
-          <td class="ok">Live</td>
-        </tr>
-        <tr>
-          <td><code>GET /health</code></td>
-          <td>Liveness and readiness reporting for the service and its dependencies.</td>
-          <td class="ok">Live</td>
-        </tr>
-        <tr>
-          <td><code>POST /v1/generate</code></td>
-          <td>Text generation through the model router (local AetherMind model or an
-              explicitly chosen external backend).</td>
-          <td class="phase">Production phase</td>
-        </tr>
+        <tr><td><code>POST /v1/repos/ingest</code></td>
+            <td>Ingest a public git repository into your isolated workspace and index it.</td>
+            <td class="ok">Live</td></tr>
+        <tr><td><code>GET /v1/search?q=…&amp;repo_id=…</code></td>
+            <td>BM25 code search — over your ingested repo, or the built-in demo index.</td>
+            <td class="ok">Live</td></tr>
+        <tr><td><code>POST /v1/generate</code></td>
+            <td>Text generation through the model router; external model only when explicitly requested.</td>
+            <td class="ok">Live</td></tr>
+        <tr><td><code>GET /v1/usage</code></td>
+            <td>Your tier, current period, and used/remaining monthly allowances.</td>
+            <td class="ok">Live</td></tr>
+        <tr><td><code>GET /docs</code></td>
+            <td>Interactive API documentation — every endpoint, in your browser.</td>
+            <td class="ok">Live</td></tr>
       </table>
-      <div class="cta" style="justify-content:flex-start">
-        <a class="btn primary" href="https://aethermind-nrys.onrender.com">Open the demo</a>
-        <a class="btn" href="https://aethermind-nrys.onrender.com/docs">API docs</a>
-      </div>
     </div>
   </section>
 
-  <section id="business">
+  <!-- Pricing APPROVED by Samuel on 2026-12-04 (docs/market-sale.md §2)
+       and published at his go-live instruction. -->
+  <section id="pricing" class="alt">
     <div class="wrap">
-      <h2>For businesses</h2>
-      <p class="sub">AetherMind is being prepared as a business product: the same
-         API, run as an always-on production service with your repositories,
-         your access keys, and clear data-handling terms.</p>
-      <div class="split">
-        <div class="card">
-          <h3>What a production deployment offers</h3>
-          <ul class="checks">
-            <li><b>Code search over your own repositories</b> — your codebase,
-                indexed for your team only.</li>
-            <li><b>Per-customer API keys</b> with rate limits and usage records —
-                access you can issue and revoke.</li>
-            <li><b>Generation, your choice of backend</b> — the AetherMind model
-                on-box, or an external model you explicitly opt into. Your code
-                is never sent to an external model silently; that is enforced in
-                the routing code, not just promised.</li>
-            <li><b>Always-on hosting</b> with database and cache backing — no
-                free-tier sleep, production logging and health monitoring.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>Talk to us</h3>
-          <p style="margin-bottom:14px">We are onboarding early business users
-             during the production phase. If you want code intelligence over your
-             repositories, or a pilot of the production service as it comes
-             online, get in touch and tell us about your codebase and what you'd
-             want it to do.</p>
-          <p><a class="btn primary" href="mailto:samueljackie157@gmail.com?subject=AetherMind%20for%20business">Contact Samuel Ekpo</a></p>
-          <p style="margin-top:14px;font-size:.9rem">Founder &amp; engineer: Samuel Ekpo —
-             software engineering, AI engineering, automation and cybersecurity.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Pricing APPROVED by Samuel on 2026-12-04 (docs/market-sale.md
-       §2). Approved but not yet on sale: go-live waits on the
-       OpenRouter key + starter credit, and the data-handling
-       statement below is still a draft. -->
-  <section id="pricing">
-    <div class="wrap">
-      <div class="tag soon">Pricing approved — launching soon</div>
+      <div class="tag live">Now available</div>
       <h2>Pricing</h2>
-      <p class="sub">Approved tiers for the production service — launching
-         soon, not yet on sale. Prices in
-         USD, with naira equivalents at an approximate ₦1,400 per $1
-         (December 2026 — to be re-checked before publication).</p>
-      <div class="grid">
+      <p class="sub">Prices in USD, with naira equivalents at an approximate
+         ₦1,400 per $1 (December 2026). Monthly allowances are enforced by
+         the API itself — see <code>GET /v1/usage</code>.</p>
+      <div class="grid4">
         <div class="card">
-          <h3>Free Trial — 14 days</h3>
+          <h3>Free Trial</h3>
+          <div class="price">$0 <small>/ 14 days</small></div>
           <ul class="checks">
-            <li><b>Free for 14 days</b>, no card required</li>
+            <li><b>14 days</b>, no card required</li>
             <li><b>1</b> ingested repository, <b>1</b> API key</li>
             <li><b>200</b> code searches / month</li>
             <li><b>25</b> generation calls / month (external, opt-in)</li>
@@ -239,7 +290,8 @@
           </ul>
         </div>
         <div class="card">
-          <h3>Starter — $14/mo (~₦19,600)</h3>
+          <h3>Starter</h3>
+          <div class="price">$14<small>/mo (~₦19,600)</small></div>
           <ul class="checks">
             <li><b>1</b> ingested repository, <b>1</b> API key</li>
             <li><b>2,000</b> code searches / month</li>
@@ -247,8 +299,9 @@
             <li>Email support</li>
           </ul>
         </div>
-        <div class="card">
-          <h3>Pro — $45/mo (~₦63,000)</h3>
+        <div class="card featured">
+          <h3>Pro</h3>
+          <div class="price">$45<small>/mo (~₦63,000)</small></div>
           <ul class="checks">
             <li><b>5</b> repositories, <b>3</b> API keys</li>
             <li><b>10,000</b> code searches / month</li>
@@ -257,34 +310,38 @@
           </ul>
         </div>
         <div class="card">
-          <h3>Custom — tailored pricing</h3>
+          <h3>Custom</h3>
+          <div class="price">Tailored</div>
           <ul class="checks">
             <li>Tailored repositories, API keys and allowances</li>
             <li>Tailored rate limits</li>
-            <li>Dedicated support</li>
+            <li>Dedicated support channel</li>
           </ul>
-          <p><a class="btn primary" href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">Talk to support</a></p>
+          <p style="margin-top:14px"><a class="btn primary" href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">Talk to support</a></p>
         </div>
       </div>
+      <p style="margin-top:22px;color:var(--muted)">To get a key, contact us —
+         <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20API%20key">email the founder</a> —
+         and tell us which tier and what you want to build.</p>
     </div>
   </section>
 
-  <!-- DRAFT data-handling statement — docs/market-sale.md §3. -->
-  <section id="data" style="background:var(--bg2)">
+  <!-- Data-handling statement — docs/market-sale.md §3 (substance
+       preserved; the provider line reflects the live launch config:
+       OpenRouter, free-tier model at launch). -->
+  <section id="data">
     <div class="wrap">
-      <div class="tag soon">Draft</div>
-      <h2>How AetherMind handles your code (draft)</h2>
-      <div class="split">
+      <h2>How AetherMind <span class="accent">handles your code</span></h2>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
         <div class="card">
           <h3>Search indexing stays ours</h3>
           <p>When you submit a repository, it is cloned into a workspace
-             isolated to your API key and indexed for search. Only
-             requests made with your key can search your index — no other
-             customer can reach it. Files in which we detect secrets
-             (keys, tokens, passwords) are never indexed. We do not use
-             customer repositories to train models, and if you ask us to
-             remove your repository we delete the cloned workspace and
-             its index.</p>
+             isolated to your API key and indexed for search. Only requests
+             made with your key can search your index — no other customer
+             can reach it. Files in which we detect secrets (keys, tokens,
+             passwords) are never indexed. We do not use customer
+             repositories to train models, and if you ask us to remove your
+             repository we delete the cloned workspace and its index.</p>
         </div>
         <div class="card">
           <h3>External generation is opt-in, every time</h3>
@@ -292,27 +349,28 @@
              <b>only</b> when a request explicitly asks for the external
              model. There is no silent external sending and no external
              fallback unless you ask us to enable it. When external
-             generation is used, the provider is the one named in your
-             plan (at launch: OpenRouter, model Qwen3-Coder-Next), and
-             your prompt and the code context in that request are
-             processed under that provider's terms.</p>
+             generation is used, the provider is OpenRouter (at launch,
+             its free-tier model; paid plans move to the coder model named
+             in the plan), and your prompt and the code context in that
+             request are processed under that provider's terms.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="status">
+  <section id="limits" class="alt">
     <div class="wrap">
-      <h2>Honest status</h2>
-      <div class="note">
-        <b>Where things stand (December 2026):</b> the public demo is live and the
-        code-search API works today. Text generation and the full production
-        backend (customer API keys, database, always-on hosting) are the
-        production phase now in preparation — they are <b>not</b> live yet, and
-        nothing on this page should be read as claiming they are. The custom
-        language model is a research track with an end-to-end-proven training
-        pipeline, not a production model. We'll update this section as each
-        piece ships.
+      <h2>Honest <span class="accent">limits</span></h2>
+      <div class="note warn">
+        <b>v1 boundaries, stated plainly:</b> ingestion covers
+        <b>public git repositories only</b> (private-repo support is designed
+        but not yet shipped); a repository is indexed as of ingest time —
+        re-ingest to refresh it; generation on the free provider tier is
+        subject to the provider's daily free cap (about 50 requests/day)
+        until paid credit is added; the 14-day trial is a commercial term —
+        trial keys carry the trial tier's monthly allowances in code.
+        The custom AetherMind language model remains a research track.
+        We update this section as each item ships.
       </div>
     </div>
   </section>
@@ -322,8 +380,10 @@
 <footer>
   <div class="wrap">
     <div>© 2026 AetherMind — built by Samuel Ekpo.</div>
-    <div><a href="https://aethermind-nrys.onrender.com">Live demo</a> ·
-         <a href="https://aethermind-nrys.onrender.com/docs">API docs</a></div>
+    <div><a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a> ·
+         <a href="https://aethermind-api-5xm2.onrender.com/health/ready">Status</a> ·
+         <a href="https://github.com/SamuelEkpo/aethermind-ai-engineering">GitHub</a> ·
+         <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Support</a></div>
   </div>
 </footer>
 

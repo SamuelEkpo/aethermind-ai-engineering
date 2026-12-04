@@ -17,6 +17,7 @@ from fastapi import APIRouter, HTTPException, Request
 from packages.model_router import NoBackendAvailableError, UnknownBackendError
 from pydantic import BaseModel, Field
 
+from apps.api.core import quota
 from apps.api.core.config import settings
 from apps.api.core.routing import EXTERNAL_NAME, LOCAL_NAME, build_router
 
@@ -99,6 +100,7 @@ def generate(body: GenerateRequest, request: Request) -> GenerateResponse:
             detail=f"Unknown model '{body.model}'. Available: {model_router.names}",
         )
 
+    quota.check_quota(request, "generation")
     try:
         result = model_router.generate(
             body.prompt,
@@ -116,6 +118,7 @@ def generate(body: GenerateRequest, request: Request) -> GenerateResponse:
             status_code=502,
             detail=f"Generation failed on backend(s): {sorted(exc.failures)}",
         ) from exc
+    quota.record_usage(request, "generation")
     return GenerateResponse(**result)
 
 
