@@ -130,9 +130,51 @@ def customer_id_for_request(request: Request) -> str:
     return "local-dev"
 
 
-def clone_repo(url: str, dest: Path, timeout_seconds: int) -> None:
+def validate_github_url(url: str) -> str:
+    """Validate a github.com URL for an *authenticated* clone.
+
+    Used by the Connect-GitHub flow (docs/private-repos.md): the host
+    is pinned to github.com exactly, so no DNS/public-IP check is
+    needed and the customer's token can only ever be sent to GitHub.
+    Credentials in the URL are still rejected — the token travels via
+    environment, never the URL.
+    """
+    url = url.strip()
+    parts = urlsplit(url)
+    if parts.scheme != "https":
+        raise IngestError(400, "Only https:// git URLs are accepted.")
+    if parts.username or parts.password:
+        raise IngestError(400, "Credentials must not be embedded in the git URL.")
+    if (parts.hostname or "").lower() != "github.com":
+        raise IngestError(400, "Authenticated ingestion only supports github.com.")
+    if len(parts.path.strip("/").split("/")) < 2:
+        raise IngestError(400, "Git URL does not name a repository.")
+    return url
+
+
+def github_auth_env(access_token: str) -> dict[str, str]:
+    """Environment that hands git the token WITHOUT argv or URL exposure.
+
+    git reads ``http.https://github.com/.extraheader`` from
+    GIT_CONFIG_* environment variables, so the credential never
+    appears in the process argument list (visible via ``ps``), never
+    in the clone URL, and is never written to disk or the registry.
+    """
+    import base64
+
+    basic = base64.b64encode(f"x-access-token:{access_token}".encode()).decode("ascii")
+    return {
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+        "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}",
+    }
+
+
+def clone_repo(
+    url: str, dest: Path, timeout_seconds: int, *, env_extra: dict[str, str] | None = None
+) -> None:
     """Shallow-clone ``url`` into ``dest``; raise IngestError on failure."""
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env_extra or {})}
     try:
         result = subprocess.run(
             ["git", "clone", "--depth", "1", "--single-branch", "--", url, str(dest)],
@@ -182,15 +224,28 @@ def ingest_repo(
     clone_timeout_seconds: int,
     clone_fn: CloneFn | None = None,
     resolver: Resolver | None = None,
+    auth_env: dict[str, str] | None = None,
 ) -> IngestedRepo:
     """Clone, size-check and index one customer repository.
 
     ``clone_fn``/``resolver`` default to the module-level functions,
-    resolved at call time so tests can substitute fakes.
+    resolved at call time so tests can substitute fakes. When
+    ``auth_env`` is given (Connect-GitHub flow), the URL must be a
+    github.com URL and the clone runs with those extra environment
+    variables (the credential channel — see :func:`github_auth_env`);
+    the stored registry URL stays the clean, credential-free URL.
     """
     clone_fn = clone_fn or clone_repo
     resolver = resolver or _default_resolver
-    url = validate_git_url(git_url, resolver=resolver)
+    if auth_env is not None:
+        url = validate_github_url(git_url)
+
+        def _authed_clone(u: str, d: Path, t: int) -> None:
+            clone_repo(u, d, t, env_extra=auth_env)
+
+        clone_fn = _authed_clone
+    else:
+        url = validate_git_url(git_url, resolver=resolver)
     repo_id = repo_id_for_url(url)
     customer_dir = Path(workspace_root) / customer_id
     dest = customer_dir / repo_id
@@ -320,8 +375,10 @@ __all__ = [
     "clone_repo",
     "customer_id_for_request",
     "get_customer_store",
+    "github_auth_env",
     "ingest_repo",
     "repo_id_for_url",
     "restore_from_disk",
     "validate_git_url",
+    "validate_github_url",
 ]

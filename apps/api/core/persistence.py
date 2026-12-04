@@ -150,6 +150,61 @@ user_totp_table = Table(
 )
 
 
+# "Connect GitHub" (repo access): one row per user holding the OAuth
+# access token from the repo-scope connect flow. The token lives ONLY
+# here, server-side; it is never returned by any endpoint. Distinct
+# from oauth_identities (social login holds no repo access).
+github_connections_table = Table(
+    "github_connections",
+    _metadata,
+    Column("user_id", String(36), primary_key=True),
+    Column("github_login", String(255), nullable=False, default=""),
+    Column("access_token", Text, nullable=False),
+    Column("scope", String(255), nullable=False, default=""),
+    Column("connected_at", String(40), nullable=False, default=""),
+)
+
+# Billing transactions (Paystack / Google Pay via processor): one row
+# per checkout attempt, keyed by the provider reference. The webhook
+# and the callback both fulfil through the same idempotent path: a
+# reference that is already "paid" is never processed twice.
+payment_transactions_table = Table(
+    "payment_transactions",
+    _metadata,
+    Column("reference", String(64), primary_key=True),
+    Column("user_id", String(36), nullable=False),
+    Column("provider", String(24), nullable=False),
+    Column("plan", String(16), nullable=False),
+    Column("amount_minor", Integer, nullable=False),
+    Column("currency", String(8), nullable=False),
+    Column("status", String(16), nullable=False, default="initialized"),
+    Column("created_at", String(40), nullable=False, default=""),
+    Column("paid_at", String(40), nullable=True),
+)
+
+
+@dataclass(frozen=True)
+class GitHubConnectionRecord:
+    user_id: str
+    github_login: str
+    access_token: str
+    scope: str
+    connected_at: str
+
+
+@dataclass(frozen=True)
+class PaymentTransactionRecord:
+    reference: str
+    user_id: str
+    provider: str
+    plan: str
+    amount_minor: int
+    currency: str
+    status: str  # initialized | paid | failed
+    created_at: str
+    paid_at: str | None
+
+
 @dataclass(frozen=True)
 class TotpRecord:
     user_id: str
@@ -232,6 +287,8 @@ class InMemoryBackend:
         self._identities: dict[tuple[str, str], tuple[str, str, str]] = {}
         self._session_state: dict[str, str] = {}
         self._totp: dict[str, TotpRecord] = {}
+        self._github_connections: dict[str, GitHubConnectionRecord] = {}
+        self._payments: dict[str, PaymentTransactionRecord] = {}
         self._lock = threading.Lock()
 
     def save_repo(self, record: RepoRecord) -> None:
@@ -289,6 +346,48 @@ class InMemoryBackend:
                 is_active=user.is_active,
             )
             return True
+
+    def update_user_tier(self, user_id: str, tier: str) -> bool:
+        with self._lock:
+            user = self._users.get(user_id)
+            if user is None:
+                return False
+            self._users[user_id] = UserRecord(
+                id=user.id,
+                email=user.email,
+                password_hash=user.password_hash,
+                tier=tier,
+                created_at=user.created_at,
+                is_active=user.is_active,
+            )
+            return True
+
+    # -- GitHub connections + payments -----------------------------------
+
+    def save_github_connection(self, record: GitHubConnectionRecord) -> None:
+        with self._lock:
+            self._github_connections[record.user_id] = record
+
+    def get_github_connection(self, user_id: str) -> GitHubConnectionRecord | None:
+        with self._lock:
+            return self._github_connections.get(user_id)
+
+    def delete_github_connection(self, user_id: str) -> None:
+        with self._lock:
+            self._github_connections.pop(user_id, None)
+
+    def save_payment_transaction(self, record: PaymentTransactionRecord) -> None:
+        with self._lock:
+            self._payments[record.reference] = record
+
+    def get_payment_transaction(self, reference: str) -> PaymentTransactionRecord | None:
+        with self._lock:
+            return self._payments.get(reference)
+
+    def list_payment_transactions(self, user_id: str) -> list[PaymentTransactionRecord]:
+        with self._lock:
+            rows = [r for r in self._payments.values() if r.user_id == user_id]
+        return sorted(rows, key=lambda r: r.created_at, reverse=True)
 
     def save_user_key(self, record: UserKeyRecord) -> None:
         with self._lock:
@@ -400,6 +499,8 @@ class InMemoryBackend:
             self._identities = {k: v for k, v in self._identities.items() if v[0] != user_id}
             self._session_state.pop(user_id, None)
             self._totp.pop(user_id, None)
+            self._github_connections.pop(user_id, None)
+            self._payments = {k: v for k, v in self._payments.items() if v.user_id != user_id}
             return True
 
     def delete_customer_data(self, customer_id: str) -> None:
@@ -618,6 +719,116 @@ class DatabaseBackend:
                 .values(password_hash=password_hash)
             )
             return result.rowcount > 0
+
+    async def _update_user_tier(self, user_id: str, tier: str) -> bool:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                update(users_table).where(users_table.c.id == user_id).values(tier=tier)
+            )
+            return result.rowcount > 0
+
+    async def _save_github_connection(self, record: GitHubConnectionRecord) -> None:
+        await self._upsert_row(
+            github_connections_table,
+            {
+                "user_id": record.user_id,
+                "github_login": record.github_login,
+                "access_token": record.access_token,
+                "scope": record.scope,
+                "connected_at": record.connected_at,
+            },
+            ["user_id"],
+        )
+
+    async def _get_github_connection(self, user_id: str) -> GitHubConnectionRecord | None:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(github_connections_table).where(
+                    github_connections_table.c.user_id == user_id
+                )
+            )
+            row = result.mappings().first()
+        if row is None:
+            return None
+        return GitHubConnectionRecord(
+            user_id=str(row["user_id"]),
+            github_login=str(row["github_login"]),
+            access_token=str(row["access_token"]),
+            scope=str(row["scope"]),
+            connected_at=str(row["connected_at"]),
+        )
+
+    async def _delete_github_connection(self, user_id: str) -> None:
+        from sqlalchemy import delete as sa_delete
+
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                sa_delete(github_connections_table).where(
+                    github_connections_table.c.user_id == user_id
+                )
+            )
+
+    async def _save_payment_transaction(self, record: PaymentTransactionRecord) -> None:
+        await self._upsert_row(
+            payment_transactions_table,
+            {
+                "reference": record.reference,
+                "user_id": record.user_id,
+                "provider": record.provider,
+                "plan": record.plan,
+                "amount_minor": record.amount_minor,
+                "currency": record.currency,
+                "status": record.status,
+                "created_at": record.created_at,
+                "paid_at": record.paid_at,
+            },
+            ["reference"],
+        )
+
+    async def _get_payment_transaction(self, reference: str) -> PaymentTransactionRecord | None:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(payment_transactions_table).where(
+                    payment_transactions_table.c.reference == reference
+                )
+            )
+            row = result.mappings().first()
+        if row is None:
+            return None
+        return PaymentTransactionRecord(
+            reference=str(row["reference"]),
+            user_id=str(row["user_id"]),
+            provider=str(row["provider"]),
+            plan=str(row["plan"]),
+            amount_minor=int(row["amount_minor"]),
+            currency=str(row["currency"]),
+            status=str(row["status"]),
+            created_at=str(row["created_at"]),
+            paid_at=str(row["paid_at"]) if row["paid_at"] else None,
+        )
+
+    async def _list_payment_transactions(self, user_id: str) -> list[PaymentTransactionRecord]:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(payment_transactions_table)
+                .where(payment_transactions_table.c.user_id == user_id)
+                .order_by(payment_transactions_table.c.created_at.desc())
+            )
+            rows = result.mappings().all()
+        return [
+            PaymentTransactionRecord(
+                reference=str(row["reference"]),
+                user_id=str(row["user_id"]),
+                provider=str(row["provider"]),
+                plan=str(row["plan"]),
+                amount_minor=int(row["amount_minor"]),
+                currency=str(row["currency"]),
+                status=str(row["status"]),
+                created_at=str(row["created_at"]),
+                paid_at=str(row["paid_at"]) if row["paid_at"] else None,
+            )
+            for row in rows
+        ]
 
     async def _save_user_key(self, record: UserKeyRecord) -> None:
         async with self._engine.begin() as conn:
@@ -889,6 +1100,8 @@ class DatabaseBackend:
                 (oauth_identities_table, oauth_identities_table.c.user_id),
                 (user_session_state_table, user_session_state_table.c.user_id),
                 (user_totp_table, user_totp_table.c.user_id),
+                (github_connections_table, github_connections_table.c.user_id),
+                (payment_transactions_table, payment_transactions_table.c.user_id),
             ):
                 await conn.execute(sa_delete(table).where(column == user_id))
             result = await conn.execute(sa_delete(users_table).where(users_table.c.id == user_id))
@@ -906,6 +1119,27 @@ class DatabaseBackend:
             await conn.execute(
                 sa_delete(api_usage_table).where(api_usage_table.c.customer_id == customer_id)
             )
+
+    def update_user_tier(self, user_id: str, tier: str) -> bool:
+        return self._call(self._update_user_tier(user_id, tier))
+
+    def save_github_connection(self, record: GitHubConnectionRecord) -> None:
+        self._call(self._save_github_connection(record))
+
+    def get_github_connection(self, user_id: str) -> GitHubConnectionRecord | None:
+        return self._call(self._get_github_connection(user_id))
+
+    def delete_github_connection(self, user_id: str) -> None:
+        self._call(self._delete_github_connection(user_id))
+
+    def save_payment_transaction(self, record: PaymentTransactionRecord) -> None:
+        self._call(self._save_payment_transaction(record))
+
+    def get_payment_transaction(self, reference: str) -> PaymentTransactionRecord | None:
+        return self._call(self._get_payment_transaction(reference))
+
+    def list_payment_transactions(self, user_id: str) -> list[PaymentTransactionRecord]:
+        return self._call(self._list_payment_transactions(user_id))
 
     def get_tokens_valid_after(self, user_id: str) -> str | None:
         return self._call(self._get_tokens_valid_after(user_id))
@@ -1055,6 +1289,27 @@ class UserStoreFacade:
     def update_user_password(self, user_id: str, password_hash: str) -> bool:
         return self.backend.update_user_password(user_id, password_hash)
 
+    def update_user_tier(self, user_id: str, tier: str) -> bool:
+        return self.backend.update_user_tier(user_id, tier)
+
+    def save_github_connection(self, record: GitHubConnectionRecord) -> None:
+        self.backend.save_github_connection(record)
+
+    def get_github_connection(self, user_id: str) -> GitHubConnectionRecord | None:
+        return self.backend.get_github_connection(user_id)
+
+    def delete_github_connection(self, user_id: str) -> None:
+        self.backend.delete_github_connection(user_id)
+
+    def save_payment_transaction(self, record: PaymentTransactionRecord) -> None:
+        self.backend.save_payment_transaction(record)
+
+    def get_payment_transaction(self, reference: str) -> PaymentTransactionRecord | None:
+        return self.backend.get_payment_transaction(reference)
+
+    def list_payment_transactions(self, user_id: str) -> list[PaymentTransactionRecord]:
+        return self.backend.list_payment_transactions(user_id)
+
     def save_user_key(self, record: UserKeyRecord) -> None:
         self.backend.save_user_key(record)
 
@@ -1138,7 +1393,9 @@ def record_for_repo(
 
 __all__ = [
     "DatabaseBackend",
+    "GitHubConnectionRecord",
     "InMemoryBackend",
+    "PaymentTransactionRecord",
     "RepoRecord",
     "StoreFacade",
     "TotpRecord",
