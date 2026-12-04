@@ -80,6 +80,8 @@
       <a href="#platform">Platform</a>
       <a href="#demo">Live demo</a>
       <a href="#business">For businesses</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#data">Data handling (draft)</a>
       <a href="#status">Status</a>
     </nav>
   </div>
@@ -213,7 +215,93 @@
     </div>
   </section>
 
-  <section id="status" style="background:var(--bg2)">
+  <!-- Pricing APPROVED by Samuel on 2026-12-04 (docs/market-sale.md
+       §2). Approved but not yet on sale: go-live waits on the
+       OpenRouter key + starter credit, and the data-handling
+       statement below is still a draft. -->
+  <section id="pricing">
+    <div class="wrap">
+      <div class="tag soon">Pricing approved — launching soon</div>
+      <h2>Pricing</h2>
+      <p class="sub">Approved tiers for the production service — launching
+         soon, not yet on sale. Prices in
+         USD, with naira equivalents at an approximate ₦1,400 per $1
+         (December 2026 — to be re-checked before publication).</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Free Trial — 14 days</h3>
+          <ul class="checks">
+            <li><b>Free for 14 days</b>, no card required</li>
+            <li><b>1</b> ingested repository, <b>1</b> API key</li>
+            <li><b>200</b> code searches / month</li>
+            <li><b>25</b> generation calls / month (external, opt-in)</li>
+            <li>Email support</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Starter — $14/mo (~₦19,600)</h3>
+          <ul class="checks">
+            <li><b>1</b> ingested repository, <b>1</b> API key</li>
+            <li><b>2,000</b> code searches / month</li>
+            <li><b>200</b> generation calls / month (external, opt-in)</li>
+            <li>Email support</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Pro — $45/mo (~₦63,000)</h3>
+          <ul class="checks">
+            <li><b>5</b> repositories, <b>3</b> API keys</li>
+            <li><b>10,000</b> code searches / month</li>
+            <li><b>1,000</b> generation calls / month (external, opt-in)</li>
+            <li>Priority email support</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Custom — tailored pricing</h3>
+          <ul class="checks">
+            <li>Tailored repositories, API keys and allowances</li>
+            <li>Tailored rate limits</li>
+            <li>Dedicated support</li>
+          </ul>
+          <p><a class="btn primary" href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">Talk to support</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DRAFT data-handling statement — docs/market-sale.md §3. -->
+  <section id="data" style="background:var(--bg2)">
+    <div class="wrap">
+      <div class="tag soon">Draft</div>
+      <h2>How AetherMind handles your code (draft)</h2>
+      <div class="split">
+        <div class="card">
+          <h3>Search indexing stays ours</h3>
+          <p>When you submit a repository, it is cloned into a workspace
+             isolated to your API key and indexed for search. Only
+             requests made with your key can search your index — no other
+             customer can reach it. Files in which we detect secrets
+             (keys, tokens, passwords) are never indexed. We do not use
+             customer repositories to train models, and if you ask us to
+             remove your repository we delete the cloned workspace and
+             its index.</p>
+        </div>
+        <div class="card">
+          <h3>External generation is opt-in, every time</h3>
+          <p>Your prompts and code are sent to an external model provider
+             <b>only</b> when a request explicitly asks for the external
+             model. There is no silent external sending and no external
+             fallback unless you ask us to enable it. When external
+             generation is used, the provider is the one named in your
+             plan (at launch: OpenRouter, model Qwen3-Coder-Next), and
+             your prompt and the code context in that request are
+             processed under that provider's terms.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="status">
     <div class="wrap">
       <h2>Honest status</h2>
       <div class="note">

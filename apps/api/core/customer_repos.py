@@ -1,0 +1,231 @@
+"""Customer repository ingestion (market-sale MVP).
+
+Flow: an authenticated customer submits a *public* https git URL
+(``POST /v1/repos/ingest``). The repository is cloned (shallow) into an
+isolated workspace named by the caller's API-key id, its size is checked,
+``.git`` is removed, and a :class:`RepoIndex` is built from it. The index
+is stored per customer, so ``GET /v1/search?repo_id=...`` can only ever
+search repositories the same key ingested — per-key isolation is by
+construction (the store is a dict keyed first by customer id).
+
+Protections (this endpoint takes a user-supplied URL, so it is an SSRF
+surface by design and is treated as one):
+
+- https only; no credentials in the URL (``user:pass@host`` is rejected);
+- host must not be ``localhost`` or a ``.local``/``.internal`` name;
+- the host is resolved before cloning and *every* resolved address must
+  be a public IP — private, loopback, link-local, reserved, multicast and
+  unspecified addresses are rejected;
+- shallow clone (``--depth 1``), terminal prompts disabled, bounded by a
+  timeout; total cloned size is capped and oversize workspaces are
+  deleted;
+- files containing detected secrets are never indexed (``RepoIndex``
+  already guarantees this).
+
+Known remaining risks, documented rather than hidden: DNS rebinding
+between the resolve check and git's own resolution (TOCTOU) is not fully
+eliminated by this MVP — the production hardening is to clone through an
+egress proxy / resolved-IP pinning. Private repositories, uploaded
+archives and webhook re-indexing are out of scope for this slice.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import ipaddress
+import os
+import shutil
+import socket
+import subprocess
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import structlog
+from fastapi import HTTPException, Request
+from packages.code_intelligence import RepoIndex
+
+from apps.api.core.security import hash_api_key, key_id_for_hash
+
+log = structlog.get_logger(__name__)
+
+Resolver = Callable[[str], list[str]]
+CloneFn = Callable[[str, Path, int], None]
+
+
+class IngestError(HTTPException):
+    """An ingestion failure with a client-facing status code and detail."""
+
+
+def _default_resolver(host: str) -> list[str]:
+    infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
+    return sorted({info[4][0] for info in infos})
+
+
+def validate_git_url(url: str, *, resolver: Resolver = _default_resolver) -> str:
+    """Validate a customer-supplied git URL; return it unchanged or raise 400."""
+    url = url.strip()
+    parts = urlsplit(url)
+    if parts.scheme != "https":
+        raise IngestError(400, "Only https:// git URLs are accepted.")
+    if parts.username or parts.password:
+        raise IngestError(400, "Credentials must not be embedded in the git URL.")
+    host = (parts.hostname or "").lower()
+    if not host:
+        raise IngestError(400, "Git URL has no host.")
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        raise IngestError(400, "Git URL host is not a public host.")
+    try:
+        addresses = resolver(host)
+    except OSError as exc:
+        raise IngestError(400, f"Git URL host could not be resolved: {host}") from exc
+    if not addresses:
+        raise IngestError(400, f"Git URL host could not be resolved: {host}")
+    for raw in addresses:
+        try:
+            ip = ipaddress.ip_address(raw)
+        except ValueError as exc:
+            raise IngestError(400, f"Git URL host resolved to an unusable address: {host}") from exc
+        if (
+            ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_reserved
+            or ip.is_multicast
+            or ip.is_unspecified
+        ):
+            raise IngestError(400, "Git URL host resolves to a non-public address.")
+    return url
+
+
+def repo_id_for_url(url: str) -> str:
+    """Stable short id for a repository URL (not secret; safe to return)."""
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
+
+
+def customer_id_for_request(request: Request) -> str:
+    """The caller's isolation identity.
+
+    With auth enabled the middleware has already set
+    ``request.state.api_key_id``. In the explicit auth-disabled dev mode
+    there is no verified identity, so fall back to the hash of any
+    presented key (still isolating distinct callers) or a single shared
+    ``local-dev`` bucket — that mode is never a production configuration.
+    """
+    key_id = getattr(request.state, "api_key_id", None)
+    if key_id:
+        return str(key_id)
+    presented = request.headers.get("X-API-Key")
+    if presented:
+        return key_id_for_hash(hash_api_key(presented))
+    return "local-dev"
+
+
+def clone_repo(url: str, dest: Path, timeout_seconds: int) -> None:
+    """Shallow-clone ``url`` into ``dest``; raise IngestError on failure."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    try:
+        result = subprocess.run(
+            ["git", "clone", "--depth", "1", "--single-branch", "--", url, str(dest)],
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            env=env,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise IngestError(504, f"Git clone timed out after {timeout_seconds}s.") from exc
+    except OSError as exc:
+        raise IngestError(502, "Git clone could not be started.") from exc
+    if result.returncode != 0:
+        detail = (result.stderr or "git clone failed").strip().splitlines()
+        log.warning("customer_repo_clone_failed", error=detail[-1] if detail else "unknown")
+        raise IngestError(502, "Git clone failed for the supplied URL.")
+
+
+def _dir_size_bytes(root: Path) -> int:
+    return sum(p.stat().st_size for p in root.rglob("*") if p.is_file() and not p.is_symlink())
+
+
+@dataclass
+class IngestedRepo:
+    repo_id: str
+    git_url: str
+    root: Path
+    size_bytes: int
+    index: RepoIndex
+
+
+def get_customer_store(request: Request) -> dict[str, dict[str, IngestedRepo]]:
+    store = getattr(request.app.state, "customer_repos", None)
+    if store is None:
+        store = {}
+        request.app.state.customer_repos = store
+    return store
+
+
+def ingest_repo(
+    *,
+    git_url: str,
+    customer_id: str,
+    workspace_root: str | Path,
+    max_repo_bytes: int,
+    clone_timeout_seconds: int,
+    clone_fn: CloneFn | None = None,
+    resolver: Resolver | None = None,
+) -> IngestedRepo:
+    """Clone, size-check and index one customer repository.
+
+    ``clone_fn``/``resolver`` default to the module-level functions,
+    resolved at call time so tests can substitute fakes.
+    """
+    clone_fn = clone_fn or clone_repo
+    resolver = resolver or _default_resolver
+    url = validate_git_url(git_url, resolver=resolver)
+    repo_id = repo_id_for_url(url)
+    customer_dir = Path(workspace_root) / customer_id
+    dest = customer_dir / repo_id
+    customer_dir.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        shutil.rmtree(dest)
+    try:
+        clone_fn(url, dest, clone_timeout_seconds)
+        size = _dir_size_bytes(dest)
+        if size > max_repo_bytes:
+            raise IngestError(
+                413,
+                f"Repository is {size} bytes, over the {max_repo_bytes}-byte limit.",
+            )
+        git_dir = dest / ".git"
+        if git_dir.exists():
+            shutil.rmtree(git_dir)
+        index = RepoIndex.build(dest)
+        if index.stats.files_indexed == 0:
+            raise IngestError(422, "Repository contained no indexable files.")
+    except BaseException:
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        raise
+    index.save(customer_dir / f"{repo_id}.index.json")
+    log.info(
+        "customer_repo_ingested",
+        customer_id=customer_id,
+        repo_id=repo_id,
+        files_indexed=index.stats.files_indexed,
+        chunks=index.stats.chunks,
+        size_bytes=size,
+    )
+    return IngestedRepo(repo_id=repo_id, git_url=url, root=dest, size_bytes=size, index=index)
+
+
+__all__ = [
+    "IngestError",
+    "IngestedRepo",
+    "clone_repo",
+    "customer_id_for_request",
+    "get_customer_store",
+    "ingest_repo",
+    "repo_id_for_url",
+    "validate_git_url",
+]

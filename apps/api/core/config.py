@@ -103,6 +103,15 @@ class Settings(BaseSettings):
     # Root directory the /v1/search endpoint indexes with RepoIndex (BM25).
     code_index_root: str = "."
 
+    # --- Customer repository ingestion (market-sale MVP) ---
+    # Authenticated customers submit a public https git URL; it is cloned
+    # into an isolated per-API-key workspace under this root and indexed so
+    # only that key can search it via /v1/search?repo_id=... See
+    # apps/api/core/customer_repos.py for the SSRF/size/time protections.
+    customer_workspace_root: str = "customer_workspaces"
+    ingest_max_repo_bytes: int = Field(default=50 * 1024 * 1024, ge=1024)
+    ingest_clone_timeout_seconds: int = Field(default=120, ge=1, le=600)
+
     # --- Model ---
     model_checkpoint_dir: str = "training/checkpoints"
     tokenizer_vocab_size: int = 32000

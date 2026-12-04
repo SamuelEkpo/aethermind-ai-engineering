@@ -28,6 +28,7 @@ from apps.api.core.security import (
 )
 from apps.api.routes.generate import router as generate_router
 from apps.api.routes.health import router as health_router
+from apps.api.routes.repos import router as repos_router
 from apps.api.routes.search import router as search_router
 
 if TYPE_CHECKING:
@@ -159,6 +160,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.redis_client.aclose()
     app.state.redis_client = None
     app.state.code_index = None
+    app.state.customer_repos = {}
 
 
 def create_app() -> FastAPI:
@@ -198,6 +200,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(generate_router)
     app.include_router(search_router)
+    app.include_router(repos_router)
 
     return app
 

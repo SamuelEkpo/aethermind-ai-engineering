@@ -17,6 +17,7 @@ import structlog
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from apps.api.core import customer_repos
 from apps.api.core.config import settings
 
 if TYPE_CHECKING:
@@ -71,7 +72,34 @@ def search(
     request: Request,
     q: str = Query(..., min_length=1, max_length=500),
     k: int = Query(5, ge=1, le=20),
+    repo_id: str | None = Query(None, max_length=64),
 ) -> SearchResponse:
+    if repo_id is not None:
+        # Per-customer ingested repository: the store is keyed by the
+        # caller's API-key id first, so a customer can never reach another
+        # customer's index — an unknown or foreign repo_id is a plain 404.
+        customer_id = customer_repos.customer_id_for_request(request)
+        store = customer_repos.get_customer_store(request)
+        repo = store.get(customer_id, {}).get(repo_id)
+        if repo is None:
+            raise HTTPException(status_code=404, detail="Repository not found for this API key.")
+        hits = repo.index.search(q, k=k)
+        return SearchResponse(
+            query=q,
+            root=f"customer-repo:{repo_id}",
+            files_indexed=repo.index.stats.files_indexed,
+            chunks=repo.index.stats.chunks,
+            hits=[
+                SearchHitResponse(
+                    path=hit.chunk.path,
+                    start_line=hit.chunk.start_line,
+                    end_line=hit.chunk.end_line,
+                    score=hit.score,
+                    text=hit.chunk.text,
+                )
+                for hit in hits
+            ],
+        )
     index = _get_index(request)
     hits = index.search(q, k=k)
     return SearchResponse(
