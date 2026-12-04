@@ -224,7 +224,9 @@ class Settings(BaseSettings):
     # The agent plans a coding task against a customer's own ingested
     # repo, retrieves code with the repo's BM25 index, and proposes
     # unified-diff patches for human review. It never writes to the
-    # customer's repository and never executes code. Every LLM call it
+    # customer's repository, and it executes code only inside the
+    # sandbox boundary described in the build-step settings below.
+    # Every LLM call it
     # makes is charged 1:1 against the caller's monthly *generation*
     # quota (see apps/api/core/agent.py and docs/agent.md).
     # ECONOMY MATTERS: the production external provider is OpenRouter's
@@ -248,6 +250,39 @@ class Settings(BaseSettings):
     agent_build_timeout_seconds: int = Field(default=120, ge=10, le=600)
     agent_build_install_timeout_seconds: int = Field(default=180, ge=10, le=900)
 
+    # --- Agent build sandbox (audit finding C-1) ---
+    # Customer build code is untrusted: it runs ONLY inside the sandbox
+    # provider selected here (apps/api/core/sandbox.py), never in the
+    # API process's own context. If the provider is unavailable the
+    # build reports "sandbox_unavailable" and nothing executes.
+    #   local   — namespaces + dedicated uid + rlimits on this host
+    #             (default; no account or extra service needed).
+    #   service — delegate to the dedicated build service
+    #             (apps/build_service), whose environment contains no
+    #             platform secrets at all. Needs the two settings below.
+    #   e2b     — E2B Firecracker microVMs. Needs E2B_API_KEY (Samuel's
+    #             E2B account) and the optional `e2b` SDK installed.
+    # See docs/sandboxed-builds.md for the comparison and residuals.
+    agent_build_sandbox: str = Field(
+        default="local",
+        pattern="^(local|service|e2b)$",
+        validation_alias=AliasChoices("AGENT_BUILD_SANDBOX"),
+    )
+    agent_build_service_url: str = Field(
+        default="", validation_alias=AliasChoices("AGENT_BUILD_SERVICE_URL")
+    )
+    agent_build_service_token: str = Field(
+        default="", validation_alias=AliasChoices("AGENT_BUILD_SERVICE_TOKEN")
+    )
+    e2b_api_key: str = Field(default="", validation_alias=AliasChoices("E2B_API_KEY"))
+    agent_build_e2b_template: str = Field(
+        default="base", validation_alias=AliasChoices("AGENT_BUILD_E2B_TEMPLATE")
+    )
+    # Local-sandbox resource limits (per build).
+    agent_build_max_processes: int = Field(default=256, ge=16, le=4096)
+    agent_build_max_file_size_mb: int = Field(default=64, ge=1, le=1024)
+    agent_build_memory_mb: int = Field(default=4096, ge=0, le=65536)
+
     # --- GitHub connection (repo access, distinct from social login) ---
     # "Connect GitHub" is an OAuth App flow with `repo` scope, separate
     # from the GitHub *social login* app above: the social app must
@@ -262,7 +297,31 @@ class Settings(BaseSettings):
         default="", validation_alias=AliasChoices("GITHUB_CONNECT_CLIENT_SECRET")
     )
 
-    # --- Billing: Paystack (plan upgrades) ---
+    # --- Billing: Paddle (ACTIVE provider; Samuel's 2026-12-04 switch) ---
+    # Paddle Billing is the current provider: merchant of record for
+    # global SaaS — Paddle runs the checkout (Paddle.js overlay),
+    # holds the subscription, and handles tax. Configured only when
+    # the API key, the notification (webhook) secret, the client-side
+    # token AND both price ids are set; otherwise billing reports
+    # "not configured" honestly and no charge path exists. Sandbox
+    # first (PADDLE_ENVIRONMENT=sandbox); production needs Paddle's
+    # business/domain verification. See docs/payments-setup.md.
+    paddle_api_key: str = Field(default="", validation_alias=AliasChoices("PADDLE_API_KEY"))
+    paddle_notification_secret: str = Field(
+        default="", validation_alias=AliasChoices("PADDLE_NOTIFICATION_SECRET")
+    )
+    paddle_client_token: str = Field(
+        default="", validation_alias=AliasChoices("PADDLE_CLIENT_TOKEN")
+    )
+    paddle_environment: str = Field(
+        default="sandbox", validation_alias=AliasChoices("PADDLE_ENVIRONMENT")
+    )
+    paddle_price_starter: str = Field(
+        default="", validation_alias=AliasChoices("PADDLE_PRICE_STARTER")
+    )
+    paddle_price_pro: str = Field(default="", validation_alias=AliasChoices("PADDLE_PRICE_PRO"))
+
+    # --- Billing: Paystack (DORMANT — legacy provider, kept not deleted) ---
     # Env-gated exactly like Skyline's adapter: with no secret key set,
     # the billing endpoints report "not configured" and no charge path
     # exists. Use a TEST secret key (sk_test_...) for the test run —
@@ -371,8 +430,35 @@ class Settings(BaseSettings):
         return bool(self.github_connect_client_id and self.github_connect_client_secret)
 
     @property
+    def paddle_base_url(self) -> str:
+        if self.paddle_environment == "production":
+            return "https://api.paddle.com"
+        return "https://sandbox-api.paddle.com"
+
+    @property
+    def paddle_configured(self) -> bool:
+        """Paddle can take a payment AND verify its webhooks."""
+        return bool(
+            self.paddle_api_key
+            and self.paddle_notification_secret
+            and self.paddle_client_token
+            and self.paddle_price_starter
+            and self.paddle_price_pro
+        )
+
+    @property
     def paystack_configured(self) -> bool:
         return bool(self.paystack_secret_key)
+
+    @property
+    def active_payment_provider(self) -> str | None:
+        """The provider new checkouts use. Paddle wins when configured
+        (Samuel's switch); Paystack is only the dormant fallback."""
+        if self.paddle_configured:
+            return "paddle"
+        if self.paystack_configured:
+            return "paystack"
+        return None
 
     @property
     def google_pay_processor_configured(self) -> bool:

@@ -3,8 +3,11 @@
 Runs the AetherMind Agent (apps.api.core.agent) against one of the
 caller's own ingested repositories: plan → retrieve → propose unified
 -diff patches → self-review. The agent **never writes** to the
-customer's repository, never commits and never executes code — it
-returns patch proposals for human review only.
+customer's repository and never commits — it returns patch proposals
+for human review. The optional build step runs the repo's own
+build/test commands only inside the configured sandbox
+(apps.api.core.sandbox); it fails closed when the sandbox is
+unavailable.
 
 Isolation: the repo lookup goes through the same per-customer store as
 search, keyed by the caller's API-key identity, so an unknown *or
@@ -27,7 +30,7 @@ from packages.model_router import NoBackendAvailableError, UnknownBackendError
 from pydantic import BaseModel, Field
 
 from apps.api.core import agent as agent_core
-from apps.api.core import build_runner, customer_repos, quota
+from apps.api.core import build_runner, customer_repos, quota, sandbox
 from apps.api.core.config import settings
 from apps.api.core.routing import EXTERNAL_NAME, build_router
 
@@ -73,10 +76,12 @@ class AgentUsageResponse(BaseModel):
 
 
 class AgentBuildResponse(BaseModel):
-    status: str  # passed | failed | not_detected | not_run
+    status: str  # passed | failed | not_detected | not_run | sandbox_unavailable
     stack: str | None = None
     log_tail: str = ""
     fix_attempted: bool = False
+    sandbox: str | None = None  # provider that ran the build (local | service | e2b)
+    isolation: str | None = None  # honest description of the sandbox boundary used
 
 
 class AgentRunResponse(BaseModel):
@@ -143,10 +148,16 @@ def run(request: Request, response: Response, body: AgentRunRequest) -> AgentRun
     )
     build_fn = None
     if body.build and settings.agent_build_enabled:
+        # Customer code runs ONLY inside the configured sandbox
+        # provider; run_build fails closed (sandbox_unavailable, no
+        # execution) when the provider cannot run — see
+        # docs/sandboxed-builds.md (audit finding C-1).
+        build_provider = sandbox.provider_from_settings(settings)
         build_fn = lambda files: build_runner.run_build(  # noqa: E731
             files,
             build_timeout_seconds=settings.agent_build_timeout_seconds,
             install_timeout_seconds=settings.agent_build_install_timeout_seconds,
+            provider=build_provider,
         )
     try:
         result = agent_core.run_agent(
@@ -202,6 +213,8 @@ def run(request: Request, response: Response, body: AgentRunRequest) -> AgentRun
             stack=result.build_stack,
             log_tail=result.build_log_tail,
             fix_attempted=result.build_fix_attempted,
+            sandbox=result.build_sandbox,
+            isolation=result.build_isolation,
         ),
     )
 

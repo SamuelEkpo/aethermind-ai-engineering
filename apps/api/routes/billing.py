@@ -1,20 +1,28 @@
 """Billing endpoints (under /v1/auth/billing).
 
 Account operations authenticated by the customer's JWT, like the
-rest of /v1/auth/*. The two provider-facing exceptions are
-authenticated by the provider instead: the Paystack **webhook** by
-its HMAC signature, and the Paystack **callback** by server-side
+rest of /v1/auth/*. The provider-facing exceptions are authenticated
+by the provider instead: the Paddle and Paystack **webhooks** by
+their HMAC signatures, and the Paystack **callback** by server-side
 verification with the secret key — a browser redirect cannot carry
 our JWT, and neither path trusts anything the browser claims.
 
+**Paddle is the active provider** (Samuel's 2026-12-04 switch): when
+Paddle is configured, the dashboard opens the Paddle.js overlay
+checkout from ``POST /paddle/checkout`` and fulfilment arrives by
+webhook. The Paystack redirect checkout below is dormant legacy —
+reachable only when Paddle is not configured.
+
 Behaviour when unconfigured is honest, following the Skyline
-pattern: with no ``PAYSTACK_SECRET_KEY`` the checkout endpoint
-returns 503 ``payments_not_configured`` and no charge path exists;
-Google Pay reports its processor state in the plans response and its
+pattern: with no provider configured the checkout endpoints return
+503 ``payments_not_configured`` and no charge path exists; Google
+Pay reports its processor state in the plans response and its
 charge endpoint 503s until a processor is configured.
 """
 
 from __future__ import annotations
+
+import json
 
 import structlog
 from fastapi import APIRouter, HTTPException, Request
@@ -43,8 +51,18 @@ class GooglePayInfo(BaseModel):
     gateway_merchant_id: str | None = None  # Stripe publishable key, for tokenisation
 
 
+class PaddleInfo(BaseModel):
+    environment: str  # sandbox | production
+    client_token: str  # client-side token — designed to be public (Paddle.js)
+    price_starter: str
+    price_pro: str
+
+
 class PlansResponse(BaseModel):
     plans: list[PlanEntry]
+    provider: str | None = None  # active provider: "paddle" | "paystack" | None
+    paddle_configured: bool = False
+    paddle: PaddleInfo | None = None
     paystack_configured: bool
     google_pay_via_paystack: bool  # channel enabled → offered inside Paystack checkout
     google_pay: GooglePayInfo
@@ -99,8 +117,19 @@ def plans(request: Request) -> PlansResponse:
         for name, (amount, currency) in payments.PLANS.items()
     ]
     entries.append(PlanEntry(plan="custom", amount_minor=0, currency="USD", purchasable=False))
+    paddle_info = None
+    if settings.paddle_configured:
+        paddle_info = PaddleInfo(
+            environment=settings.paddle_environment,
+            client_token=settings.paddle_client_token,
+            price_starter=settings.paddle_price_starter,
+            price_pro=settings.paddle_price_pro,
+        )
     return PlansResponse(
         plans=entries,
+        provider=settings.active_payment_provider,
+        paddle_configured=settings.paddle_configured,
+        paddle=paddle_info,
         paystack_configured=settings.paystack_configured,
         google_pay_via_paystack=(
             settings.paystack_configured and settings.paystack_google_pay_channel
@@ -111,8 +140,26 @@ def plans(request: Request) -> PlansResponse:
 
 @router.post("/checkout", response_model=CheckoutResponse)
 def checkout(request: Request, body: CheckoutRequest) -> CheckoutResponse:
+    """Legacy Paystack redirect checkout — dormant since the Paddle switch.
+
+    When Paddle is configured it is the active provider and this
+    endpoint refuses rather than starting a Paystack charge: new
+    checkouts go through the Paddle.js overlay (``/paddle/checkout``).
+    """
     user = auth.get_current_user(request)
     payments.plan_info(body.plan)  # 400 for unknown / non-purchasable plans
+    if settings.paddle_configured:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "provider_is_paddle",
+                "message": (
+                    "Paddle is the active payment provider on this deployment; "
+                    "checkout opens in the dashboard via Paddle.js "
+                    "(POST /v1/auth/billing/paddle/checkout)."
+                ),
+            },
+        )
     if not settings.paystack_configured:
         raise HTTPException(
             status_code=503,
@@ -120,7 +167,7 @@ def checkout(request: Request, body: CheckoutRequest) -> CheckoutResponse:
                 "error": "payments_not_configured",
                 "message": (
                     "Online payments are not configured on this deployment yet "
-                    "(no Paystack key). See docs/payments-setup.md."
+                    "(no payment provider key). See docs/payments-setup.md."
                 ),
             },
         )
@@ -196,6 +243,90 @@ async def paystack_webhook(request: Request) -> dict[str, bool]:
         log.error("paystack_webhook_amount_mismatch", reference=reference)
         return {"received": True}
     payments.fulfil_paid_transaction(request, reference)
+    return {"received": True}
+
+
+class PaddleCheckoutResponse(BaseModel):
+    plan: str
+    price_id: str
+    environment: str
+    client_token: str  # client-side token — designed to be public (Paddle.js)
+    customer_email: str
+    custom_data: dict[str, str]  # carries the account id into Paddle's webhooks
+
+
+@router.post("/paddle/checkout", response_model=PaddleCheckoutResponse)
+def paddle_checkout(request: Request, body: CheckoutRequest) -> PaddleCheckoutResponse:
+    """Everything the dashboard needs to open the Paddle.js overlay.
+
+    Paddle hosts the checkout and the subscription, so there is no
+    server-side transaction to create here: the response carries the
+    configured price id for the plan, the public client token, the
+    environment, and the ``custom_data`` that ties the resulting
+    subscription back to this account in webhooks.
+    """
+    user = auth.get_current_user(request)
+    payments.plan_info(body.plan)  # 400 for unknown / non-purchasable plans
+    if not settings.paddle_configured:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "payments_not_configured",
+                "message": (
+                    "Online payments are not configured on this deployment yet "
+                    "(Paddle is not set up). See docs/payments-setup.md."
+                ),
+            },
+        )
+    return PaddleCheckoutResponse(
+        plan=body.plan,
+        price_id=payments.paddle_price_id_for_plan(body.plan),
+        environment=settings.paddle_environment,
+        client_token=settings.paddle_client_token,
+        customer_email=user.email,
+        custom_data={"user_id": user.id},
+    )
+
+
+@router.post("/paddle/webhook")
+async def paddle_webhook(request: Request) -> dict[str, bool]:
+    """Paddle webhook: signature-verified on the raw body, idempotent.
+
+    The signature is checked BEFORE the body is parsed (Paddle signs
+    the exact bytes). Always 200s a well-signed event, including
+    duplicates and event types we do not handle — Paddle retries
+    non-200s. Subscription state drives the tier; a completed
+    transaction records the payment and upgrades through the same
+    idempotent fulfilment as every other provider.
+    """
+    raw = await request.body()
+    if not settings.paddle_configured:
+        raise HTTPException(status_code=503, detail="Payments are not configured.")
+    if not payments.verify_paddle_signature(raw, request.headers.get("paddle-signature")):
+        log.warning("paddle_webhook_bad_signature")
+        raise HTTPException(status_code=401, detail="Invalid signature.")
+    try:
+        event = json.loads(raw)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Malformed event.") from None
+    if not isinstance(event, dict):
+        raise HTTPException(status_code=400, detail="Malformed event.")
+    event_type = str(event.get("event_type") or "")
+    data = event.get("data")
+    if not isinstance(data, dict):
+        return {"received": True}
+    if event_type == "transaction.completed":
+        payments.fulfil_paddle_transaction(request, data)
+    elif event_type in (
+        "subscription.created",
+        "subscription.activated",
+        "subscription.updated",
+        "subscription.canceled",
+        "subscription.past_due",
+    ):
+        payments.apply_paddle_subscription(request, data)
+    else:
+        log.info("paddle_webhook_event_ignored", event_type=event_type)
     return {"received": True}
 
 

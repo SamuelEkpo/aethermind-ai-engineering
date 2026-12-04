@@ -17,9 +17,11 @@ multi-step loop against one repository the caller has ingested:
 
 Safety model (also stated in docs/agent.md and the dashboard):
 
-- the agent **never writes** to the customer's repository or GitHub,
-  never commits, and never executes code from the repo — it returns
-  patch proposals for a human to review and apply;
+- the agent **never writes** to the customer's repository or GitHub
+  and never commits — it returns patch proposals for a human to
+  review and apply; the optional build step executes the repo's own
+  build/test commands only inside the sandbox boundary
+  (apps.api.core.sandbox, docs/sandboxed-builds.md);
 - it only ever sees the caller's own ingested index (repo isolation is
   enforced by the route, by construction of the customer store);
 - file contents come from the index snapshot, which already excludes
@@ -95,10 +97,12 @@ class AgentResult:
     llm_calls: int = 0
     searches: int = 0
     steps_completed: int = 0
-    build_status: str = "not_run"  # passed | failed | not_detected | not_run
+    build_status: str = "not_run"  # passed | failed | not_detected | not_run | sandbox_unavailable
     build_stack: str | None = None
     build_log_tail: str = ""
     build_fix_attempted: bool = False
+    build_sandbox: str | None = None  # provider that ran the build (local | service | e2b)
+    build_isolation: str | None = None  # honest description of the sandbox boundary used
 
 
 # --------------------------------------------------------------------------
@@ -617,6 +621,8 @@ def run_agent(
         result.build_status = str(outcome.status)
         result.build_stack = outcome.stack
         result.build_log_tail = str(outcome.log_tail)
+        result.build_sandbox = getattr(outcome, "sandbox", None)
+        result.build_isolation = getattr(outcome, "isolation", None)
         if outcome.status != "failed":
             return
         # One bounded fix round: the model sees the failure output and
@@ -656,6 +662,8 @@ def run_agent(
         result.build_status = str(outcome2.status)
         result.build_stack = outcome2.stack
         result.build_log_tail = str(outcome2.log_tail)
+        result.build_sandbox = getattr(outcome2, "sandbox", None)
+        result.build_isolation = getattr(outcome2, "isolation", None)
         result.notes.append(
             "Build failed on the first attempt; a fix patch was applied and the "
             f"rebuild {'passed' if outcome2.status == 'passed' else 'also failed'}."

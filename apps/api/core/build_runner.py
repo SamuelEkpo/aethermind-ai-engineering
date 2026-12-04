@@ -2,35 +2,33 @@
 
 After the agent proposes patches, this module materialises the
 *patched* file set (reconstructed from the repo's index snapshot —
-never the customer's live repository) into a fresh temporary
-directory, detects the stack, and runs the project's own install /
-build / test commands.
+never the customer's live repository), detects the stack, plans the
+project's own install / build / test commands, and hands execution to
+a **sandbox provider** (:mod:`apps.api.core.sandbox`).
 
-Sandboxing — stated honestly (see docs/agent.md):
+Sandboxing — the short version (full story: docs/sandboxed-builds.md):
 
-- **Isolation**: builds run in a one-off temp directory that is
-  deleted afterwards, as the API's own OS user. This is *not* a
-  hardened multi-tenant sandbox (no VM/container boundary): the
-  commands are the project's own build scripts, which is exactly the
-  code the customer asked the agent to work on. Deployments that need
-  stronger isolation should run the API in a container and treat the
-  build step as untrusted-code execution inside it.
+- **Nothing executes in the API process's context, ever.** Audit
+  finding C-1: builds used to run as the API's own OS user, where
+  customer code could read the platform's secrets from
+  ``/proc/<api-pid>/environ`` and exfiltrate them over open egress.
+  Execution now happens only inside the configured sandbox boundary
+  (local namespaces + dedicated uid by default; a dedicated build
+  service or an E2B microVM when configured). If the sandbox is
+  unavailable or misconfigured, the build reports
+  ``sandbox_unavailable`` and **no code runs** — fail closed, never a
+  fallback to local execution.
 - **Credentials**: the child environment is a whitelist (PATH, HOME,
   CI, locale) — no AetherMind secrets, no customer GitHub token, no
   API keys are ever passed to build commands. Nothing in the build
   can push to the customer's GitHub: there is no credential to do it
   with, and the workspace copy has no ``.git``.
-- **Network**: not blocked at the OS level in this implementation.
-  Install steps are expected to talk to public package registries
-  (npm / PyPI / crates.io / the Go module proxy) — that is the only
-  network access a normal build needs, and it is stated here rather
-  than pretended away.
-- **Limits**: every command has a hard timeout (install and build
-  timeouts are settings), the process group is killed on timeout,
-  captured output is truncated to a tail, and the workspace is the
-  index snapshot (repos are already size-capped at ingest).
+- **Limits**: per-command hard timeouts (process tree killed on
+  expiry), rlimits (CPU / address space / process count / file size),
+  capped captured output, and the workspace is the index snapshot
+  (repos are already size-capped at ingest).
 
-Build *detection*: package.json → Node (``npm install``/``ci``, then
+Build *detection*: package.json → Node (``npm ci/install``, then
 ``npm run build`` and ``npm test`` when those scripts exist);
 pyproject.toml / requirements.txt → Python (throwaway venv, install,
 then ``pytest`` when tests exist, else a ``compileall`` syntax pass);
@@ -41,29 +39,19 @@ exist). Anything else is ``not_detected`` — reported, never faked.
 
 from __future__ import annotations
 
-import contextlib
 import json
-import os
-import shutil
-import signal
-import subprocess
-import tempfile
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import structlog
 
+from apps.api.core.sandbox import (
+    BuildOutcome,
+    LocalSandboxProvider,
+    SandboxProvider,
+    SandboxUnavailable,
+)
+
 log = structlog.get_logger(__name__)
-
-_LOG_TAIL_CHARS = 6_000
-
-
-@dataclass
-class BuildOutcome:
-    status: str  # passed | failed | not_detected | not_run
-    stack: str | None = None
-    log_tail: str = ""
-    commands: list[str] = field(default_factory=list)
 
 
 def detect_stack(files: dict[str, str]) -> str | None:
@@ -82,62 +70,6 @@ def detect_stack(files: dict[str, str]) -> str | None:
     if any(path.endswith(".py") for path in files):
         return "python"
     return None
-
-
-def _clean_env(home: Path) -> dict[str, str]:
-    """Whitelisted child environment — no service secrets, no tokens."""
-    env = {
-        "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
-        "HOME": str(home),
-        "CI": "1",
-        "LANG": "C.UTF-8",
-        "npm_config_audit": "false",
-        "npm_config_fund": "false",
-        "PIP_NO_INPUT": "1",
-    }
-    return env
-
-
-def _run(
-    command: list[str], *, cwd: Path, env: dict[str, str], timeout: int
-) -> tuple[int | None, str]:
-    """Run one command in its own process group; kill the group on timeout.
-
-    Returns (exit_code, combined_output); exit_code is None on timeout.
-    """
-    try:
-        proc = subprocess.Popen(
-            command,
-            cwd=cwd,
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            start_new_session=True,
-        )
-    except OSError as exc:
-        return 127, f"could not start {command[0]}: {exc}"
-    try:
-        out, _ = proc.communicate(timeout=timeout)
-        return proc.returncode, out or ""
-    except subprocess.TimeoutExpired:
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.killpg(proc.pid, signal.SIGKILL)
-        out, _ = proc.communicate()
-        return None, (out or "") + f"\n[command timed out after {timeout}s and was killed]"
-
-
-def _tail(text: str) -> str:
-    return text[-_LOG_TAIL_CHARS:] if len(text) > _LOG_TAIL_CHARS else text
-
-
-def _write_workspace(files: dict[str, str], dest: Path) -> None:
-    for rel, content in files.items():
-        path = (dest / rel).resolve()
-        if not str(path).startswith(str(dest.resolve())):
-            continue  # path traversal in a path name — skip, never write outside
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
 
 
 def _node_commands(files: dict[str, str], root: Path) -> list[tuple[str, list[str], bool]]:
@@ -219,10 +151,13 @@ def run_build(
     *,
     build_timeout_seconds: int = 120,
     install_timeout_seconds: int = 180,
+    provider: SandboxProvider | None = None,
 ) -> BuildOutcome:
-    """Materialise ``files`` in a temp dir and run the detected build.
+    """Build ``files`` inside the configured sandbox. Never raises.
 
-    Never raises: every failure mode is reported in the outcome.
+    Every failure mode is reported in the outcome. When the sandbox
+    cannot run, the status is ``sandbox_unavailable`` and **no customer
+    code is executed anywhere** (fail closed — audit finding C-1).
     """
     stack = detect_stack(files)
     if stack is None:
@@ -231,42 +166,55 @@ def run_build(
             stack=None,
             log_tail="No recognised build system (package.json, Python, go.mod, Cargo.toml).",
         )
-    tool = _STACK_TOOLS[stack]
-    if shutil.which(tool) is None:
+    if provider is None:
+        provider = LocalSandboxProvider()
+    ok, reason = provider.available()
+    if not ok:
+        log.warning("agent_build_sandbox_unavailable", sandbox=provider.name, reason=reason)
+        return BuildOutcome(
+            status="sandbox_unavailable",
+            stack=stack,
+            log_tail=(
+                f"The build sandbox ({provider.name}) is unavailable: {reason}. "
+                "No build commands were executed."
+            ),
+            sandbox=provider.name,
+            isolation=provider.isolation,
+        )
+
+    def plan(root: Path) -> list[tuple[str, list[str], bool]]:
+        return _STACK_COMMANDS[stack](files, root)
+
+    try:
+        return provider.execute(
+            files=files,
+            stack=stack,
+            tool=_STACK_TOOLS[stack],
+            plan=plan,
+            build_timeout_seconds=build_timeout_seconds,
+            install_timeout_seconds=install_timeout_seconds,
+        )
+    except SandboxUnavailable as exc:
+        log.warning("agent_build_sandbox_unavailable", sandbox=provider.name, reason=str(exc))
+        return BuildOutcome(
+            status="sandbox_unavailable",
+            stack=stack,
+            log_tail=(
+                f"The build sandbox ({provider.name}) could not run: {exc}. "
+                "No build commands were executed."
+            ),
+            sandbox=provider.name,
+            isolation=provider.isolation,
+        )
+    except Exception as exc:  # the build step must never crash the agent run
+        log.warning("agent_build_error", error=repr(exc), sandbox=provider.name)
         return BuildOutcome(
             status="not_run",
             stack=stack,
-            log_tail=f"{tool} is not available on this host, so the build could not be run.",
+            log_tail=f"Build step error: {exc}",
+            sandbox=provider.name,
+            isolation=provider.isolation,
         )
-    workdir = Path(tempfile.mkdtemp(prefix="aethermind-build-"))
-    try:
-        _write_workspace(files, workdir)
-        env = _clean_env(workdir)
-        labels: list[str] = []
-        combined: list[str] = []
-        for label, argv, is_install in _STACK_COMMANDS[stack](files, workdir):
-            timeout = install_timeout_seconds if is_install else build_timeout_seconds
-            code, out = _run(argv, cwd=workdir, env=env, timeout=timeout)
-            labels.append(label)
-            combined.append(f"$ {label}\n{out.strip()}")
-            if code is None or code != 0:
-                status = "failed"
-                log.info("agent_build_failed", stack=stack, command=label, exit_code=code)
-                return BuildOutcome(
-                    status=status,
-                    stack=stack,
-                    log_tail=_tail("\n\n".join(combined)),
-                    commands=labels,
-                )
-        log.info("agent_build_passed", stack=stack, commands=labels)
-        return BuildOutcome(
-            status="passed", stack=stack, log_tail=_tail("\n\n".join(combined)), commands=labels
-        )
-    except Exception as exc:  # the build step must never crash the agent run
-        log.warning("agent_build_error", error=repr(exc))
-        return BuildOutcome(status="not_run", stack=stack, log_tail=f"Build step error: {exc}")
-    finally:
-        shutil.rmtree(workdir, ignore_errors=True)
 
 
 __all__ = ["BuildOutcome", "detect_stack", "run_build"]
