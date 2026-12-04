@@ -389,7 +389,18 @@
     localStorage.setItem("am_token", decodeURIComponent(location.hash.slice(10)));
     history.replaceState(null, "", location.pathname);
   }
-  var token = localStorage.getItem("am_token");
+  var token = localStorage.getItem("am_token") || sessionStorage.getItem("am_token");
+  // Session helpers: a session lives in localStorage ("remember me"
+  // sign-in) or sessionStorage (session-only sign-in). Reads check
+  // both; clearing/setting must be aware of both.
+  function clearSession() {
+    localStorage.removeItem("am_token"); sessionStorage.removeItem("am_token");
+    localStorage.removeItem("am_email"); sessionStorage.removeItem("am_email");
+  }
+  function storeToken(t) {
+    if (sessionStorage.getItem("am_token")) sessionStorage.setItem("am_token", t);
+    else localStorage.setItem("am_token", t);
+  }
   if (!token) { location.replace("login.html"); }
 
   function el(id) { return document.getElementById(id); }
@@ -403,7 +414,7 @@
     options.headers = options.headers || {};
     return fetch(API + path, options).then(function (res) {
       if (res.status === 401 && options.jwt) {
-        localStorage.removeItem("am_token");
+        clearSession();
         location.replace("login.html");
         throw new Error("session expired");
       }
@@ -645,7 +656,7 @@
       if (!r.ok) { showMsg("pw-msg", detailOf(r, "Could not change your password."), "err"); return; }
       // The API returns a fresh token; every other session is now dead.
       token = r.data.access_token;
-      localStorage.setItem("am_token", token);
+      storeToken(token);
       el("pw-current").value = ""; el("pw-new").value = "";
       showMsg("pw-msg", "Password changed. Your other sessions have been signed out.", "ok");
     }).catch(function () { showMsg("pw-msg", "Could not reach the API.", "err"); })
@@ -706,8 +717,7 @@
   el("logout-all-btn").addEventListener("click", function () {
     jwtApi("/v1/auth/logout-all", { method: "POST" }).then(function (r) {
       if (!r.ok) { showMsg("sess-msg", detailOf(r, "Could not sign out sessions."), "err"); return; }
-      localStorage.removeItem("am_token");
-      localStorage.removeItem("am_email");
+      clearSession();
       location.replace("login.html");
     }).catch(function () { showMsg("sess-msg", "Could not reach the API.", "err"); });
   });
@@ -722,8 +732,7 @@
       body: JSON.stringify({ password: pw })
     }).then(function (r) {
       if (!r.ok) { showMsg("del-msg", detailOf(r, "Could not delete the account."), "err"); return; }
-      localStorage.removeItem("am_token");
-      localStorage.removeItem("am_email");
+      clearSession();
       localStorage.removeItem("am_active_key");
       location.replace("index.html");
     }).catch(function () { showMsg("del-msg", "Could not reach the API.", "err"); });
@@ -731,8 +740,7 @@
 
   el("logout").addEventListener("click", function () {
     jwtApi("/v1/auth/logout", { method: "POST" }).catch(function () {}).finally(function () {
-      localStorage.removeItem("am_token");
-      localStorage.removeItem("am_email");
+      clearSession();
       location.replace("login.html");
     });
   });

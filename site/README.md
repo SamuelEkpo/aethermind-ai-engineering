@@ -1,8 +1,8 @@
 # AetherMind launch site
 
 Three self-contained pages: inline CSS, no external assets, no build
-step. `index.html` is the launch page (Obsidian design, settled
-pricing); `login.html` is the customer sign-in / registration page and
+step. `index.html` is the launch page (animated aurora design, settled
+pricing); `login.html` is the split-screen customer sign-in / registration page and
 `dashboard.html` the signed-in account view — both call the production
 API at https://aethermind-api-5xm2.onrender.com (see
 `docs/customer-accounts.md` for the accounts design). The dashboard

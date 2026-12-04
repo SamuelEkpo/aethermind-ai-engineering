@@ -7,126 +7,204 @@
 <meta name="description" content="Sign in to your AetherMind account or start a free 14-day trial.">
 <style>
   :root{
-    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
-    --line:#232a30; --line2:#2d363e;
-    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
-    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
-    --warn:#fbbf24; --warn-dim:rgba(251,191,36,.12);
+    --bg:#070912; --panel:#0d0f17; --panel2:#12141f;
+    --line:#23263a; --line2:#2e3252;
+    --text:#eef0fa; --muted:#a6abc4; --faint:#6d7394;
+    --indigo:#3b5bdb; --indigo2:#5b7cfa; --violet:#8b5cf6;
+    --grad:linear-gradient(92deg,#2f3f9e,#3b5bdb 55%,#5b7cfa);
     --err:#f87171; --err-dim:rgba(248,113,113,.12);
+    --ok:#34d399; --ok-dim:rgba(52,211,153,.12);
     --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
-    --radius:12px;
+    --radius:14px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
   body{background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     line-height:1.6;-webkit-font-smoothing:antialiased}
-  a{color:var(--emerald2)}
-  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
-    border-bottom:1px solid var(--line);z-index:10}
-  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px;flex-wrap:wrap}
-  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
-  .brand span{color:var(--emerald2)}
-  .brand .dot{color:var(--emerald)}
-  .nav nav{display:flex;gap:18px;flex-wrap:wrap}
-  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
-  .nav nav a:hover{color:var(--text)}
-  main{padding:72px 0 90px;
-    background:radial-gradient(760px 360px at 50% -80px,rgba(16,185,129,.13),transparent 70%)}
-  .card{max-width:440px;margin:0 auto;background:var(--panel);border:1px solid var(--line);
-    border-radius:var(--radius);padding:30px 28px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
-  .tabs{display:flex;gap:8px;margin-bottom:24px}
-  .tabs button{flex:1;padding:10px;border-radius:9px;border:1px solid var(--line2);
+  a{color:var(--indigo2)}
+
+  .split{display:flex;min-height:100vh}
+
+  /* ---------- left visual panel ---------- */
+  .visual{position:relative;flex:1.15;overflow:hidden;isolation:isolate;
+    background:linear-gradient(178deg,#04060f 0%,#081233 42%,#14236b 74%,#27348c 100%)}
+  .visual::before{content:"";position:absolute;inset:0;z-index:0;
+    background:
+      radial-gradient(560px 300px at 78% 8%,rgba(139,92,246,.28),transparent 65%),
+      radial-gradient(700px 420px at 12% 62%,rgba(59,91,219,.35),transparent 65%),
+      radial-gradient(2px 2px at 22% 18%,rgba(255,255,255,.85),transparent 60%),
+      radial-gradient(1.6px 1.6px at 64% 30%,rgba(255,255,255,.6),transparent 60%),
+      radial-gradient(1.8px 1.8px at 84% 44%,rgba(255,255,255,.5),transparent 60%),
+      radial-gradient(1.4px 1.4px at 40% 8%,rgba(255,255,255,.55),transparent 60%),
+      radial-gradient(1.5px 1.5px at 10% 38%,rgba(255,255,255,.45),transparent 60%);
+    animation:twinkle 7s ease-in-out infinite alternate}
+  @keyframes twinkle{from{opacity:.75}to{opacity:1}}
+  .glow{position:absolute;border-radius:50%;filter:blur(70px);z-index:0;opacity:.5}
+  .glow.a{width:420px;height:420px;left:-120px;top:16%;background:#3b5bdb;
+    animation:drift 16s ease-in-out infinite alternate}
+  .glow.b{width:340px;height:340px;right:-80px;bottom:22%;background:#8b5cf6;
+    animation:drift 20s ease-in-out infinite alternate-reverse}
+  @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(56px,-34px) scale(1.12)}}
+  .waves{position:absolute;left:0;right:0;bottom:-6px;height:300px;z-index:1;overflow:hidden}
+  .waves svg{position:absolute;bottom:0;left:0;width:200%;height:100%}
+  .waves .w1{animation:wave 15s linear infinite;opacity:.5}
+  .waves .w2{animation:wave 24s linear infinite reverse;opacity:.65}
+  .waves .w3{animation:wave 9s linear infinite;opacity:.9}
+  @keyframes wave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .visual-inner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+    justify-content:space-between;padding:34px 42px 44px}
+  .brand{font-weight:800;font-size:1.3rem;letter-spacing:.2px;color:#fff;
+    text-decoration:none;font-family:var(--mono)}
+  .brand span{color:var(--indigo2)} .brand .dot{color:var(--violet)}
+  .visual-copy{max-width:520px}
+  .visual-copy h2{font-size:clamp(2rem,3.6vw,3.1rem);line-height:1.12;
+    letter-spacing:-.5px;color:#fff;margin-bottom:14px}
+  .visual-copy p{color:#c3c9ea;font-size:1.02rem;max-width:440px}
+
+  /* ---------- right form panel ---------- */
+  .formside{flex:1;display:flex;flex-direction:column;background:var(--panel)}
+  .formwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:44px 28px}
+  .formcol{width:100%;max-width:430px}
+  .tabs{display:flex;gap:8px;margin-bottom:26px}
+  .tabs button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line2);
     background:var(--panel2);color:var(--muted);font-weight:600;font-size:.95rem;cursor:pointer}
-  .tabs button.on{background:var(--emerald-dim);border-color:var(--emerald);color:var(--emerald2)}
-  h1{font-size:1.45rem;letter-spacing:-.3px;margin-bottom:6px}
-  .sub{color:var(--muted);font-size:.95rem;margin-bottom:22px}
-  label{display:block;font-size:.86rem;color:var(--muted);margin:14px 0 6px}
-  input{width:100%;padding:12px 14px;border-radius:9px;border:1px solid var(--line2);
-    background:var(--bg2);color:var(--text);font-size:1rem}
-  input:focus{outline:2px solid var(--emerald);outline-offset:1px;border-color:var(--emerald)}
-  .btn{width:100%;margin-top:22px;padding:13px 24px;border-radius:9px;font-weight:600;
-    font-size:1rem;border:1px solid var(--emerald);background:var(--emerald);color:#04150d;cursor:pointer}
+  .tabs button.on{background:rgba(59,91,219,.16);border-color:var(--indigo);color:#cdd8ff}
+  h1{font-size:2rem;letter-spacing:-.4px;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:.97rem;margin-bottom:24px}
+  label{display:block;font-size:.9rem;color:#d6d9ec;margin:16px 0 7px}
+  .field{position:relative}
+  input[type=email],input[type=password],input[type=text]{width:100%;padding:13px 15px;
+    border-radius:10px;border:1px solid transparent;background:#f2f4fa;color:#14172b;
+    font-size:1rem}
+  input::placeholder{color:#8a90a8}
+  input:focus{outline:2px solid var(--indigo2);outline-offset:1px}
+  .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;
+    background:transparent;cursor:pointer;font-size:1.05rem;line-height:1;padding:6px;
+    color:#5a6080}
+  .rowline{display:flex;align-items:center;justify-content:space-between;margin-top:14px;
+    font-size:.9rem}
+  .remember{display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer;
+    font-size:.9rem;margin:0}
+  .remember input{accent-color:var(--indigo);width:16px;height:16px;cursor:pointer}
+  .forgot{color:var(--muted);text-decoration:none}
+  .forgot:hover{color:var(--text)}
+  .btn{width:100%;margin-top:24px;padding:14px 24px;border-radius:10px;font-weight:600;
+    font-size:1.02rem;border:none;background:var(--grad);color:#fff;cursor:pointer;
+    box-shadow:0 10px 26px rgba(59,91,219,.35)}
   .btn:hover{filter:brightness(1.13)}
   .btn[disabled]{opacity:.55;cursor:wait}
-  .msg{display:none;border-radius:9px;padding:12px 14px;font-size:.92rem;margin-top:18px}
-  .social{display:none;margin-top:20px}
+  .social{display:none;margin-top:22px}
   .social .divider{display:flex;align-items:center;gap:12px;color:var(--muted);
-    font-size:.82rem;margin-bottom:14px}
+    font-size:.85rem;margin-bottom:14px}
   .social .divider::before,.social .divider::after{content:"";flex:1;height:1px;
     background:var(--line)}
-  .sbtn{display:block;width:100%;margin-top:10px;padding:12px 24px;border-radius:9px;
-    font-weight:600;text-align:center;text-decoration:none;color:var(--text);
-    background:var(--panel);border:1px solid var(--line)}
-  .sbtn:hover{border-color:var(--emerald)}
+  #social-buttons{display:flex;gap:12px;flex-wrap:wrap}
+  .sbtn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:9px;
+    padding:12px 16px;border-radius:10px;font-weight:600;text-decoration:none;color:var(--text);
+    background:#10121f;border:1px solid var(--line2)}
+  .sbtn:hover{border-color:var(--indigo2)}
+  .sbtn svg{width:19px;height:19px;flex:none}
+  .msg{display:none;border-radius:10px;padding:12px 14px;font-size:.92rem;margin-top:18px}
   .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
-  .msg.ok{display:block;background:var(--emerald-dim);border:1px solid var(--emerald);color:#a7f3d0}
-  .fineprint{margin-top:20px;color:var(--faint);font-size:.85rem}
-  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+  .msg.ok{display:block;background:var(--ok-dim);border:1px solid var(--ok);color:#a7f3d0}
+  .fineprint{margin-top:18px;color:var(--faint);font-size:.86rem}
+  .mini-foot{padding:18px 28px;border-top:1px solid var(--line);color:var(--faint);
+    font-size:.85rem;text-align:center}
+  @media (max-width:900px){
+    .split{flex-direction:column}
+    .visual{flex:none;height:210px}
+    .visual-inner{padding:22px 24px}
+    .visual-copy h2{font-size:1.55rem}
+    .visual-copy p{display:none}
+    .waves{height:120px}
+    .formwrap{padding:30px 22px 40px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .waves svg,.glow,.visual::before{animation:none}
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="wrap nav">
-    <a class="brand" href="index.html">aether<span>mind</span><span class="dot">_</span></a>
-    <nav>
-      <a href="index.html#platform">Platform</a>
-      <a href="index.html#pricing">Pricing</a>
-      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
-      <a href="dashboard.html">Dashboard</a>
-    </nav>
-  </div>
-</header>
+<div class="split">
 
-<main>
-  <div class="wrap">
-    <div class="card">
-      <div class="tabs" role="tablist">
-        <button id="tab-login" class="on" type="button">Sign in</button>
-        <button id="tab-register" type="button">Create account</button>
-      </div>
-      <h1 id="form-title">Welcome back</h1>
-      <p class="sub" id="form-sub">Sign in to manage your API keys, repositories and usage.</p>
-      <form id="auth-form" novalidate>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" autocomplete="email" required>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <button class="btn" id="submit" type="submit">Sign in</button>
-      </form>
-      <div class="social" id="social">
-        <div class="divider">or continue with</div>
-        <div id="social-buttons"></div>
-      </div>
-      <div id="totp-block" hidden>
-        <h1>Two-factor authentication</h1>
-        <p class="sub">Enter the 6-digit code from your authenticator app,
-          or one of your recovery codes.</p>
-        <form id="totp-form" novalidate>
-          <label for="totp-code">Authentication code</label>
-          <input id="totp-code" name="totp-code" type="text" inputmode="text"
-            autocomplete="one-time-code" required>
-          <button class="btn" id="totp-submit" type="submit">Verify and sign in</button>
-        </form>
-        <p class="fineprint"><a href="login.html">Back to sign in</a></p>
-      </div>
-      <div class="msg" id="msg" role="alert"></div>
-      <p class="fineprint" id="mode-note">New to AetherMind? Create an account — the free
-        trial runs for 14 days, no card required.</p>
-      <p class="fineprint">Forgot your password? Password resets are issued by our
-        support team — we do not send reset emails yet.
-        <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20password%20reset">Contact support</a>
-        and we will issue you a one-time reset token.</p>
+  <aside class="visual" aria-hidden="true">
+    <div class="glow a"></div><div class="glow b"></div>
+    <div class="waves">
+      <svg class="w1" viewBox="0 0 2880 300" preserveAspectRatio="none"><path d="M0,190 C240,130 480,250 720,205 C960,160 1200,235 1440,190 C1680,145 1920,250 2160,205 C2400,160 2640,235 2880,190 L2880,300 L0,300 Z" fill="#0a1440"/></svg>
+      <svg class="w2" viewBox="0 0 2880 300" preserveAspectRatio="none"><path d="M0,225 C260,175 520,265 780,230 C1040,195 1300,260 1440,225 C1700,180 1960,265 2220,230 C2480,198 2700,255 2880,225 L2880,300 L0,300 Z" fill="#060b26"/></svg>
+      <svg class="w3" viewBox="0 0 2880 300" preserveAspectRatio="none"><path d="M0,258 C280,215 560,285 840,258 C1120,232 1400,282 1440,258 C1720,215 2000,285 2280,258 C2560,232 2760,278 2880,258 L2880,300 L0,300 Z" fill="#03040c"/></svg>
     </div>
-  </div>
-</main>
+    <div class="visual-inner">
+      <a class="brand" href="index.html">aether<span>mind</span><span class="dot">_</span></a>
+      <div class="visual-copy">
+        <h2>Enter Your Flow State.</h2>
+        <p>Code intelligence for your own repositories — search, generation
+           and a coding agent that proposes review-ready patches, behind one API.</p>
+      </div>
+    </div>
+  </aside>
 
-<footer>
-  <div class="wrap">© 2026 AetherMind — built by Samuel Ekpo. ·
-    <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
-    <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a></div>
-</footer>
+  <div class="formside">
+    <div class="formwrap">
+      <div class="formcol">
+        <div class="tabs" role="tablist">
+          <button id="tab-login" class="on" type="button">Sign in</button>
+          <button id="tab-register" type="button">Create account</button>
+        </div>
+        <h1 id="form-title">Welcome Back!</h1>
+        <p class="sub" id="form-sub">Welcome back! Please enter your details.</p>
+        <form id="auth-form" novalidate>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email"
+            placeholder="Enter your email" required>
+          <label for="password">Password</label>
+          <div class="field">
+            <input id="password" name="password" type="password"
+              autocomplete="current-password" placeholder="Input password" required>
+            <button class="eye" id="pw-eye" type="button"
+              aria-label="Show password" title="Show password">👁</button>
+          </div>
+          <div class="rowline">
+            <label class="remember" for="remember">
+              <input id="remember" type="checkbox" checked> Remember me
+            </label>
+            <a class="forgot" href="#" id="forgot-link">Forgot password?</a>
+          </div>
+          <button class="btn" id="submit" type="submit">Log In</button>
+        </form>
+        <div class="social" id="social">
+          <div class="divider">Or continue with</div>
+          <div id="social-buttons"></div>
+        </div>
+        <div id="totp-block" hidden>
+          <h1>Two-factor authentication</h1>
+          <p class="sub">Enter the 6-digit code from your authenticator app,
+            or one of your recovery codes.</p>
+          <form id="totp-form" novalidate>
+            <label for="totp-code">Authentication code</label>
+            <input id="totp-code" name="totp-code" type="text" inputmode="text"
+              autocomplete="one-time-code" required>
+            <button class="btn" id="totp-submit" type="submit">Verify and sign in</button>
+          </form>
+          <p class="fineprint"><a href="login.html">Back to sign in</a></p>
+        </div>
+        <div class="msg" id="msg" role="alert"></div>
+        <p class="fineprint" id="mode-note">New to AetherMind? Create an account — the free
+          trial runs for 14 days, no card required.</p>
+        <p class="fineprint" id="forgot-note" hidden>Password resets are issued by our
+          support team — we do not send reset emails yet.
+          <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20password%20reset">Contact support</a>
+          and we will issue you a one-time reset token.</p>
+      </div>
+    </div>
+    <div class="mini-foot">© 2026 AetherMind — built by Samuel Ekpo. ·
+      <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
+      <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a></div>
+  </div>
+
+</div>
 
 <script>
   var API = "https://aethermind-api-5xm2.onrender.com";
@@ -142,20 +220,21 @@
   var msg = document.getElementById("msg");
   var form = document.getElementById("auth-form");
   var passwordInput = document.getElementById("password");
+  var rememberInput = document.getElementById("remember");
 
   function setMode(next) {
     mode = next;
     tabLogin.classList.toggle("on", mode === "login");
     tabRegister.classList.toggle("on", mode === "register");
     if (mode === "login") {
-      title.textContent = "Welcome back";
-      sub.textContent = "Sign in to manage your API keys, repositories and usage.";
-      submit.textContent = "Sign in";
+      title.textContent = "Welcome Back!";
+      sub.textContent = "Welcome back! Please enter your details.";
+      submit.textContent = "Log In";
       passwordInput.autocomplete = "current-password";
       note.textContent = "New to AetherMind? Create an account — the free trial runs for 14 days, no card required.";
     } else {
       title.textContent = "Start your free trial";
-      sub.textContent = "Create your account — 14 days free, no card required. Your account starts on the trial tier (200 searches and 25 generations a month).";
+      sub.textContent = "Create your account — 14 days free, no card required. Your account starts on the trial tier (200 searches and 25 generation calls a month).";
       submit.textContent = "Create account";
       passwordInput.autocomplete = "new-password";
       note.textContent = "Already have an account? Sign in instead. Passwords need at least 8 characters.";
@@ -172,9 +251,38 @@
   tabRegister.addEventListener("click", function () { setMode("register"); });
   if (location.hash === "#register") setMode("register");
 
-  // Already signed in? Go straight to the dashboard.
-  if (localStorage.getItem("am_token")) {
+  // Password visibility toggle (reference design's eye icon).
+  var eye = document.getElementById("pw-eye");
+  eye.addEventListener("click", function () {
+    var show = passwordInput.type === "password";
+    passwordInput.type = show ? "text" : "password";
+    eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    eye.title = show ? "Hide password" : "Show password";
+  });
+
+  // Forgot password: reveal the honest support-reset note (no fake
+  // "check your email" flow — resets are support-issued today).
+  document.getElementById("forgot-link").addEventListener("click", function (event) {
+    event.preventDefault();
+    var noteEl = document.getElementById("forgot-note");
+    noteEl.hidden = !noteEl.hidden;
+  });
+
+  // Already signed in? Go straight to the dashboard. Remember-me
+  // sessions live in localStorage; session-only ones in sessionStorage.
+  if (localStorage.getItem("am_token") || sessionStorage.getItem("am_token")) {
     location.replace("dashboard.html");
+  }
+
+  // Remember me ON  -> token persists across browser restarts
+  // (localStorage). OFF -> token lives only for this browser session
+  // (sessionStorage); the dashboard reads both stores.
+  function saveSession(data) {
+    var store = rememberInput.checked ? localStorage : sessionStorage;
+    var other = rememberInput.checked ? sessionStorage : localStorage;
+    other.removeItem("am_token"); other.removeItem("am_email");
+    store.setItem("am_token", data.access_token);
+    store.setItem("am_email", data.user.email);
   }
 
   form.addEventListener("submit", function (event) {
@@ -211,14 +319,13 @@
         document.getElementById("totp-code").focus();
         return;
       }
-      localStorage.setItem("am_token", result.data.access_token);
-      localStorage.setItem("am_email", result.data.user.email);
+      saveSession(result.data);
       location.replace("dashboard.html");
     }).catch(function () {
       showMsg("Could not reach the AetherMind API. Check your connection and try again.", "err");
     }).finally(function () {
       submit.disabled = false;
-      submit.textContent = mode === "login" ? "Sign in" : "Create account";
+      submit.textContent = mode === "login" ? "Log In" : "Create account";
     });
   });
 
@@ -241,8 +348,7 @@
           : "That code did not work. Codes expire every 30 seconds — try the current one, or a recovery code.", "err");
         return;
       }
-      localStorage.setItem("am_token", result.data.access_token);
-      localStorage.setItem("am_email", result.data.user.email);
+      saveSession(result.data);
       location.replace("dashboard.html");
     }).catch(function () {
       showMsg("Could not reach the AetherMind API. Check your connection and try again.", "err");
@@ -255,6 +361,11 @@
   // configured (GET /v1/auth/providers). Nothing configured -> no
   // section, no dead buttons.
   var PROVIDER_LABELS = { google: "Google", github: "GitHub", apple: "Apple" };
+  var PROVIDER_ICONS = {
+    google: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5l-3.9 3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-3.9-3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l3.9-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l3.9 3c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>',
+    apple: '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.03 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.1zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>',
+    github: '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 1.695.81.705 1.71 0 1.155-.015.795-.015 1.44 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>'
+  };
   fetch(API + "/v1/auth/providers").then(function (res) { return res.json(); })
     .then(function (data) {
       var providers = (data && data.providers) || [];
@@ -265,7 +376,7 @@
         var a = document.createElement("a");
         a.className = "sbtn";
         a.href = API + "/v1/auth/oauth/" + p + "/start";
-        a.textContent = "Continue with " + PROVIDER_LABELS[p];
+        a.innerHTML = PROVIDER_ICONS[p] + "<span>" + PROVIDER_LABELS[p] + "</span>";
         box.appendChild(a);
       });
       if (box.children.length) document.getElementById("social").style.display = "block";

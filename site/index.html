@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AetherMind — AI Software Engineering &amp; Programming Intelligence</title>
 <meta name="description" content="AetherMind is a hybrid AI software engineering platform: code intelligence and BM25 repository search over your own code, plus opt-in AI generation, behind one API. Live now.">
+<script>document.documentElement.classList.add("js");</script>
 <style>
   :root{
-    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
-    --line:#232a30; --line2:#2d363e;
-    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
-    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
+    --bg:#070912; --bg2:#0a0d1a; --panel:rgba(17,20,36,.78); --panel2:#12152a;
+    --line:#23263a; --line2:#2e3252;
+    --text:#eef0fa; --muted:#a6abc4; --faint:#6d7394;
+    --emerald:#3b5bdb; --emerald2:#7d9bff; --emerald-dim:rgba(59,91,219,.16);
+    --violet:#8b5cf6;
     --warn:#fbbf24; --warn-dim:rgba(251,191,36,.12);
     --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
-    --radius:12px;
+    --radius:14px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth}
@@ -23,38 +25,72 @@
   a{color:var(--emerald2)}
   .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
   .mono{font-family:var(--mono)}
-  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
-    border-bottom:1px solid var(--line);z-index:10}
+  header{position:sticky;top:0;background:rgba(7,9,18,.92);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);z-index:20}
   .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px;flex-wrap:wrap}
   .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
   .brand span{color:var(--emerald2)}
-  .brand .dot{color:var(--emerald)}
+  .brand .dot{color:var(--violet)}
   .nav nav{display:flex;gap:18px;flex-wrap:wrap}
   .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
   .nav nav a:hover{color:var(--text)}
-  .hero{padding:88px 0 64px;
-    background:radial-gradient(760px 360px at 50% -80px,rgba(16,185,129,.13),transparent 70%)}
-  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+
+  /* ---------- animated futuristic hero ---------- */
+  .hero{position:relative;padding:96px 0 120px;overflow:hidden;isolation:isolate;
+    background:linear-gradient(178deg,#04060f 0%,#081233 46%,#14236b 82%,#1d2c77 100%)}
+  .hero::before{content:"";position:absolute;inset:0;z-index:0;
+    background:
+      radial-gradient(600px 320px at 80% 4%,rgba(139,92,246,.30),transparent 65%),
+      radial-gradient(760px 460px at 8% 58%,rgba(59,91,219,.32),transparent 65%),
+      radial-gradient(2px 2px at 18% 22%,rgba(255,255,255,.85),transparent 60%),
+      radial-gradient(1.6px 1.6px at 58% 14%,rgba(255,255,255,.6),transparent 60%),
+      radial-gradient(1.8px 1.8px at 82% 38%,rgba(255,255,255,.5),transparent 60%),
+      radial-gradient(1.4px 1.4px at 36% 40%,rgba(255,255,255,.5),transparent 60%),
+      radial-gradient(1.5px 1.5px at 92% 12%,rgba(255,255,255,.55),transparent 60%);
+    animation:twinkle 7s ease-in-out infinite alternate}
+  @keyframes twinkle{from{opacity:.75}to{opacity:1}}
+  .hero .orb{position:absolute;border-radius:50%;filter:blur(72px);z-index:0;opacity:.5}
+  .hero .orb.a{width:430px;height:430px;left:-130px;top:8%;background:#3b5bdb;
+    animation:drift 16s ease-in-out infinite alternate}
+  .hero .orb.b{width:340px;height:340px;right:-70px;top:34%;background:#8b5cf6;
+    animation:drift 21s ease-in-out infinite alternate-reverse}
+  @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(58px,-36px) scale(1.12)}}
+  .hero-waves{position:absolute;left:0;right:0;bottom:-6px;height:210px;z-index:0;overflow:hidden}
+  .hero-waves svg{position:absolute;bottom:0;left:0;width:200%;height:100%}
+  .hero-waves .w1{animation:wave 15s linear infinite;opacity:.45}
+  .hero-waves .w2{animation:wave 24s linear infinite reverse;opacity:.6}
+  .hero-waves .w3{animation:wave 9s linear infinite;opacity:.85}
+  @keyframes wave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .hero-grid{position:relative;z-index:2;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
   @media (max-width:880px){.hero-grid{grid-template-columns:1fr}}
-  .badge{display:inline-block;border:1px solid var(--line2);background:var(--panel);
+  .badge{display:inline-block;border:1px solid var(--line2);background:rgba(10,13,26,.66);
     color:var(--muted);border-radius:999px;padding:4px 14px;font-size:.84rem;margin-bottom:20px;font-family:var(--mono)}
   .badge b{color:var(--emerald2);font-weight:600}
   h1{font-size:clamp(2.1rem,5vw,3.3rem);line-height:1.13;letter-spacing:-.5px}
-  h1 .grad{color:var(--emerald2)}
-  .hero p.lede{margin-top:20px;color:var(--muted);font-size:1.1rem;max-width:560px}
+  h1 .grad{background:linear-gradient(90deg,#7d9bff,#b79cff,#5b7cfa,#7d9bff);
+    background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+    animation:gradslide 7s ease-in-out infinite alternate}
+  @keyframes gradslide{from{background-position:0% 50%}to{background-position:100% 50%}}
+  .hero p.lede{margin-top:20px;color:#c3c9ea;font-size:1.1rem;max-width:560px}
   .cta{display:flex;gap:13px;flex-wrap:wrap;margin-top:32px}
-  .btn{display:inline-block;padding:12px 24px;border-radius:9px;text-decoration:none;
-    font-weight:600;font-size:.98rem;border:1px solid var(--line2);color:var(--text);background:var(--panel2)}
-  .btn.primary{background:var(--emerald);border-color:var(--emerald);color:#04150d}
-  .btn:hover{filter:brightness(1.13)}
-  .term{background:#0d1117;border:1px solid var(--line2);border-radius:var(--radius);
-    font-family:var(--mono);font-size:.83rem;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.45)}
-  .term-bar{display:flex;gap:7px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
-  .term-bar i{width:11px;height:11px;border-radius:50%;background:#2a3238;display:inline-block}
-  .term-bar i:first-child{background:#3a2323}.term-bar i:nth-child(2){background:#3a3523}.term-bar i:nth-child(3){background:#14532d}
+  .btn{display:inline-block;padding:12px 24px;border-radius:10px;text-decoration:none;
+    font-weight:600;font-size:.98rem;border:1px solid var(--line2);color:var(--text);
+    background:rgba(18,21,42,.8);transition:transform .25s ease,filter .25s ease}
+  .btn.primary{background:linear-gradient(92deg,#2f3f9e,#3b5bdb 55%,#5b7cfa);
+    border-color:transparent;color:#fff;box-shadow:0 10px 26px rgba(59,91,219,.35)}
+  .btn:hover{filter:brightness(1.15);transform:translateY(-2px)}
+  .term{background:rgba(9,11,23,.88);border:1px solid var(--line2);border-radius:var(--radius);
+    font-family:var(--mono);font-size:.83rem;overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 44px rgba(59,91,219,.18)}
+  .term-bar{display:flex;gap:7px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(18,21,42,.9)}
+  .term-bar i{width:11px;height:11px;border-radius:50%;background:#2a2e4a;display:inline-block}
+  .term-bar i:first-child{background:#4a2438}.term-bar i:nth-child(2){background:#4a3f24}.term-bar i:nth-child(3){background:#274a8f}
   .term-bar span{margin-left:8px;color:var(--faint);font-size:.78rem}
   .term pre{padding:16px 18px;overflow-x:auto;color:#c9d4dc;line-height:1.65;white-space:pre}
-  .term .cm{color:#5f7182}.term .kw{color:var(--emerald2)}.term .str{color:#a5d6a7}
+  .term .cm{color:#5f7182}.term .kw{color:var(--emerald2)}.term .str{color:#b7a6ff}
+
+  /* ---------- sections ---------- */
   section{padding:64px 0}
   section.alt{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   h2{font-size:1.85rem;letter-spacing:-.3px;margin-bottom:10px}
@@ -62,14 +98,18 @@
   .sub{color:var(--muted);max-width:740px;margin-bottom:34px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
   .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;backdrop-filter:blur(6px);
+    transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
+  .card:hover{transform:translateY(-4px);border-color:var(--emerald);
+    box-shadow:0 16px 38px rgba(0,0,0,.4),0 0 26px rgba(59,91,219,.14)}
   .card h3{font-size:1.12rem;margin-bottom:8px}
   .card p{color:var(--muted);font-size:.96rem}
   .tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
     border-radius:6px;padding:2px 9px;margin-bottom:12px;font-family:var(--mono)}
   .tag.live{background:var(--emerald-dim);color:var(--emerald2)}
   .tag.soon{background:var(--warn-dim);color:var(--warn)}
-  .tag.sample{background:rgba(124,156,255,.14);color:#93b4ff}
+  .tag.sample{background:rgba(139,92,246,.16);color:#c4a6ff}
   table{width:100%;border-collapse:collapse;background:var(--panel);
     border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:.95rem}
   th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -79,11 +119,11 @@
   .ok{color:var(--emerald2);font-weight:600;white-space:nowrap}
   ul.checks{list-style:none}
   ul.checks li{padding:6px 0 6px 26px;position:relative;color:var(--muted);font-size:.96rem}
-  ul.checks li::before{content:"▸";position:absolute;left:4px;color:var(--emerald)}
+  ul.checks li::before{content:"▸";position:absolute;left:4px;color:var(--emerald2)}
   ul.checks li b{color:var(--text)}
   .price{font-size:1.7rem;font-weight:800;margin:4px 0 12px}
   .price small{font-size:.9rem;color:var(--muted);font-weight:500}
-  .featured{border-color:var(--emerald);box-shadow:0 0 0 1px var(--emerald) inset}
+  .featured{border-color:var(--emerald);box-shadow:0 0 0 1px var(--emerald) inset,0 0 30px rgba(59,91,219,.16)}
   .note{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--emerald);
     border-radius:10px;padding:18px 20px;color:var(--muted)}
   .note.warn{border-left-color:var(--warn)}
@@ -92,7 +132,7 @@
   .dash{display:grid;grid-template-columns:210px 1fr;border:1px solid var(--line2);
     border-radius:var(--radius);overflow:hidden;background:var(--panel);font-size:.92rem}
   @media (max-width:760px){.dash{grid-template-columns:1fr}.dash aside{display:none}}
-  .dash aside{background:var(--bg2);border-right:1px solid var(--line);padding:20px 16px}
+  .dash aside{background:rgba(9,11,23,.85);border-right:1px solid var(--line);padding:20px 16px}
   .dash aside .brand{font-size:1rem}
   .dash aside ul{list-style:none;margin-top:18px}
   .dash aside li{padding:7px 10px;border-radius:7px;color:var(--muted);font-family:var(--mono);font-size:.85rem}
@@ -102,10 +142,20 @@
   .dash .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
   .dash .stat b{display:block;font-size:1.35rem;font-family:var(--mono)}
   .dash .stat span{color:var(--faint);font-size:.8rem;text-transform:uppercase;letter-spacing:.5px}
-  .dash .bar{height:8px;border-radius:99px;background:#20262b;overflow:hidden;margin-top:8px}
-  .dash .bar i{display:block;height:100%;background:var(--emerald)}
+  .dash .bar{height:8px;border-radius:99px;background:#20263f;overflow:hidden;margin-top:8px}
+  .dash .bar i{display:block;height:100%;background:linear-gradient(90deg,#3b5bdb,#8b5cf6)}
   footer{border-top:1px solid var(--line);padding:34px 0 44px;color:var(--muted);font-size:.92rem}
   footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+  /* ---------- scroll reveal (JS-gated: content is visible without JS) ---------- */
+  html.js .rv{opacity:0;transform:translateY(24px);
+    transition:opacity .7s ease,transform .7s ease}
+  html.js .rv.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion: reduce){
+    .hero::before,.hero .orb,.hero-waves svg,h1 .grad{animation:none}
+    html.js .rv{opacity:1;transform:none;transition:none}
+    .btn,.card{transition:none}
+  }
 </style>
 </head>
 <body>
@@ -128,6 +178,12 @@
 <main id="top">
 
   <div class="hero">
+    <div class="orb a" aria-hidden="true"></div><div class="orb b" aria-hidden="true"></div>
+    <div class="hero-waves" aria-hidden="true">
+      <svg class="w1" viewBox="0 0 2880 210" preserveAspectRatio="none"><path d="M0,130 C240,80 480,175 720,140 C960,105 1200,168 1440,130 C1680,92 1920,175 2160,140 C2400,105 2640,168 2880,130 L2880,210 L0,210 Z" fill="#0a1440"/></svg>
+      <svg class="w2" viewBox="0 0 2880 210" preserveAspectRatio="none"><path d="M0,158 C260,115 520,190 780,162 C1040,134 1300,188 1440,158 C1700,118 1960,192 2220,162 C2480,136 2700,184 2880,158 L2880,210 L0,210 Z" fill="#060b26"/></svg>
+      <svg class="w3" viewBox="0 0 2880 210" preserveAspectRatio="none"><path d="M0,182 C280,148 560,205 840,182 C1120,160 1400,202 1440,182 C1720,148 2000,205 2280,182 C2560,160 2760,200 2880,182 L2880,210 L0,210 Z" fill="#070912"/></svg>
+    </div>
     <div class="wrap hero-grid">
       <div>
         <div class="badge"><b>● Live</b>&nbsp; production API running now</div>
@@ -427,5 +483,19 @@ curl -X POST <span class="str">…/v1/generate</span> \
   </div>
 </footer>
 
+<script>
+  // Scroll reveal: mark blocks, then reveal as they enter the viewport.
+  // Content is fully visible if JS or IntersectionObserver is missing.
+  (function () {
+    var els = document.querySelectorAll("section .card, section h2, section .sub, .dash, table, .note");
+    if (!("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.1 });
+    els.forEach(function (el) { el.classList.add("rv"); io.observe(el); });
+  })();
+</script>
 </body>
 </html>
