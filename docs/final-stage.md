@@ -105,7 +105,26 @@ handling cannot be tested securely end-to-end here (no test GitHub
 App, and subprocess env/askpass plumbing needs its own adversarial
 review). Public-repo ingestion is unaffected.
 
-## 5. Still outstanding (not code)
+## 5. Live verification (2026-12-04, after deploy of this stage)
+
+Verified against the production services by Edith:
+
+- `GET /health/ready` → database ok, Redis ok.
+- `GET /v1/usage` with a customer key → tier, period and allowances
+  returned; counters start at 0 for the new period.
+- `POST /v1/generate {"model": "external"}` → real completion from
+  the OpenRouter free model (`backend_kind: "external"`); the
+  generation counter incremented to 1 afterwards.
+- `POST /v1/repos/ingest` (itsdangerous) → 28 files / 81 chunks;
+  `GET /v1/search?repo_id=…` returned real hits from that repo; the
+  search counter incremented to 1 afterwards.
+- Restart persistence: the repo ingested above was still listed and
+  searchable after a subsequent redeploy restarted the service —
+  restored from the database registry, with no re-ingest.
+  (This section's own deploy is the restart that proved it.)
+- Launch page serves the Obsidian design with the settled pricing.
+
+## 6. Still outstanding (not code)
 
 - Samuel's read-through/approval of the data-handling statement
   (`docs/market-sale.md` §3) — published on the launch page in the
