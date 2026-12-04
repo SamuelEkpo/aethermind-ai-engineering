@@ -63,6 +63,27 @@
 
     <div class="entry">
       <p class="date">2026-12-04</p>
+      <h2>Coding agent, GitHub connection, billing</h2>
+      <ul>
+        <li><b>AetherMind Agent</b> (<code style="font-family:var(--mono)">POST /v1/agent/run</code>
+          and a dashboard section): describe a task and the agent plans it, searches
+          your repo, proposes unified-diff patches, self-reviews them, and runs your
+          build/tests on an isolated copy (one fix round if the build fails).
+          Proposals only — it never writes to your repository.</li>
+        <li><b>Connect GitHub</b> from the dashboard: repo-scope connection (separate
+          from social sign-in) so your own GitHub repositories, including private
+          ones, can be ingested for search and the agent. The token stays
+          server-side and is never shown in the browser. Activates once the
+          operator completes the OAuth-app setup.</li>
+        <li><b>Self-serve upgrades</b>: the dashboard's Plan &amp; billing section now
+          takes upgrades through Paystack hosted checkout, with payment history —
+          active once the operator adds the payment provider key. Google Pay is
+          offered inside Paystack checkout where Paystack has it enabled.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <p class="date">2026-12-04</p>
       <h2>Launch essentials</h2>
       <ul>
         <li>Two-factor authentication (TOTP authenticator apps) with recovery

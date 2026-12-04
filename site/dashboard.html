@@ -68,6 +68,24 @@
   input{width:100%;padding:11px 14px;border-radius:9px;border:1px solid var(--line2);
     background:var(--bg2);color:var(--text);font-size:.98rem}
   input:focus{outline:2px solid var(--emerald);outline-offset:1px;border-color:var(--emerald)}
+  textarea,select{width:100%;padding:11px 14px;border-radius:9px;border:1px solid var(--line2);
+    background:var(--bg2);color:var(--text);font-size:.98rem;font-family:inherit}
+  textarea:focus,select:focus{outline:2px solid var(--emerald);outline-offset:1px;border-color:var(--emerald)}
+  .diff{background:#0a0f0d;border:1px solid var(--line);border-radius:9px;padding:12px 14px;
+    overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.5;white-space:pre;margin:8px 0}
+  .diff .add{color:#34d399;background:rgba(16,185,129,.08);display:block}
+  .diff .del{color:#f87171;background:rgba(248,113,113,.08);display:block}
+  .diff .hunk{color:#7dd3fc;display:block}
+  .diff .meta{color:var(--faint);display:block}
+  .diff .ctx{display:block;color:var(--muted)}
+  .badge-priv{border:1px solid var(--warn);color:var(--warn);border-radius:99px;
+    padding:0 8px;font-size:.72rem;font-family:var(--mono)}
+  .badge-pub{border:1px solid var(--line2);color:var(--muted);border-radius:99px;
+    padding:0 8px;font-size:.72rem;font-family:var(--mono)}
+  .buildlog{background:#0a0f0d;border:1px solid var(--line);border-radius:9px;padding:12px 14px;
+    overflow:auto;max-height:260px;font-family:var(--mono);font-size:.78rem;white-space:pre-wrap;
+    color:var(--muted);margin-top:8px}
+  #gpay-button{min-height:48px;margin-top:10px}
   .msg{display:none;border-radius:9px;padding:12px 14px;font-size:.92rem;margin-top:16px}
   .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
   .msg.ok{display:block;background:var(--emerald-dim);border:1px solid var(--emerald);color:#a7f3d0}
@@ -164,6 +182,54 @@
     </section>
 
     <section>
+      <h2>GitHub</h2>
+      <div class="card">
+        <p style="color:var(--muted)">Connect your GitHub account to let the agent work on your
+          own repositories — including private ones. This is separate from social sign-in:
+          it asks GitHub for repo access, the token stays on our server (it is never shown
+          in this page), and it is only ever used to list and clone <b>your</b> repos into
+          your isolated workspace. Disconnect any time; disconnecting deletes the token.</p>
+        <div id="github-area" style="margin-top:14px"><p class="empty">Loading…</p></div>
+        <div id="github-repos"></div>
+        <div class="msg" id="github-msg" role="alert"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Agent</h2>
+      <div class="card">
+        <p style="color:var(--muted)">Describe a coding task and the AetherMind Agent will plan it,
+          search your repo, and propose patches — then apply them to an <b>isolated copy</b> and
+          run the project's build/tests. The agent <b>never writes to your repository</b>, never
+          commits, and never pushes: patches are proposals for you to review and apply yourself.
+          Each model call the agent makes counts against your monthly generation quota, just
+          like a <code>/v1/generate</code> call.</p>
+        <form id="agent-form" style="margin-top:16px">
+          <div class="row">
+            <div class="grow">
+              <label for="agent-repo">Repository (ingested with the active key)</label>
+              <select id="agent-repo"></select>
+            </div>
+            <div>
+              <label for="agent-steps">Max steps (optional)</label>
+              <input id="agent-steps" type="number" min="1" max="10" placeholder="5" style="width:120px">
+            </div>
+          </div>
+          <label for="agent-task" style="margin-top:14px">Task</label>
+          <textarea id="agent-task" rows="3" maxlength="2000"
+            placeholder="e.g. add input validation to the signup handler"></textarea>
+          <div class="row" style="margin-top:14px">
+            <button class="btn primary" id="agent-run" type="submit">Run agent</button>
+            <small style="color:var(--muted)">A run takes a little while — planning, patching,
+              self-review and a build all happen server-side.</small>
+          </div>
+        </form>
+        <div class="msg" id="agent-msg" role="alert"></div>
+        <div id="agent-result"></div>
+      </div>
+    </section>
+
+    <section>
       <h2>Quickstart</h2>
       <div class="card">
         <p style="color:var(--muted)">Three calls take you from a key to working code intelligence.
@@ -176,6 +242,9 @@
         <p><b>3 · Generate with the external model</b> (only sent to the model
           provider when you ask for it, exactly like this)</p>
         <pre class="snippet" id="qs-generate"></pre>
+        <p><b>4 · Run the coding agent</b> (plans, patches, self-review and a
+          build on an isolated copy — proposals only, it never writes to your repo)</p>
+        <pre class="snippet" id="qs-agent"></pre>
       </div>
     </section>
 
@@ -190,11 +259,19 @@
           <tr><td>Pro</td><td>$45 / month</td><td>10,000</td><td>1,000</td></tr>
           <tr><td>Custom</td><td>Talk to us</td><td colspan="2">Tailored to your agreement</td></tr>
         </table>
-        <p style="color:var(--muted);margin-top:14px">Self-serve card billing is not switched on yet —
-          upgrades are activated by our team, usually the same day. To upgrade, email
-          <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20plan%20upgrade">support</a>
-          with your account email and the plan you want. No charge is made until you confirm the
-          details with us.</p>
+        <div id="billing-actions" style="margin-top:16px"><p class="empty">Loading payment options…</p></div>
+        <div id="gpay-area" hidden>
+          <p style="margin-top:14px"><b>Google Pay</b></p>
+          <div id="gpay-button"></div>
+          <div class="msg" id="gpay-msg" role="alert"></div>
+        </div>
+        <p style="color:var(--muted);margin-top:14px">Payments are processed by Paystack's hosted
+          checkout — your card details never touch our servers. Your plan upgrades the moment
+          Paystack confirms payment (verified server-side and by webhook). Custom plans are
+          arranged with <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">support</a>.</p>
+        <h3 style="margin-top:22px;font-size:1rem">Payment history</h3>
+        <div id="billing-history" style="margin-top:10px"><p class="empty">Loading…</p></div>
+        <div class="msg" id="billing-msg" role="alert"></div>
       </div>
     </section>
 
@@ -436,6 +513,11 @@
       "  -H \"X-API-Key: " + key + "\" \\\n" +
       "  -H \"Content-Type: application/json\" \\\n" +
       "  -d '{\"model\": \"external\", \"prompt\": \"Explain what this function does: ...\"}'";
+    el("qs-agent").textContent =
+      "curl -X POST " + API + "/v1/agent/run \\\n" +
+      "  -H \"X-API-Key: " + key + "\" \\\n" +
+      "  -H \"Content-Type: application/json\" \\\n" +
+      "  -d '{\"repo_id\": \"YOUR_REPO_ID\", \"task\": \"add input validation to the signup handler\"}'";
   }
 
   function loadRepos() {
@@ -446,6 +528,8 @@
     if (!activeKey) {
       area.innerHTML = '<p class="empty">No API key is active in this browser yet, so your repositories cannot be listed here. Create a key above and choose “Use this key in this browser”, or paste a key in the section below. You can always list them via the API: <code>GET /v1/repos</code> with your key.</p>';
       el("u-repos").textContent = "—";
+      lastRepos = [];
+      renderAgentRepos();
       return;
     }
     keyApi("/v1/repos").then(function (r) {
@@ -455,6 +539,8 @@
         return;
       }
       var repos = r.data.repos || [];
+      lastRepos = repos;
+      renderAgentRepos();
       el("u-repos").textContent = repos.length;
       if (!repos.length) {
         area.innerHTML = '<p class="empty">No repositories ingested with the active key yet. Ingest your first public repo below.</p>';
@@ -646,9 +732,324 @@
     });
   });
 
+  // --- GitHub connection --------------------------------------------------
+
+  var lastRepos = [];
+
+  function loadGithub() {
+    jwtApi("/v1/auth/github/status").then(function (r) {
+      var area = el("github-area");
+      if (!r.ok) { area.innerHTML = '<p class="empty">Could not load GitHub status.</p>'; return; }
+      var d = r.data;
+      if (!d.enabled) {
+        area.innerHTML = '<p class="empty">GitHub connection is not switched on for this ' +
+          'deployment yet, so only public-repo ingestion (above) is available.</p>';
+        return;
+      }
+      if (!d.connected) {
+        area.innerHTML = '<button class="btn primary" id="gh-connect" type="button">Connect GitHub</button>' +
+          '<p style="color:var(--muted);margin-top:10px">You will be sent to GitHub to approve repo access.</p>';
+        el("gh-connect").addEventListener("click", function () {
+          jwtApi("/v1/auth/github/connect/start", { method: "POST" }).then(function (res) {
+            if (res.ok) { location.href = res.data.authorize_url; }
+            else { showMsg("github-msg", detailOf(res, "Could not start the GitHub connection."), "err"); }
+          }).catch(function () { showMsg("github-msg", "Could not reach the API.", "err"); });
+        });
+        el("github-repos").innerHTML = "";
+        return;
+      }
+      area.innerHTML = '<p>Connected as <b class="mono">' + escapeHtml(d.github_login) + '</b> · ' +
+        '<button class="btn small danger" id="gh-disconnect" type="button">Disconnect</button></p>';
+      el("gh-disconnect").addEventListener("click", function () {
+        jwtApi("/v1/auth/github/connect", { method: "DELETE" }).then(function (res) {
+          if (res.ok) { showMsg("github-msg", "GitHub disconnected. The stored token was deleted.", "ok"); loadGithub(); }
+          else { showMsg("github-msg", detailOf(res, "Could not disconnect."), "err"); }
+        }).catch(function () { showMsg("github-msg", "Could not reach the API.", "err"); });
+      });
+      loadGithubRepos();
+    }).catch(function () { el("github-area").innerHTML = '<p class="empty">Could not reach the API.</p>'; });
+  }
+
+  function loadGithubRepos() {
+    var area = el("github-repos");
+    area.innerHTML = '<p class="empty">Loading your GitHub repositories…</p>';
+    jwtApi("/v1/auth/github/repos").then(function (r) {
+      if (!r.ok) { area.innerHTML = '<p class="empty">' + escapeHtml(detailOf(r, "Could not list your GitHub repositories.")) + "</p>"; return; }
+      var repos = r.data.repos || [];
+      if (!repos.length) { area.innerHTML = '<p class="empty">No repositories found on the connected account.</p>'; return; }
+      var rows = repos.map(function (repo) {
+        var badge = repo.private ? '<span class="badge-priv">private</span>' : '<span class="badge-pub">public</span>';
+        return "<tr><td><code>" + escapeHtml(repo.full_name) + "</code> " + badge +
+          "</td><td>" + escapeHtml(repo.language || "—") + "</td><td>" +
+          '<button class="btn small" data-gh-ingest="' + escapeHtml(repo.full_name) + '" type="button">Use with Agent</button></td></tr>';
+      }).join("");
+      area.innerHTML = "<table><tr><th>Repository</th><th>Language</th><th></th></tr>" + rows + "</table>" +
+        '<p style="color:var(--muted);margin-top:8px">“Use with Agent” clones the repo into the workspace of the API key active in this browser.</p>';
+      area.querySelectorAll("[data-gh-ingest]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (!localStorage.getItem("am_active_key")) {
+            showMsg("github-msg", "Activate one of your API keys in this browser first (section below), so the repo lands in that key's workspace.", "err");
+            return;
+          }
+          btn.disabled = true; btn.textContent = "Cloning…";
+          jwtApi("/v1/auth/github/repos/ingest", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-API-Key": localStorage.getItem("am_active_key") },
+            body: JSON.stringify({ full_name: btn.getAttribute("data-gh-ingest") })
+          }).then(function (res) {
+            if (res.ok) {
+              showMsg("github-msg", "Ingested " + res.data.git_url + " — " + res.data.files_indexed + " files indexed. It is now available to the Agent.", "ok");
+              loadRepos();
+            } else { showMsg("github-msg", detailOf(res, "Ingestion failed."), "err"); }
+          }).catch(function () { showMsg("github-msg", "Could not reach the API.", "err"); })
+            .finally(function () { btn.disabled = false; btn.textContent = "Use with Agent"; });
+        });
+      });
+    }).catch(function () { area.innerHTML = '<p class="empty">Could not reach the API.</p>'; });
+  }
+
+  // --- Agent ----------------------------------------------------------------
+
+  function renderAgentRepos() {
+    var select = el("agent-repo");
+    if (!lastRepos.length) {
+      select.innerHTML = '<option value="">No repositories ingested with the active key yet</option>';
+      return;
+    }
+    select.innerHTML = lastRepos.map(function (repo) {
+      return '<option value="' + escapeHtml(repo.repo_id) + '">' + escapeHtml(repo.git_url) + "</option>";
+    }).join("");
+  }
+
+  function renderDiff(diff) {
+    return diff.split("\n").map(function (line) {
+      var cls = "ctx";
+      if (line.indexOf("@@") === 0) cls = "hunk";
+      else if (line.indexOf("+++") === 0 || line.indexOf("---") === 0) cls = "meta";
+      else if (line.charAt(0) === "+") cls = "add";
+      else if (line.charAt(0) === "-") cls = "del";
+      return '<span class="' + cls + '">' + escapeHtml(line) + "</span>";
+    }).join("");
+  }
+
+  el("agent-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var repoId = el("agent-repo").value;
+    var task = el("agent-task").value.trim();
+    if (!localStorage.getItem("am_active_key")) {
+      showMsg("agent-msg", "Activate one of your API keys in this browser first (section below).", "err"); return;
+    }
+    if (!repoId) { showMsg("agent-msg", "Ingest a repository first — the agent needs one of your repos to work on.", "err"); return; }
+    if (task.length < 3) { showMsg("agent-msg", "Describe the task first.", "err"); return; }
+    var btn = el("agent-run");
+    btn.disabled = true; btn.textContent = "Agent is working…";
+    showMsg("agent-msg", "", "");
+    el("agent-result").innerHTML = "";
+    var body = { repo_id: repoId, task: task, build: true };
+    var steps = parseInt(el("agent-steps").value, 10);
+    if (steps >= 1 && steps <= 10) body.max_steps = steps;
+    keyApi("/v1/agent/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) {
+        var d = r.data && r.data.detail;
+        var message;
+        if (r.status === 429) {
+          message = "Your monthly generation quota is used up — the agent's model calls count against it. " +
+            ((d && d.message) || "Quota resets on the 1st of next month, or upgrade your plan below.");
+        } else if (r.status === 404) {
+          message = "That repository is not ingested under the active key. Ingest it above first.";
+        } else if (r.status === 503) {
+          message = "The model provider is not available right now, so the agent cannot run.";
+        } else if (r.status === 502) {
+          message = "The model provider failed during the run. Please try again in a little while.";
+        } else {
+          message = detailOf(r, "The agent run failed.");
+        }
+        showMsg("agent-msg", message, "err");
+        return;
+      }
+      renderAgentResult(r.data);
+      loadUsage();
+    }).catch(function () { showMsg("agent-msg", "Could not reach the API.", "err"); })
+      .finally(function () { btn.disabled = false; btn.textContent = "Run agent"; });
+  });
+
+  function renderAgentResult(d) {
+    var html = "";
+    html += "<h3 style='margin-top:20px'>Plan</h3><ol style='margin:8px 0 0 20px;color:var(--muted)'>" +
+      d.plan.map(function (s) { return "<li>" + escapeHtml(s.title) + "</li>"; }).join("") + "</ol>";
+    if (d.notes && d.notes.length) {
+      html += '<div class="msg ok" style="display:block">' + d.notes.map(escapeHtml).join("<br>") + "</div>";
+    }
+    html += "<h3 style='margin-top:20px'>Proposed patches</h3>";
+    if (!d.patches.length) {
+      html += '<p class="empty">The agent produced no patches for this task. The plan and notes above explain what happened.</p>';
+    }
+    d.patches.forEach(function (patch, idx) {
+      html += '<div class="card" style="margin-top:12px"><p><code>' + escapeHtml(patch.file) + "</code></p>" +
+        "<p style='color:var(--muted)'>" + escapeHtml(patch.explanation) + "</p>" +
+        '<div class="diff">' + renderDiff(patch.diff) + "</div>" +
+        '<button class="btn small" data-copy-patch="' + idx + '" type="button">Copy patch</button></div>';
+    });
+    html += "<h3 style='margin-top:20px'>Self-review</h3><p style='color:var(--muted)'>" +
+      escapeHtml(d.review_notes || "—") + "</p>";
+    var b = d.build || { status: "not_run" };
+    var buildLabel = { passed: "Build passed", failed: "Build failed", not_detected: "No build system detected", not_run: "Build not run" }[b.status] || b.status;
+    html += "<h3 style='margin-top:20px'>Build</h3><p><span class='pill'>" + escapeHtml(buildLabel) + "</span>" +
+      (b.stack ? ' <span style="color:var(--muted)">stack: ' + escapeHtml(b.stack) + "</span>" : "") +
+      (b.fix_attempted ? ' <span style="color:var(--muted)">(one fix round was attempted)</span>' : "") + "</p>";
+    if (b.log_tail) html += '<div class="buildlog">' + escapeHtml(b.log_tail) + "</div>";
+    html += '<p style="color:var(--muted);margin-top:14px">Usage: ' + d.usage.llm_calls +
+      " model calls charged to your generation quota · " + d.usage.steps_completed +
+      " steps completed. Nothing was written to your repository — apply the patches yourself if you approve them.</p>";
+    el("agent-result").innerHTML = html;
+    el("agent-result").querySelectorAll("[data-copy-patch]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var patch = d.patches[parseInt(btn.getAttribute("data-copy-patch"), 10)];
+        if (navigator.clipboard && patch) {
+          navigator.clipboard.writeText(patch.diff).then(function () {
+            btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy patch"; }, 1600);
+          });
+        }
+      });
+    });
+  }
+
+  // --- Billing ---------------------------------------------------------------
+
+  var gpayState = { plan: "pro" };
+
+  function loadBilling() {
+    jwtApi("/v1/auth/billing/plans").then(function (r) {
+      var area = el("billing-actions");
+      if (!r.ok) { area.innerHTML = '<p class="empty">Could not load payment options.</p>'; return; }
+      var d = r.data;
+      if (!d.paystack_configured) {
+        area.innerHTML = '<p class="empty">Online upgrade checkout is not switched on yet on this ' +
+          'deployment (the operator has not added the payment provider key), so upgrades are still ' +
+          'arranged with <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20plan%20upgrade">support</a>. ' +
+          'Your current plan and usage above are unaffected.</p>';
+      } else {
+        var buttons = d.plans.filter(function (p) { return p.purchasable; }).map(function (p) {
+          var price = "$" + (p.amount_minor / 100).toFixed(0);
+          return '<button class="btn primary" data-checkout="' + p.plan + '" type="button" style="margin-right:10px">' +
+            "Upgrade to " + p.plan.charAt(0).toUpperCase() + p.plan.slice(1) + " — " + price + "/mo</button>";
+        }).join("");
+        area.innerHTML = buttons +
+          (d.google_pay_via_paystack
+            ? '<p style="color:var(--muted);margin-top:10px">Google Pay is available inside the Paystack checkout on supported devices.</p>'
+            : "");
+        area.querySelectorAll("[data-checkout]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            btn.disabled = true; btn.textContent = "Opening checkout…";
+            jwtApi("/v1/auth/billing/checkout", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ plan: btn.getAttribute("data-checkout") })
+            }).then(function (res) {
+              if (res.ok) { location.href = res.data.authorization_url; }
+              else {
+                showMsg("billing-msg", detailOf(res, "Could not open checkout."), "err");
+                btn.disabled = false; btn.textContent = "Try again";
+              }
+            }).catch(function () {
+              showMsg("billing-msg", "Could not reach the API.", "err");
+              btn.disabled = false;
+            });
+          });
+        });
+      }
+      if (d.google_pay && d.google_pay.available) { setupGooglePay(d.google_pay); }
+    }).catch(function () { el("billing-actions").innerHTML = '<p class="empty">Could not reach the API.</p>'; });
+    loadBillingHistory();
+  }
+
+  function loadBillingHistory() {
+    jwtApi("/v1/auth/billing/history").then(function (r) {
+      var area = el("billing-history");
+      if (!r.ok) { area.innerHTML = '<p class="empty">Could not load payment history.</p>'; return; }
+      var rows = r.data.transactions || [];
+      if (!rows.length) { area.innerHTML = '<p class="empty">No payments yet.</p>'; return; }
+      var html = rows.map(function (t) {
+        return "<tr><td>" + new Date(t.created_at).toLocaleDateString("en-GB") + "</td><td>" +
+          escapeHtml(t.plan) + "</td><td>" + escapeHtml(t.provider) + "</td><td>$" +
+          (t.amount_minor / 100).toFixed(2) + "</td><td>" + escapeHtml(t.status) + "</td></tr>";
+      }).join("");
+      area.innerHTML = "<table><tr><th>Date</th><th>Plan</th><th>Provider</th><th>Amount</th><th>Status</th></tr>" + html + "</table>";
+    }).catch(function () { el("billing-history").innerHTML = '<p class="empty">Could not reach the API.</p>'; });
+  }
+
+  function setupGooglePay(info) {
+    // Google Pay via the configured processor (Stripe gateway
+    // tokenisation). TEST environment until the operator completes
+    // the production merchant/domain setup — see the billing docs.
+    el("gpay-area").hidden = false;
+    var script = document.createElement("script");
+    script.src = "https://pay.google.com/gp/p/js/pay.js";
+    script.onload = function () {
+      var client = new google.payments.api.PaymentsClient({ environment: info.environment });
+      var request = {
+        apiVersion: 2, apiVersionMinor: 0,
+        allowedPaymentMethods: [{
+          type: "CARD",
+          parameters: { allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD"] },
+          tokenizationSpecification: {
+            type: "PAYMENT_GATEWAY",
+            parameters: { gateway: "stripe", "stripe:version": "2020-08-27", "stripe:publishableKey": info.gateway_merchant_id }
+          }
+        }],
+        merchantInfo: { merchantName: info.merchant_name },
+        transactionInfo: { totalPriceStatus: "FINAL", totalPrice: "45.00", currencyCode: "USD" }
+      };
+      client.isReadyToPay({ apiVersion: 2, apiVersionMinor: 0, allowedPaymentMethods: request.allowedPaymentMethods })
+        .then(function (ready) {
+          if (!ready.result) { el("gpay-area").hidden = true; return; }
+          var button = client.createButton({ onClick: function () {
+            client.loadPaymentData(request).then(function (paymentData) {
+              var tokenJson = paymentData.paymentMethodData.tokenizationData.token;
+              var tokenId = JSON.parse(tokenJson).id;
+              jwtApi("/v1/auth/billing/googlepay/charge", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ plan: gpayState.plan, payment_token: tokenId })
+              }).then(function (res) {
+                if (res.ok) {
+                  showMsg("gpay-msg", "Payment confirmed — your plan has been upgraded.", "ok");
+                  loadAccount(); loadUsage(); loadBillingHistory();
+                } else { showMsg("gpay-msg", detailOf(res, "The Google Pay charge did not succeed."), "err"); }
+              }).catch(function () { showMsg("gpay-msg", "Could not reach the API.", "err"); });
+            }).catch(function () { showMsg("gpay-msg", "Google Pay was cancelled.", "err"); });
+          }});
+          el("gpay-button").appendChild(button);
+        }).catch(function () { el("gpay-area").hidden = true; });
+    };
+    script.onerror = function () { el("gpay-area").hidden = true; };
+    document.head.appendChild(script);
+  }
+
+  // Return fragments from GitHub connect / Paystack checkout.
+  if (location.hash.indexOf("#github=connected") === 0) {
+    showMsg("page-msg", "GitHub connected. Your repositories are listed in the GitHub section below.", "ok");
+    history.replaceState(null, "", location.pathname);
+  } else if (location.hash.indexOf("#github=error") === 0) {
+    showMsg("page-msg", "GitHub connection did not complete. Please try again.", "err");
+    history.replaceState(null, "", location.pathname);
+  } else if (location.hash.indexOf("#payment=success") === 0) {
+    showMsg("page-msg", "Payment confirmed — your plan has been upgraded.", "ok");
+    history.replaceState(null, "", location.pathname);
+  } else if (location.hash.indexOf("#payment=") === 0) {
+    showMsg("page-msg", "The payment did not complete. No upgrade was applied.", "err");
+    history.replaceState(null, "", location.pathname);
+  }
+
   loadAccount();
   loadUsage();
   loadRepos();
+  loadGithub();
+  loadBilling();
   load2fa();
 </script>
 

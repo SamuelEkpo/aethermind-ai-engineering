@@ -186,6 +186,17 @@ curl -X POST <span class="str">…/v1/generate</span> \
         </div>
         <div class="card">
           <div class="tag live">Live</div>
+          <h3>Coding agent</h3>
+          <p>Give the agent a task in plain language. It plans the work,
+             searches your repo, and proposes <b>review-ready patches</b> —
+             then applies them to an isolated copy and runs your build/tests
+             so you see whether they hold up. It <b>never writes to your
+             repository</b> and never commits: you review the patches and
+             apply them yourself. Connect GitHub from your dashboard and it
+             can work on your private repos too.</p>
+        </div>
+        <div class="card">
+          <div class="tag live">Live</div>
           <h3>Keys, quotas &amp; usage</h3>
           <p>Per-customer API keys with rate limits and <b>monthly quotas
              enforced in code</b> — check your tier and remaining allowance
@@ -261,6 +272,15 @@ curl -X POST <span class="str">…/v1/generate</span> \
         <tr><td><code>POST /v1/generate</code></td>
             <td>Text generation through the model router; external model only when explicitly requested.</td>
             <td class="ok">Live</td></tr>
+        <tr><td><code>POST /v1/agent/run</code></td>
+            <td>The coding agent: plan → retrieve → patch proposals → self-review → build check on an isolated copy. Proposals only — it never writes to your repo.</td>
+            <td class="ok">Live</td></tr>
+        <tr><td><code>POST /v1/auth/github/connect/start</code></td>
+            <td>Connect GitHub (repo scope) so your own GitHub repos — including private ones — can be ingested for search and the agent.</td>
+            <td class="ok">Live</td></tr>
+        <tr><td><code>POST /v1/auth/billing/checkout</code></td>
+            <td>Self-serve plan upgrades via Paystack hosted checkout (Google Pay inside checkout where available).</td>
+            <td class="ok">Live</td></tr>
         <tr><td><code>GET /v1/usage</code></td>
             <td>Your tier, current period, and used/remaining monthly allowances.</td>
             <td class="ok">Live</td></tr>
@@ -332,8 +352,10 @@ curl -X POST <span class="str">…/v1/generate</span> \
       <p style="margin-top:22px;color:var(--muted)">Getting a key is self-service:
          <a href="login.html#register">create your account</a>, sign in to your
          dashboard, and mint your first API key — it is shown once, so store it
-         safely. Tier upgrades beyond the trial are arranged with us for now —
-         <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20upgrade">email the founder</a>.</p>
+         safely. Tier upgrades run through the dashboard's Paystack checkout
+         (with Google Pay inside checkout where available) once online payments
+         are switched on; Custom is arranged with
+         <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">support</a>.</p>
     </div>
   </section>
 
@@ -373,9 +395,13 @@ curl -X POST <span class="str">…/v1/generate</span> \
     <div class="wrap">
       <h2>Honest <span class="accent">limits</span></h2>
       <div class="note warn">
-        <b>v1 boundaries, stated plainly:</b> ingestion covers
-        <b>public git repositories only</b> (private-repo support is designed
-        but not yet shipped); a repository is indexed as of ingest time —
+        <b>v1 boundaries, stated plainly:</b> ingestion covers public git
+        repositories, plus <b>your own GitHub repositories (including
+        private ones)</b> when you use Connect GitHub from the dashboard —
+        that connection activates once the operator finishes its setup;
+        the agent's build step runs your project's own build scripts in an
+        isolated copy on our server (see the agent docs for exactly what
+        that does and does not isolate); a repository is indexed as of ingest time —
         re-ingest to refresh it; generation on the free provider tier is
         subject to the provider's daily free cap (about 50 requests/day)
         until paid credit is added; the 14-day trial is a commercial term —
