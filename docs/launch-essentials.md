@@ -117,6 +117,29 @@ Everything except delivery is designed, mirroring the OAuth pattern
 Until step 4, registration stays open without verification — the
 current honest position, already stated in the privacy policy.
 
+## Live verification (2026-12-04, after deploy of this pass)
+
+Verified against production by Edith (15/15 checks):
+
+- New pages serve: status, terms, privacy, changelog (200).
+- Throwaway account `edith-final-20261204@aethermind-test.dev`:
+  registered; created a key; `X-Quota-Tier: trial` and
+  `X-Quota-Searches-Limit: 200` headers present on `/v1/usage`
+  (values match the real counters — Samuel's own key shows
+  searches used 2 / generations used 1 for the period);
+- TOTP enrolled and confirmed live; password login then stopped at
+  the challenge (no session issued); challenge + next-step code
+  produced a working session;
+- change-password succeeded and the old password was rejected;
+- the account then deleted **itself** via `DELETE /v1/auth/me` —
+  afterwards login returns 401 and the deleted key returns 401, so
+  no throwaway data from this pass remains in production.
+  (The two accounts from the earlier accounts-pass verification —
+  `edith-verify-20261204@…` and `edith-verify2-20261204@…` — predate
+  self-service deletion and are still in the database; they hold no
+  active keys. Samuel/admin can remove them, or they can self-delete
+  via support-issued resets.)
+
 ## Also outstanding (Samuel-only, unchanged by this pass)
 
 - OAuth provider credentials (docs/oauth-setup.md) — Google/GitHub
