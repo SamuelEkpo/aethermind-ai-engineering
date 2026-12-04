@@ -183,6 +183,100 @@ class Settings(BaseSettings):
     ingest_max_repo_bytes: int = Field(default=50 * 1024 * 1024, ge=1024)
     ingest_clone_timeout_seconds: int = Field(default=120, ge=1, le=600)
 
+    # --- Coding agent (POST /v1/agent/run) ---
+    # The agent plans a coding task against a customer's own ingested
+    # repo, retrieves code with the repo's BM25 index, and proposes
+    # unified-diff patches for human review. It never writes to the
+    # customer's repository and never executes code. Every LLM call it
+    # makes is charged 1:1 against the caller's monthly *generation*
+    # quota (see apps/api/core/agent.py and docs/agent.md).
+    # ECONOMY MATTERS: the production external provider is OpenRouter's
+    # free tier, which allows roughly 50 generations/day account-wide,
+    # so the caps below are deliberately tight. A default run costs at
+    # most 1 (plan) + max_steps (act) + 1 (review) = 7 LLM calls.
+    agent_enabled: bool = True
+    agent_max_steps_default: int = Field(default=5, ge=1, le=10)
+    agent_max_steps_cap: int = Field(default=10, ge=1, le=10)
+    agent_max_llm_calls: int = Field(default=12, ge=1, le=50)
+    agent_chunks_per_step: int = Field(default=5, ge=1, le=20)
+    agent_max_new_tokens: int = Field(default=1200, ge=64, le=4096)
+
+    # --- Agent build step ---
+    # After proposing patches, the agent can apply them to an isolated
+    # copy of the repo and run the project's build/tests (see
+    # apps/api/core/build_runner.py and docs/agent.md for the honest
+    # sandboxing story). Hard timeouts bound every command; a failed
+    # build gets exactly one LLM fix round.
+    agent_build_enabled: bool = True
+    agent_build_timeout_seconds: int = Field(default=120, ge=10, le=600)
+    agent_build_install_timeout_seconds: int = Field(default=180, ge=10, le=900)
+
+    # --- GitHub connection (repo access, distinct from social login) ---
+    # "Connect GitHub" is an OAuth App flow with `repo` scope, separate
+    # from the GitHub *social login* app above: the social app must
+    # never hold repo access. The resulting access token is stored
+    # server-side only (user store), is never returned to the frontend,
+    # and is used solely to list and clone that customer's own repos.
+    # Enabled only when both vars are set; see docs/private-repos.md.
+    github_connect_client_id: str = Field(
+        default="", validation_alias=AliasChoices("GITHUB_CONNECT_CLIENT_ID")
+    )
+    github_connect_client_secret: str = Field(
+        default="", validation_alias=AliasChoices("GITHUB_CONNECT_CLIENT_SECRET")
+    )
+
+    # --- Billing: Paystack (plan upgrades) ---
+    # Env-gated exactly like Skyline's adapter: with no secret key set,
+    # the billing endpoints report "not configured" and no charge path
+    # exists. Use a TEST secret key (sk_test_...) for the test run —
+    # see docs/payments-setup.md. Amounts are verified server-side
+    # against the plan table on both the callback and the webhook, and
+    # webhook processing is idempotent by transaction reference.
+    paystack_secret_key: str = Field(
+        default="", validation_alias=AliasChoices("PAYSTACK_SECRET_KEY")
+    )
+    paystack_base_url: str = Field(
+        default="https://api.paystack.co", validation_alias=AliasChoices("PAYSTACK_BASE_URL")
+    )
+    # Google Pay inside Paystack's hosted checkout: Paystack supports
+    # Google Pay (NG/KE/GH/ZA businesses, Visa/Mastercard) once the
+    # channel is enabled in the Paystack Dashboard — it runs on
+    # Paystack's own Google merchant profile, so no Google Console
+    # setup is needed for this route. Set this flag AFTER enabling the
+    # channel there, and checkout initialisation will offer
+    # google_pay alongside card. See docs/payments-setup.md.
+    paystack_google_pay_channel: bool = Field(
+        default=False, validation_alias=AliasChoices("PAYSTACK_GOOGLE_PAY_CHANNEL")
+    )
+
+    # --- Billing: Google Pay (via a supporting processor) ---
+    # Google Pay itself never charges a card: it tokenises through a
+    # payment processor. Paystack does not process Google Pay tokens,
+    # so the processor here is Stripe (GOOGLE_PAY_PROCESSOR=stripe).
+    # The web button runs in TEST environment until a production
+    # merchant setup exists; the server charge path exists only when a
+    # processor + its secret key are configured, and reports
+    # not-configured honestly otherwise. See docs/payments-setup.md.
+    google_pay_enabled: bool = Field(
+        default=False, validation_alias=AliasChoices("GOOGLE_PAY_ENABLED")
+    )
+    google_pay_environment: str = Field(
+        default="TEST", validation_alias=AliasChoices("GOOGLE_PAY_ENVIRONMENT")
+    )
+    google_pay_merchant_name: str = Field(
+        default="AetherMind", validation_alias=AliasChoices("GOOGLE_PAY_MERCHANT_NAME")
+    )
+    google_pay_processor: str = Field(
+        default="", validation_alias=AliasChoices("GOOGLE_PAY_PROCESSOR")
+    )
+    stripe_secret_key: str = Field(default="", validation_alias=AliasChoices("STRIPE_SECRET_KEY"))
+    stripe_publishable_key: str = Field(
+        default="", validation_alias=AliasChoices("STRIPE_PUBLISHABLE_KEY")
+    )
+    stripe_base_url: str = Field(
+        default="https://api.stripe.com", validation_alias=AliasChoices("STRIPE_BASE_URL")
+    )
+
     # --- Model ---
     model_checkpoint_dir: str = "training/checkpoints"
     tokenizer_vocab_size: int = 32000
@@ -233,6 +327,27 @@ class Settings(BaseSettings):
         ):
             enabled.append("apple")
         return enabled
+
+    @property
+    def github_connect_enabled(self) -> bool:
+        """Connect-GitHub OAuth app fully configured (id + secret)."""
+        return bool(self.github_connect_client_id and self.github_connect_client_secret)
+
+    @property
+    def paystack_configured(self) -> bool:
+        return bool(self.paystack_secret_key)
+
+    @property
+    def google_pay_processor_configured(self) -> bool:
+        """A processor that can actually charge a Google Pay token."""
+        if self.google_pay_processor == "stripe":
+            return bool(self.stripe_secret_key and self.stripe_publishable_key)
+        return False
+
+    @property
+    def google_pay_available(self) -> bool:
+        """Google Pay button may be offered (processor can charge tokens)."""
+        return self.google_pay_enabled and self.google_pay_processor_configured
 
     @property
     def api_key_tier_map(self) -> dict[str, str]:
