@@ -155,10 +155,62 @@ def get_current_user(request: Request) -> UserRecord:
     user_id = payload.get("sub")
     if not isinstance(user_id, str):
         raise HTTPException(status_code=401, detail="Invalid or expired session.")
-    user = get_user_store(request).get_user_by_id(user_id)
+    store = get_user_store(request)
+    user = store.get_user_by_id(user_id)
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Invalid or expired session.")
+    # Session invalidation (logout-all / password change): tokens issued
+    # before the recorded cutoff are dead, even if unexpired. Compared
+    # at whole-second granularity (JWT iat is whole seconds): a token
+    # minted in the same second as the invalidation survives, so a
+    # fresh login immediately after a logout-all is never stillborn;
+    # anything older dies.
+    valid_after = store.get_tokens_valid_after(user_id)
+    if valid_after is not None:
+        iat = payload.get("iat")
+        cutoff = int(datetime.fromisoformat(valid_after).timestamp())
+        if not isinstance(iat, (int, float)) or int(iat) < cutoff:
+            raise HTTPException(status_code=401, detail="Invalid or expired session.")
     return user
+
+
+def invalidate_sessions(request: Request, user_id: str) -> None:
+    """Kill every session issued so far for this user (stateless-JWT style)."""
+    get_user_store(request).set_tokens_valid_after(user_id, datetime.now(UTC).isoformat())
+
+
+# ---------------------------------------------------------------------------
+# TOTP login challenges
+# ---------------------------------------------------------------------------
+
+_CHALLENGE_TYPE = "totp_challenge"
+CHALLENGE_TTL_MINUTES = 5
+
+
+def create_totp_challenge(user: UserRecord) -> str:
+    """A short-lived, single-purpose token: password proven, TOTP pending."""
+    now = datetime.now(UTC)
+    payload = {
+        "sub": user.id,
+        "type": _CHALLENGE_TYPE,
+        "iat": now,
+        "exp": now + timedelta(minutes=CHALLENGE_TTL_MINUTES),
+    }
+    return jwt.encode(payload, settings.secret_key, algorithm=_JWT_ALGORITHM)
+
+
+def decode_totp_challenge(token: str) -> str:
+    """Return the user id a challenge token names; uniform 401 otherwise."""
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[_JWT_ALGORITHM])
+    except jwt.PyJWTError as exc:
+        raise HTTPException(status_code=401, detail="Invalid or expired code.") from exc
+    if payload.get("type") != _CHALLENGE_TYPE:
+        raise HTTPException(status_code=401, detail="Invalid or expired code.")
+    user_id = payload.get("sub")
+    if not isinstance(user_id, str):
+        raise HTTPException(status_code=401, detail="Invalid or expired code.")
+    return user_id
 
 
 # ---------------------------------------------------------------------------
@@ -273,9 +325,13 @@ __all__ = [
     "MAX_PASSWORD_LENGTH",
     "MIN_PASSWORD_LENGTH",
     "AuthRateLimiter",
+    "CHALLENGE_TTL_MINUTES",
     "authenticate_user",
     "create_access_token",
+    "create_totp_challenge",
+    "decode_totp_challenge",
     "generate_user_api_key",
+    "invalidate_sessions",
     "get_auth_limiter",
     "get_current_user",
     "get_user_store",

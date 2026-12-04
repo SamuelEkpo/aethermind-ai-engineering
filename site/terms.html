@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms of Service — AetherMind</title>
+<meta name="description" content="The terms that govern use of the AetherMind API and website.">
+<style>
+  :root{
+    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
+    --line:#232a30; --line2:#2d363e;
+    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
+    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--emerald2)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);z-index:10}
+  .nav{max-width:1120px;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:16px;flex-wrap:wrap;margin:0 auto}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand span{color:var(--emerald2)} .brand .dot{color:var(--emerald)}
+  .nav nav{display:flex;gap:18px;flex-wrap:wrap}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
+  .nav nav a:hover{color:var(--text)}
+  main{padding:56px 0 80px}
+  h1{font-size:1.9rem;letter-spacing:-.4px;margin-bottom:8px}
+  h2{font-size:1.15rem;margin:30px 0 8px;color:var(--emerald2)}
+  p, li{color:var(--muted);font-size:.98rem}
+  ul{margin:6px 0 6px 20px}
+  .eff{color:var(--faint);font-size:.9rem;margin-bottom:10px}
+  code{font-family:var(--mono);color:var(--emerald2);font-size:.9em}
+  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+  footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;max-width:1120px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a class="brand" href="index.html">aether<span>mind</span><span class="dot">_</span></a>
+    <nav>
+      <a href="index.html#platform">Platform</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+      <a href="login.html">Log in</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1>Terms of Service</h1>
+    <p class="eff">Effective 4 December 2026 · AetherMind is operated by Samuel Ekpo.
+      Contact: <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20terms">samueljackie157@gmail.com</a></p>
+
+    <h2>1. The service</h2>
+    <p>AetherMind provides a hosted API for code search over repositories you
+      ingest, plus text generation (an on-box model and, on explicit request,
+      an external model provided through OpenRouter). By creating an account
+      or using an API key, you agree to these terms and to the
+      <a href="privacy.html">Privacy Policy</a>.</p>
+
+    <h2>2. Accounts and API keys</h2>
+    <ul>
+      <li>You are responsible for activity under your account and keys, and for
+        keeping your keys secret. Keys are shown once at creation; treat them
+        like passwords.</li>
+      <li>Provide a valid email address and keep it current — it is how we
+        reach you about your account.</li>
+      <li>You may delete your account at any time from the dashboard; deletion
+        is permanent and removes your keys, repositories and usage history.</li>
+    </ul>
+
+    <h2>3. Plans, trial and quotas</h2>
+    <ul>
+      <li>New accounts start on a 14-day free trial with limited monthly
+        allowances (200 searches and 25 generations per key).</li>
+      <li>Paid plans: Starter $14/month (2,000 searches, 200 generations per
+        key per month) and Pro $45/month (10,000 searches, 1,000 generations
+        per key per month). Custom plans are agreed individually.</li>
+      <li>Monthly quotas are enforced per API key; requests beyond the quota
+        return HTTP 429 until the next monthly period or a plan upgrade.</li>
+      <li>Self-serve card billing is not yet active: upgrades are arranged with
+        our team and no charge is made until you confirm the details. Prices
+        may change with at least 30 days' notice to account email addresses.</li>
+    </ul>
+
+    <h2>4. Your code and content</h2>
+    <ul>
+      <li>You retain all rights to the repositories and prompts you submit.
+        You grant us only the licence needed to operate the service: cloning,
+        indexing, searching and processing them to answer your requests.</li>
+      <li>Only ingest repositories you own or have the right to process.
+        Ingestion is limited to public repositories at launch.</li>
+      <li>We do not train models on your repositories or prompts.</li>
+    </ul>
+
+    <h2>5. Acceptable use</h2>
+    <ul>
+      <li>Do not attempt to access another customer's data, keys or indexes.</li>
+      <li>Do not abuse the service (including circumventing quotas or rate
+        limits), attack the infrastructure, or use the service to violate
+        applicable law or third-party rights.</li>
+      <li>We may suspend keys or accounts that violate these terms, with
+        notice where practical.</li>
+    </ul>
+
+    <h2>6. Availability</h2>
+    <p>The service is provided on a best-effort basis and, at launch, runs on
+      free-tier hosting infrastructure; there is no uptime SLA on trial or
+      Starter plans. Current status is published on the
+      <a href="status.html">status page</a>. We may change or discontinue
+      features with reasonable notice.</p>
+
+    <h2>7. External models</h2>
+    <p>When you explicitly request the external model, your prompt and the code
+      context in that request are sent to the external provider (at launch,
+      OpenRouter) and processed under that provider's terms. Model outputs
+      may be inaccurate; verify them before relying on them.</p>
+
+    <h2>8. Liability</h2>
+    <p>To the maximum extent permitted by law, the service is provided "as is"
+      without warranties of any kind, and our total liability arising from the
+      service is limited to the amounts you paid in the three months before
+      the claim. Nothing in these terms limits liability that cannot be
+      limited by law.</p>
+
+    <h2>9. Changes to these terms</h2>
+    <p>Material changes will be published on this page with a new effective
+      date. Continued use after a change takes effect constitutes acceptance.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 AetherMind — built by Samuel Ekpo.</div>
+    <div><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
+      <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a> ·
+      <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Support</a></div>
+  </div>
+</footer>
+
+</body>
+</html>

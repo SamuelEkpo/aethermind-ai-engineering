@@ -117,6 +117,20 @@ caveat as the general limiter (Redis is the multi-instance upgrade).
 4. **Stateless sessions** — no per-session revocation before expiry
    (see "Sessions").
 
+## Addendum (2026-12-04, launch-essentials pass)
+
+- Social login shipped separately — see `docs/oauth-setup.md`.
+- Account settings endpoints added: `POST /v1/auth/change-password`
+  (invalidates other sessions, returns a fresh token),
+  `POST /v1/auth/logout-all`, `DELETE /v1/auth/me` (password-confirmed,
+  full data cleanup — note: social-only accounts have no known
+  password, so their deletion route is via support verifying control
+  of the provider account), and TOTP 2FA (`/v1/auth/2fa*`,
+  `/v1/auth/login/totp`). Design record: `docs/launch-essentials.md`.
+  The stateless-JWT design note is amended: logout-all and password
+  changes are enforced via a per-user `tokens_valid_after` cutoff
+  checked against token `iat`.
+
 ## Live verification (2026-12-04, production)
 
 Verified end-to-end against the deployed services after the

@@ -125,6 +125,41 @@ password_reset_tokens_table = Table(
     Column("created_at", String(40), nullable=False, default=""),
 )
 
+# Session invalidation: tokens issued before tokens_valid_after are
+# rejected (logout-all / password change). One row per user, written
+# only when the user invokes it — absence means "no invalidation".
+user_session_state_table = Table(
+    "user_session_state",
+    _metadata,
+    Column("user_id", String(36), primary_key=True),
+    Column("tokens_valid_after", String(40), nullable=False),
+)
+
+# TOTP two-factor (RFC 6238): the shared secret, enablement, the last
+# accepted time step (replay protection) and SHA-256 hashes of the
+# single-use recovery codes (JSON list). See core/totp.py.
+user_totp_table = Table(
+    "user_totp",
+    _metadata,
+    Column("user_id", String(36), primary_key=True),
+    Column("secret", String(64), nullable=False),
+    Column("enabled", Integer, nullable=False, default=0),
+    Column("last_step", Integer, nullable=False, default=-1),
+    Column("recovery_hashes", Text, nullable=False, default="[]"),
+    Column("created_at", String(40), nullable=False, default=""),
+)
+
+
+@dataclass(frozen=True)
+class TotpRecord:
+    user_id: str
+    secret: str
+    enabled: bool
+    last_step: int
+    recovery_hashes: tuple[str, ...]
+    created_at: str
+
+
 # Social-login identities: one row per (provider, provider-side subject)
 # linked to a user. Sign-in resolves identity -> user; first sign-in
 # links by verified email or creates the account (see core/oauth.py).
@@ -195,6 +230,8 @@ class InMemoryBackend:
         self._user_keys: dict[str, UserKeyRecord] = {}
         self._reset_tokens: dict[str, dict[str, str | None]] = {}
         self._identities: dict[tuple[str, str], tuple[str, str, str]] = {}
+        self._session_state: dict[str, str] = {}
+        self._totp: dict[str, TotpRecord] = {}
         self._lock = threading.Lock()
 
     def save_repo(self, record: RepoRecord) -> None:
@@ -326,6 +363,51 @@ class InMemoryBackend:
         with self._lock:
             self._identities = {
                 key: value for key, value in self._identities.items() if value[0] != user_id
+            }
+
+    # -- session invalidation + TOTP + account deletion -------------------
+
+    def get_tokens_valid_after(self, user_id: str) -> str | None:
+        with self._lock:
+            return self._session_state.get(user_id)
+
+    def set_tokens_valid_after(self, user_id: str, when_iso: str) -> None:
+        with self._lock:
+            self._session_state[user_id] = when_iso
+
+    def get_totp(self, user_id: str) -> TotpRecord | None:
+        with self._lock:
+            return self._totp.get(user_id)
+
+    def save_totp(self, record: TotpRecord) -> None:
+        with self._lock:
+            self._totp[record.user_id] = record
+
+    def delete_totp(self, user_id: str) -> None:
+        with self._lock:
+            self._totp.pop(user_id, None)
+
+    def delete_user(self, user_id: str) -> bool:
+        """Remove the user and every account-scoped record. True if existed."""
+        with self._lock:
+            if user_id not in self._users:
+                return False
+            del self._users[user_id]
+            self._user_keys = {h: r for h, r in self._user_keys.items() if r.user_id != user_id}
+            self._reset_tokens = {
+                h: r for h, r in self._reset_tokens.items() if r["user_id"] != user_id
+            }
+            self._identities = {k: v for k, v in self._identities.items() if v[0] != user_id}
+            self._session_state.pop(user_id, None)
+            self._totp.pop(user_id, None)
+            return True
+
+    def delete_customer_data(self, customer_id: str) -> None:
+        """Remove persisted repo registry rows + usage counters for a key id."""
+        with self._lock:
+            self._repos = {key: r for key, r in self._repos.items() if r.customer_id != customer_id}
+            self._usage = {
+                key: value for key, value in self._usage.items() if key[0] != customer_id
             }
 
     def close(self) -> None:
@@ -709,6 +791,143 @@ class DatabaseBackend:
                 sa_delete(oauth_identities_table).where(oauth_identities_table.c.user_id == user_id)
             )
 
+    async def _get_tokens_valid_after(self, user_id: str) -> str | None:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(user_session_state_table.c.tokens_valid_after).where(
+                    user_session_state_table.c.user_id == user_id
+                )
+            )
+            row = result.first()
+        return str(row[0]) if row else None
+
+    async def _upsert_row(self, table: Table, values: dict, pk_names: list[str]) -> None:
+        """Dialect-aware insert-or-update (same pattern as _save_repo)."""
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+        from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+        updates = {k: v for k, v in values.items() if k not in pk_names}
+        dialect = self._engine.dialect.name
+        if dialect == "postgresql":
+            stmt = (
+                pg_insert(table)
+                .values(**values)
+                .on_conflict_do_update(index_elements=pk_names, set_=updates)
+            )
+        elif dialect == "sqlite":
+            stmt = (
+                sqlite_insert(table)
+                .values(**values)
+                .on_conflict_do_update(index_elements=pk_names, set_=updates)
+            )
+        else:  # pragma: no cover - production is Postgres; tests use sqlite
+            async with self._engine.begin() as conn:
+                where = [table.c[name] == values[name] for name in pk_names]
+                existing = await conn.execute(select(table.c[pk_names[0]]).where(*where))
+                if existing.first() is None:
+                    await conn.execute(table.insert().values(**values))
+                else:
+                    await conn.execute(update(table).where(*where).values(**updates))
+            return
+        async with self._engine.begin() as conn:
+            await conn.execute(stmt)
+
+    async def _set_tokens_valid_after(self, user_id: str, when_iso: str) -> None:
+        await self._upsert_row(
+            user_session_state_table,
+            {"user_id": user_id, "tokens_valid_after": when_iso},
+            ["user_id"],
+        )
+
+    async def _get_totp(self, user_id: str) -> TotpRecord | None:
+        import json as _json
+
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(user_totp_table).where(user_totp_table.c.user_id == user_id)
+            )
+            row = result.mappings().first()
+        if row is None:
+            return None
+        return TotpRecord(
+            user_id=str(row["user_id"]),
+            secret=str(row["secret"]),
+            enabled=bool(row["enabled"]),
+            last_step=int(row["last_step"]),
+            recovery_hashes=tuple(_json.loads(row["recovery_hashes"] or "[]")),
+            created_at=str(row["created_at"]),
+        )
+
+    async def _save_totp(self, record: TotpRecord) -> None:
+        import json as _json
+
+        values = {
+            "user_id": record.user_id,
+            "secret": record.secret,
+            "enabled": 1 if record.enabled else 0,
+            "last_step": record.last_step,
+            "recovery_hashes": _json.dumps(list(record.recovery_hashes)),
+            "created_at": record.created_at,
+        }
+        await self._upsert_row(user_totp_table, values, ["user_id"])
+
+    async def _delete_totp(self, user_id: str) -> None:
+        from sqlalchemy import delete as sa_delete
+
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                sa_delete(user_totp_table).where(user_totp_table.c.user_id == user_id)
+            )
+
+    async def _delete_user(self, user_id: str) -> bool:
+        from sqlalchemy import delete as sa_delete
+
+        async with self._engine.begin() as conn:
+            for table, column in (
+                (user_api_keys_table, user_api_keys_table.c.user_id),
+                (password_reset_tokens_table, password_reset_tokens_table.c.user_id),
+                (oauth_identities_table, oauth_identities_table.c.user_id),
+                (user_session_state_table, user_session_state_table.c.user_id),
+                (user_totp_table, user_totp_table.c.user_id),
+            ):
+                await conn.execute(sa_delete(table).where(column == user_id))
+            result = await conn.execute(sa_delete(users_table).where(users_table.c.id == user_id))
+        return bool(result.rowcount)
+
+    async def _delete_customer_data(self, customer_id: str) -> None:
+        from sqlalchemy import delete as sa_delete
+
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                sa_delete(customer_repos_table).where(
+                    customer_repos_table.c.customer_id == customer_id
+                )
+            )
+            await conn.execute(
+                sa_delete(api_usage_table).where(api_usage_table.c.customer_id == customer_id)
+            )
+
+    def get_tokens_valid_after(self, user_id: str) -> str | None:
+        return self._call(self._get_tokens_valid_after(user_id))
+
+    def set_tokens_valid_after(self, user_id: str, when_iso: str) -> None:
+        self._call(self._set_tokens_valid_after(user_id, when_iso))
+
+    def get_totp(self, user_id: str) -> TotpRecord | None:
+        return self._call(self._get_totp(user_id))
+
+    def save_totp(self, record: TotpRecord) -> None:
+        self._call(self._save_totp(record))
+
+    def delete_totp(self, user_id: str) -> None:
+        self._call(self._delete_totp(user_id))
+
+    def delete_user(self, user_id: str) -> bool:
+        return self._call(self._delete_user(user_id))
+
+    def delete_customer_data(self, customer_id: str) -> None:
+        self._call(self._delete_customer_data(customer_id))
+
     def get_identity_user_id(self, provider: str, subject: str) -> str | None:
         return self._call(self._get_identity_user_id(provider, subject))
 
@@ -795,6 +1014,14 @@ class StoreFacade:
             log.warning("store_increment_usage_failed", error=repr(exc))
             return self.get_usage(customer_id, period)
 
+    def delete_customer_data(self, customer_id: str) -> None:
+        try:
+            self.backend.delete_customer_data(customer_id)
+        except Exception as exc:
+            log.warning(
+                "store_delete_customer_data_failed", customer_id=customer_id, error=repr(exc)
+            )
+
     def close(self) -> None:
         with _suppress():
             self.backend.close()
@@ -858,6 +1085,24 @@ class UserStoreFacade:
     def delete_identities_for_user(self, user_id: str) -> None:
         self.backend.delete_identities_for_user(user_id)
 
+    def get_tokens_valid_after(self, user_id: str) -> str | None:
+        return self.backend.get_tokens_valid_after(user_id)
+
+    def set_tokens_valid_after(self, user_id: str, when_iso: str) -> None:
+        self.backend.set_tokens_valid_after(user_id, when_iso)
+
+    def get_totp(self, user_id: str) -> TotpRecord | None:
+        return self.backend.get_totp(user_id)
+
+    def save_totp(self, record: TotpRecord) -> None:
+        self.backend.save_totp(record)
+
+    def delete_totp(self, user_id: str) -> None:
+        self.backend.delete_totp(user_id)
+
+    def delete_user(self, user_id: str) -> bool:
+        return self.backend.delete_user(user_id)
+
     def close(self) -> None:
         with _suppress():
             self.backend.close()
@@ -896,6 +1141,7 @@ __all__ = [
     "InMemoryBackend",
     "RepoRecord",
     "StoreFacade",
+    "TotpRecord",
     "UserKeyRecord",
     "UserRecord",
     "UserStoreFacade",

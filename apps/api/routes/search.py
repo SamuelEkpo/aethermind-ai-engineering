@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import structlog
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
 from apps.api.core import customer_repos, quota
@@ -70,6 +70,7 @@ def _get_index(request: Request) -> RepoIndex:
 @router.get("/search", response_model=SearchResponse)
 def search(
     request: Request,
+    response: Response,
     q: str = Query(..., min_length=1, max_length=500),
     k: int = Query(5, ge=1, le=20),
     repo_id: str | None = Query(None, max_length=64),
@@ -86,6 +87,7 @@ def search(
             raise HTTPException(status_code=404, detail="Repository not found for this API key.")
         hits = repo.index.search(q, k=k)
         quota.record_usage(request, "search")
+        response.headers.update(quota.quota_headers(request))
         return SearchResponse(
             query=q,
             root=f"customer-repo:{repo_id}",
@@ -105,6 +107,7 @@ def search(
     index = _get_index(request)
     hits = index.search(q, k=k)
     quota.record_usage(request, "search")
+    response.headers.update(quota.quota_headers(request))
     return SearchResponse(
         query=q,
         root=settings.code_index_root,

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog — AetherMind</title>
+<meta name="description" content="What changed in AetherMind, in the order it shipped.">
+<style>
+  :root{
+    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
+    --line:#232a30; --line2:#2d363e;
+    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
+    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--emerald2)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);z-index:10}
+  .nav{max-width:1120px;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:16px;flex-wrap:wrap;margin:0 auto}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand span{color:var(--emerald2)} .brand .dot{color:var(--emerald)}
+  .nav nav{display:flex;gap:18px;flex-wrap:wrap}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
+  .nav nav a:hover{color:var(--text)}
+  main{padding:56px 0 80px}
+  h1{font-size:1.9rem;letter-spacing:-.4px;margin-bottom:8px}
+  h2{font-size:1.12rem;margin:0 0 6px}
+  .entry{border-left:2px solid var(--line2);padding:4px 0 8px 22px;margin-top:30px;position:relative}
+  .entry::before{content:"";position:absolute;left:-6px;top:10px;width:10px;height:10px;
+    border-radius:50%;background:var(--emerald)}
+  .date{font-family:var(--mono);color:var(--faint);font-size:.85rem}
+  p, li{color:var(--muted);font-size:.97rem}
+  ul{margin:6px 0 6px 20px}
+  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+  footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;max-width:1120px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a class="brand" href="index.html">aether<span>mind</span><span class="dot">_</span></a>
+    <nav>
+      <a href="index.html#platform">Platform</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+      <a href="login.html">Log in</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1>Changelog</h1>
+    <p>What shipped, in the order it shipped. Only changes that are live in
+      production are listed here.</p>
+
+    <div class="entry">
+      <p class="date">2026-12-04</p>
+      <h2>Launch essentials</h2>
+      <ul>
+        <li>Two-factor authentication (TOTP authenticator apps) with recovery
+          codes — enable it in the dashboard under Account settings.</li>
+        <li>Account settings: change password (signs out other sessions),
+          "sign out everywhere", and self-service account deletion with full
+          data cleanup.</li>
+        <li>Dashboard quickstart with copy-paste examples that fill in your
+          active key, plus a Plan &amp; billing section.</li>
+        <li>Quota headers (<code style="font-family:var(--mono)">X-Quota-*</code>)
+          on search, generation and usage responses.</li>
+        <li>New public pages: <a href="status.html">status</a>,
+          <a href="terms.html">terms</a>, <a href="privacy.html">privacy</a>
+          and this changelog.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <p class="date">2026-12-04</p>
+      <h2>Customer accounts and social sign-in</h2>
+      <ul>
+        <li>Email + password accounts with a dashboard: manage your API keys
+          (shown once, stored hashed), usage and ingested repositories.</li>
+        <li>"Continue with Google / GitHub / Apple" is built and activates per
+          provider as soon as that provider's app credentials are configured —
+          the login page only ever shows providers that are actually live.</li>
+        <li>Password resets are issued by support as one-time tokens (no
+          reset emails are sent yet — the login page says so plainly).</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <p class="date">2026-12-04</p>
+      <h2>Persistence and quotas</h2>
+      <ul>
+        <li>Ingested repositories and their indexes now persist in the
+          database — they survive service restarts, no re-ingestion needed.</li>
+        <li>Monthly quota enforcement per API key by plan tier, with a usage
+          endpoint so you can see a limit coming.</li>
+        <li>Launch page rebuilt in the Obsidian design, with the settled
+          pricing: 14-day trial, Starter $14, Pro $45, Custom.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <p class="date">2026-12-04</p>
+      <h2>Public launch</h2>
+      <ul>
+        <li>AetherMind API and launch page live on Render; customer repository
+          ingestion (public repos), per-key isolated code search, and
+          generation via the on-box model or an explicitly requested external
+          model (OpenRouter).</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 AetherMind — built by Samuel Ekpo.</div>
+    <div><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
+      <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a> ·
+      <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Support</a></div>
+  </div>
+</footer>
+
+</body>
+</html>

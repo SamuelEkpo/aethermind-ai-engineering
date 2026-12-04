@@ -99,6 +99,18 @@
         <div class="divider">or continue with</div>
         <div id="social-buttons"></div>
       </div>
+      <div id="totp-block" hidden>
+        <h1>Two-factor authentication</h1>
+        <p class="sub">Enter the 6-digit code from your authenticator app,
+          or one of your recovery codes.</p>
+        <form id="totp-form" novalidate>
+          <label for="totp-code">Authentication code</label>
+          <input id="totp-code" name="totp-code" type="text" inputmode="text"
+            autocomplete="one-time-code" required>
+          <button class="btn" id="totp-submit" type="submit">Verify and sign in</button>
+        </form>
+        <p class="fineprint"><a href="login.html">Back to sign in</a></p>
+      </div>
       <div class="msg" id="msg" role="alert"></div>
       <p class="fineprint" id="mode-note">New to AetherMind? Create an account — the free
         trial runs for 14 days, no card required.</p>
@@ -111,12 +123,15 @@
 </main>
 
 <footer>
-  <div class="wrap">© 2026 AetherMind — built by Samuel Ekpo.</div>
+  <div class="wrap">© 2026 AetherMind — built by Samuel Ekpo. ·
+    <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
+    <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a></div>
 </footer>
 
 <script>
   var API = "https://aethermind-api-5xm2.onrender.com";
   var mode = "login";
+  var challengeToken = null;
 
   var tabLogin = document.getElementById("tab-login");
   var tabRegister = document.getElementById("tab-register");
@@ -184,6 +199,18 @@
         showMsg(detail, "err");
         return;
       }
+      if (result.data.requires_totp) {
+        // Password was right; a TOTP code is still owed. Swap the form
+        // for the code step — no session token exists yet.
+        challengeToken = result.data.challenge_token;
+        document.querySelector(".tabs").hidden = true;
+        form.hidden = true;
+        document.getElementById("social").style.display = "none";
+        title.hidden = true; sub.hidden = true; note.hidden = true;
+        document.getElementById("totp-block").hidden = false;
+        document.getElementById("totp-code").focus();
+        return;
+      }
       localStorage.setItem("am_token", result.data.access_token);
       localStorage.setItem("am_email", result.data.user.email);
       location.replace("dashboard.html");
@@ -192,6 +219,35 @@
     }).finally(function () {
       submit.disabled = false;
       submit.textContent = mode === "login" ? "Sign in" : "Create account";
+    });
+  });
+
+  document.getElementById("totp-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var code = document.getElementById("totp-code").value.trim();
+    if (!code || !challengeToken) { showMsg("Enter your authentication code.", "err"); return; }
+    var btn = document.getElementById("totp-submit");
+    btn.disabled = true; btn.textContent = "Verifying…";
+    fetch(API + "/v1/auth/login/totp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ challenge_token: challengeToken, code: code })
+    }).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    }).then(function (result) {
+      if (!result.ok) {
+        showMsg(result.status === 429
+          ? "Too many attempts — please wait a few minutes and try again."
+          : "That code did not work. Codes expire every 30 seconds — try the current one, or a recovery code.", "err");
+        return;
+      }
+      localStorage.setItem("am_token", result.data.access_token);
+      localStorage.setItem("am_email", result.data.user.email);
+      location.replace("dashboard.html");
+    }).catch(function () {
+      showMsg("Could not reach the AetherMind API. Check your connection and try again.", "err");
+    }).finally(function () {
+      btn.disabled = false; btn.textContent = "Verify and sign in";
     });
   });
 

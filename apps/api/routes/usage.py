@@ -8,7 +8,7 @@ see a 429 coming instead of being surprised by it.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
 from apps.api.core import quota
@@ -30,8 +30,9 @@ class UsageResponse(BaseModel):
 
 
 @router.get("/usage", response_model=UsageResponse)
-def usage(request: Request) -> UsageResponse:
+def usage(request: Request, response: Response) -> UsageResponse:
     status = quota.quota_status(request)
+    response.headers.update(quota.quota_headers(request))
     return UsageResponse(
         tier=status.tier,
         period=status.period,

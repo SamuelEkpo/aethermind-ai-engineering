@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from packages.model_router import NoBackendAvailableError, UnknownBackendError
 from pydantic import BaseModel, Field
 
@@ -84,7 +84,7 @@ def _engine(request: Request) -> Any:
 
 
 @router.post("/generate", response_model=GenerateResponse)
-def generate(body: GenerateRequest, request: Request) -> GenerateResponse:
+def generate(body: GenerateRequest, request: Request, response: Response) -> GenerateResponse:
     app = request.app
     model_router = build_router(app, settings)
 
@@ -119,6 +119,7 @@ def generate(body: GenerateRequest, request: Request) -> GenerateResponse:
             detail=f"Generation failed on backend(s): {sorted(exc.failures)}",
         ) from exc
     quota.record_usage(request, "generation")
+    response.headers.update(quota.quota_headers(request))
     return GenerateResponse(**result)
 
 

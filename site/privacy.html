@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — AetherMind</title>
+<meta name="description" content="How AetherMind collects, uses and protects your data — including exactly what happens to your code.">
+<style>
+  :root{
+    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
+    --line:#232a30; --line2:#2d363e;
+    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
+    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--emerald2)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);z-index:10}
+  .nav{max-width:1120px;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:16px;flex-wrap:wrap;margin:0 auto}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand span{color:var(--emerald2)} .brand .dot{color:var(--emerald)}
+  .nav nav{display:flex;gap:18px;flex-wrap:wrap}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
+  .nav nav a:hover{color:var(--text)}
+  main{padding:56px 0 80px}
+  h1{font-size:1.9rem;letter-spacing:-.4px;margin-bottom:8px}
+  h2{font-size:1.15rem;margin:30px 0 8px;color:var(--emerald2)}
+  p, li{color:var(--muted);font-size:.98rem}
+  ul{margin:6px 0 6px 20px}
+  .eff{color:var(--faint);font-size:.9rem;margin-bottom:10px}
+  code{font-family:var(--mono);color:var(--emerald2);font-size:.9em}
+  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+  footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;max-width:1120px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a class="brand" href="index.html">aether<span>mind</span><span class="dot">_</span></a>
+    <nav>
+      <a href="index.html#platform">Platform</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+      <a href="login.html">Log in</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1>Privacy Policy</h1>
+    <p class="eff">Effective 4 December 2026 · AetherMind is operated by Samuel Ekpo.
+      Questions: <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20privacy">samueljackie157@gmail.com</a></p>
+
+    <p>This policy describes what the AetherMind service actually stores and
+      why — it is written from the system's real behaviour, not boilerplate.</p>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li><b>Account data.</b> Your email address, a bcrypt hash of your password
+        (never the password itself), your plan tier, and account timestamps.
+        If you sign in with Google, GitHub or Apple, we also store the
+        provider's account identifier so we can recognise you next time.</li>
+      <li><b>API keys.</b> Only a SHA-256 hash of each key is stored. The raw key
+        is shown to you once, at creation, and cannot be recovered afterwards.</li>
+      <li><b>Usage counters.</b> Per key and per month: how many searches and
+        generations were made. This is what your quota and usage page show.</li>
+      <li><b>Repositories you ingest.</b> The public repositories you submit are
+        cloned into a workspace isolated to your API key and indexed for search.
+        The index is stored in our database so it survives restarts. Files in
+        which we detect secrets (keys, tokens, passwords) are never indexed.</li>
+      <li><b>Prompts.</b> Prompts you send to the generation endpoint are
+        processed to produce a response. They are not stored as training data
+        (see below).</li>
+      <li><b>Operational logs.</b> Structured server logs for reliability and
+        abuse prevention (request paths, status codes, key identifiers).
+        Passwords and raw API keys are never written to logs.</li>
+    </ul>
+
+    <h2>How your code is handled</h2>
+    <ul>
+      <li><b>Isolation.</b> Only requests made with your API key can search your
+        ingested repositories. No other customer can reach your index.</li>
+      <li><b>No training.</b> We do not use customer repositories or prompts to
+        train models.</li>
+      <li><b>External generation is opt-in, every time.</b> Your prompts and code
+        are sent to an external model provider <b>only</b> when a request
+        explicitly asks for it (<code>"model": "external"</code>). There is no
+        silent external sending. At launch the provider is OpenRouter, and the
+        request is processed under OpenRouter's terms.</li>
+    </ul>
+
+    <h2>Who processes data for us</h2>
+    <ul>
+      <li><b>Render</b> — application hosting (API and website).</li>
+      <li><b>Neon</b> — the Postgres database holding accounts, key hashes,
+        usage counters and repository indexes.</li>
+      <li><b>Upstash</b> — Redis, used for caching/rate infrastructure.</li>
+      <li><b>OpenRouter</b> — only for requests that explicitly choose the
+        external model, as described above.</li>
+      <li><b>Google / GitHub / Apple</b> — only if you choose social sign-in;
+        they receive the sign-in request, and we receive your verified email
+        and account identifier.</li>
+    </ul>
+
+    <h2>Cookies and local storage</h2>
+    <p>The website sets no tracking cookies and runs no analytics. Your browser
+      stores your session token and (optionally) an API key in local storage on
+      your own device so the dashboard works; both are removable at any time
+      from the dashboard, and the API key is only ever sent to the AetherMind API.</p>
+
+    <h2>Retention and deletion</h2>
+    <p>Account data is kept while your account exists. You can delete your
+      account at any time from the dashboard (Settings → Delete account): this
+      permanently removes your account, API keys, social sign-in links,
+      ingested repositories, indexes, workspaces and usage history. Deletion
+      cannot be undone.</p>
+
+    <h2>Security</h2>
+    <p>Passwords are hashed with bcrypt; API keys are stored only as hashes;
+      traffic is encrypted with HTTPS; sign-in attempts are rate-limited;
+      optional two-factor authentication (TOTP) is available in your dashboard.
+      No system is perfectly secure, but these are the controls actually in
+      place today.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes materially, the new version will be published on
+      this page with a new effective date.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 AetherMind — built by Samuel Ekpo.</div>
+    <div><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
+      <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a> ·
+      <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Support</a></div>
+  </div>
+</footer>
+
+</body>
+</html>

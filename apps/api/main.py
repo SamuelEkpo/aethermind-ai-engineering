@@ -295,6 +295,16 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "X-API-Key", "Authorization"],
+        expose_headers=[
+            "X-Quota-Tier",
+            "X-Quota-Period",
+            "X-Quota-Searches-Used",
+            "X-Quota-Searches-Limit",
+            "X-Quota-Searches-Remaining",
+            "X-Quota-Generations-Used",
+            "X-Quota-Generations-Limit",
+            "X-Quota-Generations-Remaining",
+        ],
     )
     warn_if_auth_disabled(settings.api_auth_enabled)
 

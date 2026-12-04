@@ -71,6 +71,10 @@
   .msg{display:none;border-radius:9px;padding:12px 14px;font-size:.92rem;margin-top:16px}
   .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
   .msg.ok{display:block;background:var(--emerald-dim);border:1px solid var(--emerald);color:#a7f3d0}
+  pre.snippet{background:#0a0f0d;border:1px solid var(--line);border-radius:9px;
+    padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;
+    color:var(--emerald2);margin:10px 0;white-space:pre}
+  .danger-zone{border:1px solid var(--err);border-radius:var(--radius);padding:24px}
   .empty{color:var(--muted);background:var(--panel);border:1px dashed var(--line2);
     border-radius:var(--radius);padding:22px}
   .newkey{display:none;background:#0d1117;border:1px solid var(--emerald);border-radius:var(--radius);
@@ -160,6 +164,120 @@
     </section>
 
     <section>
+      <h2>Quickstart</h2>
+      <div class="card">
+        <p style="color:var(--muted)">Three calls take you from a key to working code intelligence.
+          Full reference: <a href="https://aethermind-api-5xm2.onrender.com/docs">interactive API docs</a>.
+          <span id="qs-note"></span></p>
+        <p style="margin-top:14px"><b>1 · Ingest a public repository</b></p>
+        <pre class="snippet" id="qs-ingest"></pre>
+        <p><b>2 · Search its code</b></p>
+        <pre class="snippet" id="qs-search"></pre>
+        <p><b>3 · Generate with the external model</b> (only sent to the model
+          provider when you ask for it, exactly like this)</p>
+        <pre class="snippet" id="qs-generate"></pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>Plan &amp; billing</h2>
+      <div class="card">
+        <p>Your current plan: <span class="pill" id="plan-tier">…</span></p>
+        <table style="margin-top:14px">
+          <tr><th>Plan</th><th>Price</th><th>Searches / mo (per key)</th><th>Generations / mo (per key)</th></tr>
+          <tr><td>Trial</td><td>Free for 14 days</td><td>200</td><td>25</td></tr>
+          <tr><td>Starter</td><td>$14 / month</td><td>2,000</td><td>200</td></tr>
+          <tr><td>Pro</td><td>$45 / month</td><td>10,000</td><td>1,000</td></tr>
+          <tr><td>Custom</td><td>Talk to us</td><td colspan="2">Tailored to your agreement</td></tr>
+        </table>
+        <p style="color:var(--muted);margin-top:14px">Self-serve card billing is not switched on yet —
+          upgrades are activated by our team, usually the same day. To upgrade, email
+          <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20plan%20upgrade">support</a>
+          with your account email and the plan you want. No charge is made until you confirm the
+          details with us.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Account settings</h2>
+      <div class="card">
+        <p><b>Change password</b></p>
+        <form id="pw-form">
+          <div class="row">
+            <div class="grow">
+              <label for="pw-current">Current password</label>
+              <input id="pw-current" type="password" autocomplete="current-password">
+            </div>
+            <div class="grow">
+              <label for="pw-new">New password</label>
+              <input id="pw-new" type="password" autocomplete="new-password">
+            </div>
+            <button class="btn" id="pw-btn" type="submit">Change password</button>
+          </div>
+        </form>
+        <div class="msg" id="pw-msg" role="alert"></div>
+
+        <p style="margin-top:26px"><b>Two-factor authentication (authenticator app)</b></p>
+        <p style="color:var(--muted)" id="fa-status">Loading…</p>
+        <div id="fa-setup-area" hidden>
+          <button class="btn" id="fa-setup-btn" type="button">Set up two-factor authentication</button>
+          <div id="fa-enrol" hidden>
+            <p style="color:var(--muted);margin-top:12px">Add this secret to your authenticator app
+              (or open the otpauth link on your phone), then enter the current 6-digit code.</p>
+            <pre class="snippet" id="fa-secret"></pre>
+            <p><a id="fa-uri" href="#">Open in authenticator app</a></p>
+            <div class="row">
+              <div class="grow">
+                <label for="fa-code">Code from your app</label>
+                <input id="fa-code" type="text" inputmode="numeric" autocomplete="one-time-code">
+              </div>
+              <button class="btn primary" id="fa-confirm-btn" type="button">Confirm and enable</button>
+            </div>
+            <div id="fa-recovery" hidden>
+              <p style="margin-top:14px"><b>Recovery codes — save these now.</b> Each works once if
+                you lose your phone. They are never shown again.</p>
+              <pre class="snippet" id="fa-recovery-codes"></pre>
+            </div>
+          </div>
+        </div>
+        <div id="fa-disable-area" hidden>
+          <div class="row">
+            <div class="grow">
+              <label for="fa-dis-pw">Password</label>
+              <input id="fa-dis-pw" type="password" autocomplete="current-password">
+            </div>
+            <div class="grow">
+              <label for="fa-dis-code">Current code or a recovery code</label>
+              <input id="fa-dis-code" type="text" autocomplete="one-time-code">
+            </div>
+            <button class="btn danger" id="fa-disable-btn" type="button">Disable 2FA</button>
+          </div>
+        </div>
+        <div class="msg" id="fa-msg" role="alert"></div>
+
+        <p style="margin-top:26px"><b>Sessions</b></p>
+        <p style="color:var(--muted)">Signed in somewhere you don't recognise?
+          <button class="btn small" id="logout-all-btn" type="button">Sign out everywhere</button>
+          — this ends every session, including this one.</p>
+        <div class="msg" id="sess-msg" role="alert"></div>
+      </div>
+
+      <div class="danger-zone" style="margin-top:16px">
+        <p><b>Delete account</b></p>
+        <p style="color:var(--muted)">Permanently deletes your account, API keys, ingested
+          repositories, indexes and usage history. This cannot be undone.</p>
+        <div class="row" style="margin-top:12px">
+          <div class="grow">
+            <label for="del-pw">Confirm with your password</label>
+            <input id="del-pw" type="password" autocomplete="current-password">
+          </div>
+          <button class="btn danger" id="del-btn" type="button">Delete my account</button>
+        </div>
+        <div class="msg" id="del-msg" role="alert"></div>
+      </div>
+    </section>
+
+    <section>
       <h2>Active key in this browser</h2>
       <div class="card">
         <p style="color:var(--muted);margin-bottom:14px">Repository and per-key usage calls need a raw
@@ -181,6 +299,8 @@
 
 <footer>
   <div class="wrap">© 2026 AetherMind — built by Samuel Ekpo. ·
+    <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
+    <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a> ·
     <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Support</a></div>
 </footer>
 
@@ -242,6 +362,7 @@
       var tier = el("who-tier");
       tier.hidden = false;
       tier.textContent = r.data.tier + " tier";
+      el("plan-tier").textContent = r.data.tier;
     }).catch(function () {});
   }
 
@@ -297,7 +418,28 @@
     });
   }
 
+  function renderQuickstart() {
+    var key = localStorage.getItem("am_active_key") || "YOUR_API_KEY";
+    el("qs-note").textContent = localStorage.getItem("am_active_key")
+      ? "The examples below already contain your active key — copy and run."
+      : "Activate a key in this browser (below) and these examples fill it in for you.";
+    el("qs-ingest").textContent =
+      "curl -X POST " + API + "/v1/repos/ingest \\\n" +
+      "  -H \"X-API-Key: " + key + "\" \\\n" +
+      "  -H \"Content-Type: application/json\" \\\n" +
+      "  -d '{\"git_url\": \"https://github.com/you/your-repo.git\"}'";
+    el("qs-search").textContent =
+      "curl \"" + API + "/v1/search?q=authentication&repo_id=YOUR_REPO_ID\" \\\n" +
+      "  -H \"X-API-Key: " + key + "\"";
+    el("qs-generate").textContent =
+      "curl -X POST " + API + "/v1/generate \\\n" +
+      "  -H \"X-API-Key: " + key + "\" \\\n" +
+      "  -H \"Content-Type: application/json\" \\\n" +
+      "  -d '{\"model\": \"external\", \"prompt\": \"Explain what this function does: ...\"}'";
+  }
+
   function loadRepos() {
+    renderQuickstart();
     var area = el("repos-area");
     var activeKey = localStorage.getItem("am_active_key");
     el("ingest-card").hidden = !activeKey;
@@ -397,6 +539,105 @@
     loadRepos();
   });
 
+  // --- account settings -------------------------------------------------
+
+  el("pw-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var current = el("pw-current").value, next = el("pw-new").value;
+    if (!current || !next) { showMsg("pw-msg", "Enter both your current and new password.", "err"); return; }
+    var btn = el("pw-btn"); btn.disabled = true;
+    jwtApi("/v1/auth/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ current_password: current, new_password: next })
+    }).then(function (r) {
+      if (!r.ok) { showMsg("pw-msg", detailOf(r, "Could not change your password."), "err"); return; }
+      // The API returns a fresh token; every other session is now dead.
+      token = r.data.access_token;
+      localStorage.setItem("am_token", token);
+      el("pw-current").value = ""; el("pw-new").value = "";
+      showMsg("pw-msg", "Password changed. Your other sessions have been signed out.", "ok");
+    }).catch(function () { showMsg("pw-msg", "Could not reach the API.", "err"); })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  function load2fa() {
+    jwtApi("/v1/auth/2fa").then(function (r) {
+      if (!r.ok) { el("fa-status").textContent = "Could not load 2FA status."; return; }
+      var enabled = r.data.enabled;
+      el("fa-status").textContent = enabled
+        ? "Two-factor authentication is ON for this account."
+        : "Two-factor authentication is off. Turning it on takes a minute and makes a stolen password far less useful.";
+      el("fa-setup-area").hidden = enabled;
+      el("fa-disable-area").hidden = !enabled;
+    }).catch(function () { el("fa-status").textContent = "Could not load 2FA status."; });
+  }
+
+  el("fa-setup-btn").addEventListener("click", function () {
+    jwtApi("/v1/auth/2fa/setup", { method: "POST" }).then(function (r) {
+      if (!r.ok) { showMsg("fa-msg", detailOf(r, "Could not start 2FA setup."), "err"); return; }
+      el("fa-secret").textContent = r.data.secret;
+      el("fa-uri").href = r.data.otpauth_uri;
+      el("fa-enrol").hidden = false;
+      el("fa-setup-btn").hidden = true;
+    }).catch(function () { showMsg("fa-msg", "Could not reach the API.", "err"); });
+  });
+
+  el("fa-confirm-btn").addEventListener("click", function () {
+    var code = el("fa-code").value.trim();
+    if (!code) { showMsg("fa-msg", "Enter the code from your app first.", "err"); return; }
+    jwtApi("/v1/auth/2fa/confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code })
+    }).then(function (r) {
+      if (!r.ok) { showMsg("fa-msg", detailOf(r, "That code did not match."), "err"); return; }
+      el("fa-recovery-codes").textContent = r.data.recovery_codes.join("\n");
+      el("fa-recovery").hidden = false;
+      showMsg("fa-msg", "Two-factor authentication is on. Save your recovery codes somewhere safe — they are shown only once.", "ok");
+      load2fa();
+    }).catch(function () { showMsg("fa-msg", "Could not reach the API.", "err"); });
+  });
+
+  el("fa-disable-btn").addEventListener("click", function () {
+    jwtApi("/v1/auth/2fa/disable", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: el("fa-dis-pw").value, code: el("fa-dis-code").value.trim() })
+    }).then(function (r) {
+      if (!r.ok) { showMsg("fa-msg", detailOf(r, "Could not disable 2FA."), "err"); return; }
+      el("fa-dis-pw").value = ""; el("fa-dis-code").value = "";
+      showMsg("fa-msg", "Two-factor authentication disabled.", "ok");
+      load2fa();
+    }).catch(function () { showMsg("fa-msg", "Could not reach the API.", "err"); });
+  });
+
+  el("logout-all-btn").addEventListener("click", function () {
+    jwtApi("/v1/auth/logout-all", { method: "POST" }).then(function (r) {
+      if (!r.ok) { showMsg("sess-msg", detailOf(r, "Could not sign out sessions."), "err"); return; }
+      localStorage.removeItem("am_token");
+      localStorage.removeItem("am_email");
+      location.replace("login.html");
+    }).catch(function () { showMsg("sess-msg", "Could not reach the API.", "err"); });
+  });
+
+  el("del-btn").addEventListener("click", function () {
+    var pw = el("del-pw").value;
+    if (!pw) { showMsg("del-msg", "Enter your password to confirm deletion.", "err"); return; }
+    if (!window.confirm("Delete your AetherMind account permanently? Your keys, repositories and usage history will be removed. This cannot be undone.")) return;
+    jwtApi("/v1/auth/me", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: pw })
+    }).then(function (r) {
+      if (!r.ok) { showMsg("del-msg", detailOf(r, "Could not delete the account."), "err"); return; }
+      localStorage.removeItem("am_token");
+      localStorage.removeItem("am_email");
+      localStorage.removeItem("am_active_key");
+      location.replace("index.html");
+    }).catch(function () { showMsg("del-msg", "Could not reach the API.", "err"); });
+  });
+
   el("logout").addEventListener("click", function () {
     jwtApi("/v1/auth/logout", { method: "POST" }).catch(function () {}).finally(function () {
       localStorage.removeItem("am_token");
@@ -408,6 +649,7 @@
   loadAccount();
   loadUsage();
   loadRepos();
+  load2fa();
 </script>
 
 </body>

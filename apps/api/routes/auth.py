@@ -17,13 +17,17 @@ to the customer out-of-band; the customer completes the reset at
 
 from __future__ import annotations
 
+import dataclasses
+import shutil
 from datetime import UTC, datetime
+from pathlib import Path
 
 import structlog
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from apps.api.core import auth, persistence, quota
+from apps.api.core import totp as totp_core
 from apps.api.core.config import settings
 
 router = APIRouter(prefix="/v1/auth", tags=["auth"])
@@ -46,10 +50,15 @@ class UserResponse(BaseModel):
 
 
 class TokenResponse(BaseModel):
-    access_token: str
+    # access_token/user are null exactly when requires_totp is true:
+    # the password was right, a TOTP code is still owed, and
+    # challenge_token (5 minutes, single-purpose) is the only credential.
+    access_token: str | None = None
     token_type: str = "bearer"
     expires_in_minutes: int
-    user: UserResponse
+    user: UserResponse | None = None
+    requires_totp: bool = False
+    challenge_token: str | None = None
 
 
 class ApiKeySummary(BaseModel):
@@ -127,7 +136,53 @@ def login(request: Request, body: Credentials) -> TokenResponse:
     email = auth.validate_email(body.email)
     auth.get_auth_limiter(request).check(request, email)
     user = auth.authenticate_user(request, email, body.password)
+    record = auth.get_user_store(request).get_totp(user.id)
+    if record is not None and record.enabled:
+        return TokenResponse(
+            expires_in_minutes=auth.CHALLENGE_TTL_MINUTES,
+            requires_totp=True,
+            challenge_token=auth.create_totp_challenge(user),
+        )
     return _token_response(user)
+
+
+class TotpLoginRequest(BaseModel):
+    challenge_token: str = Field(..., min_length=16, max_length=4096)
+    code: str = Field(..., min_length=6, max_length=64)
+
+
+@router.post("/login/totp", response_model=TokenResponse)
+def login_totp(request: Request, body: TotpLoginRequest) -> TokenResponse:
+    """Second step of login for accounts with TOTP 2FA enabled.
+
+    Accepts the 6-digit authenticator code (with replay protection) or
+    a single-use recovery code. Failures are uniform and rate-limited
+    by the same credential limiter as password login.
+    """
+    user_id = auth.decode_totp_challenge(body.challenge_token)
+    store = auth.get_user_store(request)
+    user = store.get_user_by_id(user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=401, detail="Invalid or expired code.")
+    auth.get_auth_limiter(request).check(request, user.email)
+    record = store.get_totp(user.id)
+    if record is None or not record.enabled:
+        raise HTTPException(status_code=401, detail="Invalid or expired code.")
+
+    matched_step = totp_core.verify_code(record.secret, body.code, record.last_step)
+    if matched_step is not None:
+        store.save_totp(dataclasses.replace(record, last_step=matched_step))
+        log.info("totp_login_succeeded", user_id=user.id)
+        return _token_response(user)
+
+    matched_hash = totp_core.match_recovery_code(body.code, record.recovery_hashes)
+    if matched_hash is not None:
+        remaining = tuple(h for h in record.recovery_hashes if h != matched_hash)
+        store.save_totp(dataclasses.replace(record, recovery_hashes=remaining))
+        log.warning("totp_recovery_code_used", user_id=user.id, remaining=len(remaining))
+        return _token_response(user)
+
+    raise HTTPException(status_code=401, detail="Invalid or expired code.")
 
 
 @router.get("/me", response_model=UserResponse)
@@ -257,6 +312,174 @@ def password_reset_confirm(request: Request, body: ResetConfirmRequest) -> dict[
     store.update_user_password(user.id, auth.hash_password(body.new_password))
     log.info("password_reset_completed", user_id=user.id)
     return {"detail": "Password updated. Sign in with your new password."}
+
+
+# --- account settings: password, sessions, 2FA, deletion ----------------------
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=auth.MAX_PASSWORD_LENGTH)
+    new_password: str = Field(..., min_length=1, max_length=auth.MAX_PASSWORD_LENGTH)
+
+
+@router.post("/change-password", response_model=TokenResponse)
+def change_password(request: Request, body: ChangePasswordRequest) -> TokenResponse:
+    """Change password; every OTHER session is invalidated.
+
+    The response carries a fresh session token so the current device
+    stays signed in while all previously issued tokens die.
+    """
+    user = auth.get_current_user(request)
+    auth.get_auth_limiter(request).check(request, user.email)
+    if not auth.verify_password(body.current_password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Current password is incorrect.")
+    auth.validate_password(body.new_password)
+    store = auth.get_user_store(request)
+    store.update_user_password(user.id, auth.hash_password(body.new_password))
+    auth.invalidate_sessions(request, user.id)
+    log.info("password_changed", user_id=user.id)
+    return _token_response(user)
+
+
+@router.post("/logout-all")
+def logout_all(request: Request) -> dict[str, str]:
+    """Invalidate every session for this account, including this one."""
+    user = auth.get_current_user(request)
+    auth.invalidate_sessions(request, user.id)
+    log.info("logout_all", user_id=user.id)
+    return {"detail": "All sessions signed out. Sign in again to continue."}
+
+
+class TotpSetupResponse(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class TotpConfirmRequest(BaseModel):
+    code: str = Field(..., min_length=6, max_length=64)
+
+
+class TotpConfirmResponse(BaseModel):
+    recovery_codes: list[str]  # shown ONCE; only hashes are stored
+
+
+class TotpStatusResponse(BaseModel):
+    enabled: bool
+
+
+@router.get("/2fa", response_model=TotpStatusResponse)
+def totp_status(request: Request) -> TotpStatusResponse:
+    user = auth.get_current_user(request)
+    record = auth.get_user_store(request).get_totp(user.id)
+    return TotpStatusResponse(enabled=bool(record and record.enabled))
+
+
+@router.post("/2fa/setup", response_model=TotpSetupResponse)
+def totp_setup(request: Request) -> TotpSetupResponse:
+    """Start (or restart) enrolment: a fresh secret, not yet active."""
+    user = auth.get_current_user(request)
+    store = auth.get_user_store(request)
+    existing = store.get_totp(user.id)
+    if existing is not None and existing.enabled:
+        raise HTTPException(
+            status_code=400,
+            detail="Two-factor authentication is already enabled. Disable it first to re-enrol.",
+        )
+    secret = totp_core.generate_secret()
+    store.save_totp(
+        persistence.TotpRecord(
+            user_id=user.id,
+            secret=secret,
+            enabled=False,
+            last_step=-1,
+            recovery_hashes=(),
+            created_at=datetime.now(UTC).isoformat(),
+        )
+    )
+    return TotpSetupResponse(secret=secret, otpauth_uri=totp_core.otpauth_uri(secret, user.email))
+
+
+@router.post("/2fa/confirm", response_model=TotpConfirmResponse)
+def totp_confirm(request: Request, body: TotpConfirmRequest) -> TotpConfirmResponse:
+    """Activate 2FA after proving the authenticator produces valid codes."""
+    user = auth.get_current_user(request)
+    auth.get_auth_limiter(request).check(request, user.email)
+    store = auth.get_user_store(request)
+    record = store.get_totp(user.id)
+    if record is None or record.enabled:
+        raise HTTPException(status_code=400, detail="No pending two-factor setup for this account.")
+    matched = totp_core.verify_code(record.secret, body.code, record.last_step)
+    if matched is None:
+        raise HTTPException(status_code=401, detail="That code did not match. Try again.")
+    codes = totp_core.generate_recovery_codes()
+    store.save_totp(
+        dataclasses.replace(
+            record,
+            enabled=True,
+            last_step=matched,
+            recovery_hashes=tuple(totp_core.hash_recovery_code(c) for c in codes),
+        )
+    )
+    log.info("totp_enabled", user_id=user.id)
+    return TotpConfirmResponse(recovery_codes=codes)
+
+
+class TotpDisableRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=auth.MAX_PASSWORD_LENGTH)
+    code: str = Field(..., min_length=6, max_length=64)
+
+
+@router.post("/2fa/disable")
+def totp_disable(request: Request, body: TotpDisableRequest) -> dict[str, str]:
+    """Disable 2FA — requires the password AND a current code/recovery code."""
+    user = auth.get_current_user(request)
+    auth.get_auth_limiter(request).check(request, user.email)
+    store = auth.get_user_store(request)
+    record = store.get_totp(user.id)
+    if record is None or not record.enabled:
+        raise HTTPException(status_code=400, detail="Two-factor authentication is not enabled.")
+    password_ok = auth.verify_password(body.password, user.password_hash)
+    code_ok = (
+        totp_core.verify_code(record.secret, body.code, record.last_step) is not None
+        or totp_core.match_recovery_code(body.code, record.recovery_hashes) is not None
+    )
+    if not (password_ok and code_ok):
+        raise HTTPException(status_code=401, detail="Password and code could not be verified.")
+    store.delete_totp(user.id)
+    log.warning("totp_disabled", user_id=user.id)
+    return {"detail": "Two-factor authentication disabled."}
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=auth.MAX_PASSWORD_LENGTH)
+
+
+@router.delete("/me")
+def delete_account(request: Request, body: DeleteAccountRequest) -> dict[str, str]:
+    """Permanently delete the account and its data (password-confirmed).
+
+    Removes: the user, their API keys, social identities, 2FA, reset
+    tokens and session state, plus every key's persisted repos, usage
+    counters, runtime registry entries and on-disk workspaces. This
+    cannot be undone. Social-only accounts (no known password) delete
+    via support instead — see docs/customer-accounts.md.
+    """
+    user = auth.get_current_user(request)
+    auth.get_auth_limiter(request).check(request, user.email)
+    if not auth.verify_password(body.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Password is incorrect.")
+    store = auth.get_user_store(request)
+    usage_store = quota.get_store(request)
+    runtime_repos = getattr(request.app.state, "customer_repos", None)
+    for record in store.list_user_keys(user.id):
+        usage_store.delete_customer_data(record.key_id)
+        if isinstance(runtime_repos, dict):
+            runtime_repos.pop(record.key_id, None)
+        workspace = Path(settings.customer_workspace_root) / record.key_id
+        shutil.rmtree(workspace, ignore_errors=True)
+    store.delete_user(user.id)
+    log.warning("account_deleted", user_id=user.id)
+    return {"detail": "Account deleted."}
 
 
 __all__ = ["router"]

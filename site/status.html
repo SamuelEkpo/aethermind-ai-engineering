@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status — AetherMind</title>
+<meta name="description" content="Live AetherMind service status, read from the production API's own health endpoints.">
+<style>
+  :root{
+    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
+    --line:#232a30; --line2:#2d363e;
+    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
+    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
+    --err:#f87171; --err-dim:rgba(248,113,113,.12);
+    --warn:#fbbf24;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--emerald2)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);z-index:10}
+  .nav{max-width:1120px;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:16px;flex-wrap:wrap;margin:0 auto}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand span{color:var(--emerald2)} .brand .dot{color:var(--emerald)}
+  .nav nav{display:flex;gap:18px;flex-wrap:wrap}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
+  .nav nav a:hover{color:var(--text)}
+  main{padding:56px 0 80px}
+  h1{font-size:1.9rem;letter-spacing:-.4px;margin-bottom:8px}
+  p{color:var(--muted);font-size:.98rem}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 24px;margin-top:22px}
+  .rowline{display:flex;justify-content:space-between;align-items:center;padding:12px 0;
+    border-bottom:1px solid var(--line)}
+  .rowline:last-child{border-bottom:none}
+  .badge{font-family:var(--mono);font-size:.85rem;padding:4px 12px;border-radius:99px;
+    border:1px solid var(--line2);color:var(--muted)}
+  .badge.ok{background:var(--emerald-dim);border-color:var(--emerald);color:var(--emerald2)}
+  .badge.bad{background:var(--err-dim);border-color:var(--err);color:#fecaca}
+  .badge.wait{color:var(--warn);border-color:var(--warn)}
+  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+  footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;max-width:1120px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a class="brand" href="index.html">aether<span>mind</span><span class="dot">_</span></a>
+    <nav>
+      <a href="index.html#platform">Platform</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+      <a href="login.html">Log in</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1>Service status</h1>
+    <p>Live, read from the production API's own health endpoints when this page
+      loaded — nothing here is cached or hand-written. Raw data:
+      <a href="https://aethermind-api-5xm2.onrender.com/health/ready">/health/ready</a>.</p>
+
+    <div class="card">
+      <div class="rowline"><span>API</span><span class="badge wait" id="st-api">checking…</span></div>
+      <div class="rowline"><span>Database</span><span class="badge wait" id="st-db">checking…</span></div>
+      <div class="rowline"><span>Redis</span><span class="badge wait" id="st-redis">checking…</span></div>
+      <div class="rowline"><span>Overall</span><span class="badge wait" id="st-all">checking…</span></div>
+    </div>
+    <p style="margin-top:16px" id="st-when">Checking now… (the API runs on a free tier and may
+      take up to a minute to wake from sleep.)</p>
+    <p style="margin-top:10px">Having trouble that this page doesn't explain?
+      <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Contact support</a>.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 AetherMind — built by Samuel Ekpo.</div>
+    <div><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
+      <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a> ·
+      <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Support</a></div>
+  </div>
+</footer>
+
+<script>
+  var API = "https://aethermind-api-5xm2.onrender.com";
+  function setBadge(id, ok, text) {
+    var b = document.getElementById(id);
+    b.textContent = text;
+    b.className = "badge " + (ok === null ? "wait" : ok ? "ok" : "bad");
+  }
+  fetch(API + "/health/ready").then(function (res) {
+    return res.json().then(function (data) { return { status: res.status, data: data }; });
+  }).then(function (r) {
+    var checks = (r.data && r.data.checks) || {};
+    setBadge("st-api", true, "operational");
+    setBadge("st-db", checks.database === "ok", checks.database === "ok" ? "operational" : String(checks.database || "unknown"));
+    setBadge("st-redis", checks.redis === "ok", checks.redis === "ok" ? "operational" : String(checks.redis || "unknown"));
+    var ready = r.data && r.data.status === "ready";
+    setBadge("st-all", ready, ready ? "all systems operational" : "degraded — see components");
+    document.getElementById("st-when").textContent = "Checked at " + new Date().toLocaleString("en-GB") + ".";
+  }).catch(function () {
+    setBadge("st-api", false, "unreachable");
+    setBadge("st-db", null, "unknown");
+    setBadge("st-redis", null, "unknown");
+    setBadge("st-all", false, "API unreachable");
+    document.getElementById("st-when").textContent =
+      "The API could not be reached at " + new Date().toLocaleString("en-GB") +
+      ". If it was asleep, reloading in a minute usually works.";
+  });
+</script>
+
+</body>
+</html>

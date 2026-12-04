@@ -152,6 +152,35 @@ def check_quota(request: Request, kind: str) -> QuotaStatus:
     return status
 
 
+def quota_headers(request: Request) -> dict[str, str]:
+    """Quota state as response headers, computed from the real counters.
+
+    Lets clients pace themselves without an extra /v1/usage call
+    (developer-API best practice; the IETF RateLimit fields in
+    RFC 9331 cover short windows, while this is a monthly quota, so
+    explicit X-Quota-* names are used). Limit headers are omitted for
+    unlimited tiers rather than sent as a made-up number.
+    """
+    status = quota_status(request)
+    headers = {
+        "X-Quota-Tier": status.tier,
+        "X-Quota-Period": status.period,
+        "X-Quota-Searches-Used": str(status.searches_used),
+        "X-Quota-Generations-Used": str(status.generations_used),
+    }
+    if status.searches_limit is not None:
+        headers["X-Quota-Searches-Limit"] = str(status.searches_limit)
+        headers["X-Quota-Searches-Remaining"] = str(
+            max(0, status.searches_limit - status.searches_used)
+        )
+    if status.generations_limit is not None:
+        headers["X-Quota-Generations-Limit"] = str(status.generations_limit)
+        headers["X-Quota-Generations-Remaining"] = str(
+            max(0, status.generations_limit - status.generations_used)
+        )
+    return headers
+
+
 def record_usage(request: Request, kind: str) -> None:
     """Count one successful ``kind`` request against the caller's quota."""
     if not settings.quota_enabled:
@@ -166,6 +195,7 @@ __all__ = [
     "check_quota",
     "current_period",
     "limits_for_tier",
+    "quota_headers",
     "quota_status",
     "record_usage",
     "tier_for_customer",
