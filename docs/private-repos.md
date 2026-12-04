@@ -1,8 +1,60 @@
-# Private repository ingestion — design assessment (not shipped)
+# Private repository ingestion — design assessment
 
-Status: **assessed and designed; deliberately not shipped in the
-final-stage pass.** Public-repo ingestion
-(`POST /v1/repos/ingest`) is unaffected by anything here.
+Status: **SHIPPED (2026-12-04) via the OAuth-connect fallback
+described below**, at Samuel's direction as part of the coding-agent
+build. Public-repo ingestion (`POST /v1/repos/ingest`) is unaffected.
+
+## What shipped
+
+**Connect GitHub** (`apps/api/core/github_connect.py`,
+`apps/api/routes/github_connect.py`, dashboard GitHub section): a
+dedicated OAuth App flow with `repo` scope — *separate* from the
+GitHub social-login app, which still holds no repo access. A
+connected customer can list their GitHub repos (name, private/public,
+language) and ingest any of them, private included, into the same
+per-key isolated registry as public ingestion.
+
+How the credential rules from the original assessment are met:
+
+- the token is stored **server-side only** (user store), is never
+  returned by any endpoint after connect, and is deleted on
+  disconnect;
+- clones receive it via git's `http.extraheader` **environment**
+  channel (`GIT_CONFIG_*` env vars — see
+  `customer_repos.github_auth_env`): never in the URL, never in argv,
+  never written to the registry, database rows (beyond the connection
+  record itself), workspace, or index. Clone stderr is never returned
+  to the client (already true for public ingestion);
+- the clone host is pinned to `github.com` exactly for authenticated
+  ingestion, so the token can only ever be sent to GitHub;
+- ingestion is doubly scoped: the repo must be visible to *that
+  customer's own token* (checked via the GitHub API), and it lands in
+  the bucket of *that customer's own API key* (verified against the
+  user store in the route);
+- restart behaviour: registry rows persist with their index payload,
+  so search/agent survive restarts without the token; a re-clone of a
+  private repo without a payload would fail (no credential is kept
+  for it) and the customer reconnects/re-ingests — the honest outcome
+  the original design asked for.
+
+What is still true from the assessment: **GitHub App installation
+tokens remain the preferred long-term design** (no stored customer
+credential at all, per-repo scoping, 1-hour tokens). The OAuth flow
+shipped because an App cannot be registered/tested from this
+codebase alone — it needs Samuel to create the App in GitHub
+settings. The adversarial test plan below was applied to the OAuth
+flow in unit tests (token absent from responses and from the stored
+registry URL; foreign-key and foreign-repo rejection), with the
+remaining live checks (token absence from production logs/`ps`)
+possible only once the OAuth app is configured — see
+docs/payments-setup.md §3.
+
+---
+
+## Original assessment (final-stage pass, kept for the record)
+
+Status at the time: **assessed and designed; deliberately not
+shipped in the final-stage pass.**
 
 ## Why it is not a small change
 

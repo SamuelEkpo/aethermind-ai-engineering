@@ -1,0 +1,192 @@
+# AetherMind Agent — the coding agent
+
+`POST /v1/agent/run` runs a coding agent against a repository the
+caller has ingested. It is also available from the dashboard's
+**Agent** section. This document describes how it works, its limits,
+its quota accounting, its build step, and its safety model.
+
+---
+
+## 1. What it does
+
+Give the agent a repo and a task in natural language:
+
+```json
+{ "repo_id": "…", "task": "add input validation to the signup handler" }
+```
+
+It returns structured JSON:
+
+```json
+{
+  "plan":    [ { "title": "…", "query": "…", "file": "…" } ],
+  "patches": [ { "file": "app.py", "diff": "--- a/app.py …", "explanation": "…" } ],
+  "review_notes": "…",
+  "notes":   [ "…" ],
+  "usage":   { "llm_calls": 4, "searches": 1, "steps_completed": 1,
+               "generations_charged": 4 },
+  "build":   { "status": "passed", "stack": "python",
+               "log_tail": "…", "fix_attempted": false }
+}
+```
+
+### The loop
+
+1. **PLAN** — one LLM call breaks the task into an ordered list of
+   steps (title, search query, likely file), from the repo's file
+   listing. If the model's plan cannot be parsed, the run degrades to
+   a single step (the task itself) and says so in `notes` — it never
+   crashes on malformed model output.
+2. **RETRIEVE + ACT** — per step, the repo's existing BM25 index
+   pulls the most relevant code chunks. One LLM call proposes a
+   concrete change to one file as a **unified diff** plus a short
+   explanation. Every proposed diff is parsed and *machine-applied*
+   to an in-memory working copy: a diff that is malformed, targets an
+   unknown file, or does not apply cleanly is **discarded** (and noted),
+   never returned. Returned patches are therefore guaranteed to apply
+   to the indexed snapshot, in order.
+3. **REVIEW** — one LLM call self-reviews the combined patches. If it
+   returns corrected patches, they are validated the same way against
+   the *original* file contents and replace the originals only if
+   every one applies. At most **one** correction round.
+4. **BUILD** — see §3.
+
+Working files come from the **index snapshot** (chunks merged by line
+number), not the on-disk clone, so the agent behaves identically for
+freshly ingested repos and repos restored from the persistent
+registry after a restart. The indexer already excludes files
+containing detected secrets, so the agent never sees them.
+
+## 2. Limits and quota accounting
+
+Hard limits, all env-configurable (`apps/api/core/config.py`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `AGENT_MAX_STEPS_DEFAULT` | 5 | plan steps when the request doesn't say |
+| `AGENT_MAX_STEPS_CAP` | 10 | hard cap on steps per run |
+| `AGENT_MAX_LLM_CALLS` | 12 | hard cap on LLM calls per run |
+| `AGENT_CHUNKS_PER_STEP` | 5 | BM25 chunks retrieved per step |
+| `AGENT_MAX_NEW_TOKENS` | 1200 | per LLM call |
+| `AGENT_BUILD_TIMEOUT_SECONDS` | 120 | per build/test command |
+| `AGENT_BUILD_INSTALL_TIMEOUT_SECONDS` | 180 | per install command |
+| `AGENT_ENABLED` / `AGENT_BUILD_ENABLED` | true | kill switches |
+
+A default run costs at most 1 (plan) + steps (act) + 1 (review) +
+1 (possible build fix) LLM calls.
+
+**Quota accounting decision:** every *successful* LLM call the run
+makes is charged **1:1 against the caller's monthly generation
+quota**, recorded through the same `api_usage` accounting as
+`/v1/generate` (failed calls are not charged, matching the generate
+route's "only successful requests count" rule). `usage.generations_charged`
+in the response is exactly the number recorded. The run checks quota
+up front (429 when exhausted) and clamps its call cap to the caller's
+remaining generation allowance, so a run can never push a customer
+over their tier limit. The agent's internal BM25 retrievals are
+**not** billed as searches — they are part of the agent run, not
+`/v1/search` calls.
+
+**Free-model reality:** production generation runs on OpenRouter's
+free tier, ~50 generations/day *account-wide*. Agent runs share that
+budget with `/v1/generate`, so heavy agent use will hit provider
+rate limits (surfacing as 502s) until OpenRouter credit is added.
+The caps above are deliberately economical for this reason.
+
+## 3. The build step
+
+With patches proposed, the agent applies them to an **isolated copy**
+of the repo (materialised from the index snapshot into a fresh temp
+directory — never the customer's clone, never their GitHub), detects
+the stack, and runs the project's own commands:
+
+| Stack | Detection | Commands |
+|---|---|---|
+| Node | `package.json` | `npm ci`/`npm install`, `npm run build` if defined, `npm test` if defined |
+| Python | `pyproject.toml` / `requirements.txt` / `setup.py` / `.py` files | throwaway venv + install, `pytest` if tests exist, else `compileall` syntax pass |
+| Go | `go.mod` | `go build ./...`, `go test ./...` if tests exist |
+| Rust | `Cargo.toml` | `cargo build`, `cargo test` if tests exist |
+
+The response's `build` object reports `status`
+(`passed` / `failed` / `not_detected` / `not_run`), the stack, the
+command list's output **tail**, and whether a fix round ran. If the
+build fails, the agent gets the output tail and may attempt **one**
+bounded fix round (one more LLM call, one validated patch, one
+rebuild); the second result is final and is reported as-is.
+
+### Sandboxing — stated honestly
+
+- **Isolation:** builds run in a one-off temp directory, deleted
+  afterwards, as the API service's own OS user. This is **not** a
+  hardened multi-tenant sandbox — there is no VM or container
+  boundary between the build and the API process. The commands are
+  the project's own build scripts, i.e. the customer's own code,
+  which is inherently arbitrary code execution. Operators who need
+  stronger isolation should run the API inside a container/VM and
+  treat the build step as untrusted-code execution within it, or set
+  `AGENT_BUILD_ENABLED=false`.
+- **Credentials:** the child environment is a whitelist (PATH, HOME,
+  CI, locale, package-tool flags). No AetherMind secrets, no API
+  keys, and **no customer GitHub token** are passed to build
+  commands, and the workspace copy contains no `.git` — a build
+  cannot push to the customer's GitHub because it holds no credential
+  and no remote.
+- **Network:** not blocked at the OS level in this implementation.
+  Install steps are expected to reach public package registries
+  (npm, PyPI, crates.io, the Go module proxy); that is the only
+  network access a normal build needs, and it is stated here rather
+  than pretended away.
+- **Limits:** hard per-command timeouts (process group killed on
+  expiry), captured output truncated to a tail, workspace limited to
+  the index snapshot (repos are size-capped at ingest).
+
+## 4. Safety model
+
+- The agent **never writes** to the customer's repository or GitHub,
+  never commits, never pushes, and never executes code from the repo
+  outside the build step's isolated copy described above.
+- Output is **patch proposals for human review**. Applying them is
+  the customer's own action, in their own environment.
+- **Isolation:** the repo lookup is keyed by the caller's API-key
+  identity in the same per-customer store as search — an unknown or
+  foreign `repo_id` is a plain 404.
+- The agent only ever sees indexed content (secret-bearing files are
+  excluded by the indexer), and only the external model the customer
+  already opted into by using generation-backed features: agent runs
+  always use the configured external provider (there is no local-model
+  agent mode), which the endpoint states via its 503 when no provider
+  is configured.
+
+## 5. GitHub connection (private repos)
+
+The dashboard's **GitHub** section connects a customer's GitHub
+account (OAuth, `repo` scope — a separate app from social login; see
+docs/private-repos.md for the design status). Connected customers can
+list their GitHub repos and ingest any of them — including private
+repos — into the same isolated bucket as public ingestion, after
+which search and the agent work on them unchanged. The token is
+stored server-side only, never returned to the frontend, passed to
+git via environment (never argv/URL), and deleted on disconnect.
+
+## 6. Using it
+
+Dashboard: sign in → activate one of your API keys in the browser →
+**Agent** section → pick the repo, describe the task, run. Results
+show the plan, per-file diffs with copy buttons, review notes, build
+status and log tail.
+
+API:
+
+```bash
+curl -X POST https://aethermind-api-5xm2.onrender.com/v1/agent/run \
+  -H "X-API-Key: $AETHERMIND_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"repo_id": "YOUR_REPO_ID",
+       "task": "add input validation to the signup handler",
+       "max_steps": 5, "build": true}'
+```
+
+Errors: `401` no/invalid key · `404` repo not found for this key ·
+`429` monthly generation quota exhausted (body carries the quota
+detail) · `503` agent disabled or no external provider configured ·
+`502` the provider failed during planning.
