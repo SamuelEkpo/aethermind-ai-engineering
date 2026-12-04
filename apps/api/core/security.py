@@ -8,6 +8,16 @@ Design (see docs/production-readiness.md §1–§2):
   (``AETHERMIND_API_KEY_HASHES``), so a leaked environment or config dump
   does not leak usable keys. Generate keys with
   ``scripts/generate_api_key.py``.
+- Customer account routes under ``/v1/auth/`` are exempt from API-key
+  auth: they are how customers sign up and sign in (JWT sessions — see
+  ``apps.api.core.auth``), and they carry their own credential rate
+  limiting. Key *management* under that prefix requires a valid JWT,
+  enforced by the routes themselves.
+- User-minted API keys (created from the dashboard, stored by hash in
+  the user store) are accepted through exactly the same hash check as
+  env-configured keys; the middleware consults the user store only when
+  no env hash matches, and records the key owner's tier on the request
+  so quota enforcement prices the key by its account's tier.
 - Public routes: everything outside ``/v1`` — ``/health`` (liveness),
   ``/health/ready`` (readiness; deliberately public so load balancers and
   uptime monitors can poll it — it exposes only coarse dependency status,
@@ -60,6 +70,11 @@ def _is_api_path(path: str) -> bool:
     return path == "/v1" or path.startswith("/v1/")
 
 
+def _is_auth_path(path: str) -> bool:
+    """Customer-account surface (register/login/JWT key management)."""
+    return path == "/v1/auth" or path.startswith("/v1/auth/")
+
+
 def _unauthorized(detail: str) -> JSONResponse:
     return JSONResponse(
         status_code=401,
@@ -80,7 +95,7 @@ class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
         return bool(self._key_hashes)
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        if not _is_api_path(request.url.path):
+        if not _is_api_path(request.url.path) or _is_auth_path(request.url.path):
             return await call_next(request)
 
         if not self.enabled:
@@ -100,12 +115,44 @@ class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
         for candidate in self._key_hashes:
             if hmac.compare_digest(presented_hash, candidate):
                 matched = candidate
-        if matched is None:
-            log.warning("api_key_rejected", path=request.url.path)
-            return _unauthorized("Invalid API key.")
+        if matched is not None:
+            request.state.api_key_id = key_id_for_hash(matched)
+            return await call_next(request)
 
-        request.state.api_key_id = key_id_for_hash(matched)
-        return await call_next(request)
+        # No env-configured key matched: fall back to user-minted keys
+        # (dashboard-created, stored by hash in the user store). A store
+        # failure must read as "invalid key", never as a 500 or an allow.
+        user_match = self._match_user_key(request, presented_hash)
+        if user_match is not None:
+            key_id, user_id, tier = user_match
+            request.state.api_key_id = key_id
+            request.state.user_id = user_id
+            request.state.key_tier = tier
+            return await call_next(request)
+
+        log.warning("api_key_rejected", path=request.url.path)
+        return _unauthorized("Invalid API key.")
+
+    @staticmethod
+    def _match_user_key(request: Request, presented_hash: str) -> tuple[str, str, str] | None:
+        """Look a presented key's hash up in the user store.
+
+        Returns (key_id, user_id, tier) for a live user key, else None.
+        """
+        try:
+            from apps.api.core.auth import get_user_store
+
+            store = get_user_store(request)
+            record = store.get_user_key_by_hash(presented_hash)
+            if record is None or record.revoked:
+                return None
+            user = store.get_user_by_id(record.user_id)
+            if user is None or not user.is_active:
+                return None
+            return record.key_id, user.id, user.tier
+        except Exception as exc:  # store down, app state not ready, ...
+            log.warning("user_key_lookup_failed", error=repr(exc))
+            return None
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):

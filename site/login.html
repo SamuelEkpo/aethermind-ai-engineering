@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — AetherMind</title>
+<meta name="description" content="Sign in to your AetherMind account or start a free 14-day trial.">
+<style>
+  :root{
+    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
+    --line:#232a30; --line2:#2d363e;
+    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
+    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
+    --warn:#fbbf24; --warn-dim:rgba(251,191,36,.12);
+    --err:#f87171; --err-dim:rgba(248,113,113,.12);
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--emerald2)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px;flex-wrap:wrap}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand span{color:var(--emerald2)}
+  .brand .dot{color:var(--emerald)}
+  .nav nav{display:flex;gap:18px;flex-wrap:wrap}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
+  .nav nav a:hover{color:var(--text)}
+  main{padding:72px 0 90px;
+    background:radial-gradient(760px 360px at 50% -80px,rgba(16,185,129,.13),transparent 70%)}
+  .card{max-width:440px;margin:0 auto;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:30px 28px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  .tabs{display:flex;gap:8px;margin-bottom:24px}
+  .tabs button{flex:1;padding:10px;border-radius:9px;border:1px solid var(--line2);
+    background:var(--panel2);color:var(--muted);font-weight:600;font-size:.95rem;cursor:pointer}
+  .tabs button.on{background:var(--emerald-dim);border-color:var(--emerald);color:var(--emerald2)}
+  h1{font-size:1.45rem;letter-spacing:-.3px;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:.95rem;margin-bottom:22px}
+  label{display:block;font-size:.86rem;color:var(--muted);margin:14px 0 6px}
+  input{width:100%;padding:12px 14px;border-radius:9px;border:1px solid var(--line2);
+    background:var(--bg2);color:var(--text);font-size:1rem}
+  input:focus{outline:2px solid var(--emerald);outline-offset:1px;border-color:var(--emerald)}
+  .btn{width:100%;margin-top:22px;padding:13px 24px;border-radius:9px;font-weight:600;
+    font-size:1rem;border:1px solid var(--emerald);background:var(--emerald);color:#04150d;cursor:pointer}
+  .btn:hover{filter:brightness(1.13)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .msg{display:none;border-radius:9px;padding:12px 14px;font-size:.92rem;margin-top:18px}
+  .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
+  .msg.ok{display:block;background:var(--emerald-dim);border:1px solid var(--emerald);color:#a7f3d0}
+  .fineprint{margin-top:20px;color:var(--faint);font-size:.85rem}
+  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html">aether<span>mind</span><span class="dot">_</span></a>
+    <nav>
+      <a href="index.html#platform">Platform</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+      <a href="dashboard.html">Dashboard</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button id="tab-login" class="on" type="button">Sign in</button>
+        <button id="tab-register" type="button">Create account</button>
+      </div>
+      <h1 id="form-title">Welcome back</h1>
+      <p class="sub" id="form-sub">Sign in to manage your API keys, repositories and usage.</p>
+      <form id="auth-form" novalidate>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="btn" id="submit" type="submit">Sign in</button>
+      </form>
+      <div class="msg" id="msg" role="alert"></div>
+      <p class="fineprint" id="mode-note">New to AetherMind? Create an account — the free
+        trial runs for 14 days, no card required.</p>
+      <p class="fineprint">Forgot your password? Password resets are issued by our
+        support team — we do not send reset emails yet.
+        <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20password%20reset">Contact support</a>
+        and we will issue you a one-time reset token.</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 AetherMind — built by Samuel Ekpo.</div>
+</footer>
+
+<script>
+  var API = "https://aethermind-api-5xm2.onrender.com";
+  var mode = "login";
+
+  var tabLogin = document.getElementById("tab-login");
+  var tabRegister = document.getElementById("tab-register");
+  var title = document.getElementById("form-title");
+  var sub = document.getElementById("form-sub");
+  var submit = document.getElementById("submit");
+  var note = document.getElementById("mode-note");
+  var msg = document.getElementById("msg");
+  var form = document.getElementById("auth-form");
+  var passwordInput = document.getElementById("password");
+
+  function setMode(next) {
+    mode = next;
+    tabLogin.classList.toggle("on", mode === "login");
+    tabRegister.classList.toggle("on", mode === "register");
+    if (mode === "login") {
+      title.textContent = "Welcome back";
+      sub.textContent = "Sign in to manage your API keys, repositories and usage.";
+      submit.textContent = "Sign in";
+      passwordInput.autocomplete = "current-password";
+      note.textContent = "New to AetherMind? Create an account — the free trial runs for 14 days, no card required.";
+    } else {
+      title.textContent = "Start your free trial";
+      sub.textContent = "Create your account — 14 days free, no card required. Your account starts on the trial tier (200 searches and 25 generations a month).";
+      submit.textContent = "Create account";
+      passwordInput.autocomplete = "new-password";
+      note.textContent = "Already have an account? Sign in instead. Passwords need at least 8 characters.";
+    }
+    showMsg("", "");
+  }
+
+  function showMsg(text, kind) {
+    msg.textContent = text;
+    msg.className = "msg" + (kind ? " " + kind : "");
+  }
+
+  tabLogin.addEventListener("click", function () { setMode("login"); });
+  tabRegister.addEventListener("click", function () { setMode("register"); });
+  if (location.hash === "#register") setMode("register");
+
+  // Already signed in? Go straight to the dashboard.
+  if (localStorage.getItem("am_token")) {
+    location.replace("dashboard.html");
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var email = document.getElementById("email").value.trim();
+    var password = passwordInput.value;
+    if (!email || !password) { showMsg("Enter your email and password.", "err"); return; }
+    submit.disabled = true;
+    submit.textContent = mode === "login" ? "Signing in…" : "Creating account…";
+    showMsg("", "");
+    fetch(API + "/v1/auth/" + (mode === "login" ? "login" : "register"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password })
+    }).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    }).then(function (result) {
+      if (!result.ok) {
+        var detail = (result.data && result.data.detail) || "Something went wrong. Please try again.";
+        if (typeof detail !== "string") detail = "Something went wrong. Please try again.";
+        if (result.status === 429) detail = "Too many attempts — please wait a few minutes and try again.";
+        showMsg(detail, "err");
+        return;
+      }
+      localStorage.setItem("am_token", result.data.access_token);
+      localStorage.setItem("am_email", result.data.user.email);
+      location.replace("dashboard.html");
+    }).catch(function () {
+      showMsg("Could not reach the AetherMind API. Check your connection and try again.", "err");
+    }).finally(function () {
+      submit.disabled = false;
+      submit.textContent = mode === "login" ? "Sign in" : "Create account";
+    });
+  });
+</script>
+
+</body>
+</html>

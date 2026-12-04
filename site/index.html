@@ -120,6 +120,7 @@
       <a href="#data">Data handling</a>
       <a href="#limits">Limits</a>
       <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+      <a href="login.html">Log in</a>
     </nav>
   </div>
 </header>
@@ -136,7 +137,8 @@
            and a hard rule enforced in code: your code is never sent to an
            external model unless you explicitly ask.</p>
         <div class="cta">
-          <a class="btn primary" href="#pricing">See pricing</a>
+          <a class="btn primary" href="login.html#register">Start free trial</a>
+          <a class="btn" href="#pricing">See pricing</a>
           <a class="btn" href="https://aethermind-api-5xm2.onrender.com/docs">Read the API docs</a>
           <a class="btn" href="https://aethermind-api-5xm2.onrender.com/health/ready">Live status</a>
         </div>
@@ -208,8 +210,9 @@ curl -X POST <span class="str">…/v1/generate</span> \
       <h2>The <span class="accent">dashboard</span></h2>
       <p class="sub">This is an <b>illustrative preview</b> of the customer
          dashboard layout with sample data — it is not a live account view.
-         Your real numbers are always available from the API itself at
-         <code>GET /v1/usage</code> with your key.</p>
+         The real dashboard is live: <a href="login.html">sign in</a> to see
+         your actual keys, repositories and usage — the same numbers the API
+         reports at <code>GET /v1/usage</code>.</p>
       <div class="dash">
         <aside>
           <span class="brand">aether<span>mind</span><span class="dot">_</span></span>
@@ -231,10 +234,10 @@ curl -X POST <span class="str">…/v1/generate</span> \
               <div class="bar"><i style="width:9%"></i></div></div>
           </div>
           <p style="color:var(--muted)">Sample data for illustration only.
-             Connect with your API key to see your actual usage, repositories
-             and quota status.</p>
+             Sign in to see your actual usage, repositories and quota status.</p>
           <div class="cta" style="margin-top:18px">
-            <a class="btn primary" href="https://aethermind-api-5xm2.onrender.com/docs">Open the API docs</a>
+            <a class="btn primary" href="dashboard.html">Open your dashboard</a>
+            <a class="btn" href="https://aethermind-api-5xm2.onrender.com/docs">Open the API docs</a>
           </div>
         </main>
       </div>
@@ -260,6 +263,9 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <td class="ok">Live</td></tr>
         <tr><td><code>GET /v1/usage</code></td>
             <td>Your tier, current period, and used/remaining monthly allowances.</td>
+            <td class="ok">Live</td></tr>
+        <tr><td><code>POST /v1/auth/register · /v1/auth/login</code></td>
+            <td>Customer accounts: sign up, sign in, and manage your own API keys from the dashboard.</td>
             <td class="ok">Live</td></tr>
         <tr><td><code>GET /docs</code></td>
             <td>Interactive API documentation — every endpoint, in your browser.</td>
@@ -288,6 +294,7 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <li><b>25</b> generation calls / month (external, opt-in)</li>
             <li>Email support</li>
           </ul>
+          <p style="margin-top:14px"><a class="btn primary" href="login.html#register">Start free trial</a></p>
         </div>
         <div class="card">
           <h3>Starter</h3>
@@ -298,6 +305,7 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <li><b>200</b> generation calls / month (external, opt-in)</li>
             <li>Email support</li>
           </ul>
+          <p style="margin-top:14px"><a class="btn" href="login.html#register">Get Starter</a></p>
         </div>
         <div class="card featured">
           <h3>Pro</h3>
@@ -308,6 +316,7 @@ curl -X POST <span class="str">…/v1/generate</span> \
             <li><b>1,000</b> generation calls / month (external, opt-in)</li>
             <li>Priority email support</li>
           </ul>
+          <p style="margin-top:14px"><a class="btn primary" href="login.html#register">Get Pro</a></p>
         </div>
         <div class="card">
           <h3>Custom</h3>
@@ -320,9 +329,11 @@ curl -X POST <span class="str">…/v1/generate</span> \
           <p style="margin-top:14px"><a class="btn primary" href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">Talk to support</a></p>
         </div>
       </div>
-      <p style="margin-top:22px;color:var(--muted)">To get a key, contact us —
-         <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20API%20key">email the founder</a> —
-         and tell us which tier and what you want to build.</p>
+      <p style="margin-top:22px;color:var(--muted)">Getting a key is self-service:
+         <a href="login.html#register">create your account</a>, sign in to your
+         dashboard, and mint your first API key — it is shown once, so store it
+         safely. Tier upgrades beyond the trial are arranged with us for now —
+         <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20upgrade">email the founder</a>.</p>
     </div>
   </section>
 

@@ -27,6 +27,8 @@ from apps.api.core.security import (
     RateLimitMiddleware,
     warn_if_auth_disabled,
 )
+from apps.api.routes.admin import router as admin_router
+from apps.api.routes.auth import router as auth_router
 from apps.api.routes.generate import router as generate_router
 from apps.api.routes.health import router as health_router
 from apps.api.routes.repos import router as repos_router
@@ -239,6 +241,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Final stage: persistent store (repo registry + quota counters) and
     # restoration of customer repos ingested before this (re)start.
     app.state.usage_store = await asyncio.to_thread(persistence.build_store, settings)
+    # Customer accounts share the usage store's backend (one DB engine).
+    app.state.user_store = persistence.UserStoreFacade(app.state.usage_store.backend)
     app.state.customer_repos = await _restore_customer_repos(app)
     yield
     app.state.engine = None
@@ -254,6 +258,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if getattr(app.state, "usage_store", None) is not None:
         app.state.usage_store.close()
     app.state.usage_store = None
+    app.state.user_store = None
     app.state.code_index = None
     app.state.customer_repos = {}
 
@@ -287,8 +292,8 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "X-API-Key"],
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-API-Key", "Authorization"],
     )
     warn_if_auth_disabled(settings.api_auth_enabled)
 
@@ -297,6 +302,8 @@ def create_app() -> FastAPI:
     app.include_router(search_router)
     app.include_router(repos_router)
     app.include_router(usage_router)
+    app.include_router(auth_router)
+    app.include_router(admin_router)
 
     return app
 

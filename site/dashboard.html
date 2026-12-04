@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — AetherMind</title>
+<meta name="description" content="Your AetherMind account: API keys, repositories and monthly usage.">
+<style>
+  :root{
+    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
+    --line:#232a30; --line2:#2d363e;
+    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
+    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
+    --warn:#fbbf24; --warn-dim:rgba(251,191,36,.12);
+    --err:#f87171; --err-dim:rgba(248,113,113,.12);
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--emerald2)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  .mono{font-family:var(--mono)}
+  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px;flex-wrap:wrap}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand span{color:var(--emerald2)}
+  .brand .dot{color:var(--emerald)}
+  .nav nav{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
+  .nav nav a:hover{color:var(--text)}
+  main{padding:44px 0 80px}
+  h1{font-size:1.8rem;letter-spacing:-.3px}
+  h2{font-size:1.25rem;margin-bottom:14px}
+  .who{color:var(--muted);margin:4px 0 30px}
+  .pill{display:inline-block;border:1px solid var(--emerald);background:var(--emerald-dim);
+    color:var(--emerald2);border-radius:999px;padding:1px 12px;font-size:.8rem;
+    font-family:var(--mono);text-transform:uppercase;letter-spacing:.6px}
+  section{margin-bottom:38px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .stat span{color:var(--faint);font-size:.78rem;text-transform:uppercase;letter-spacing:.5px}
+  .stat b{display:block;font-size:1.5rem;font-family:var(--mono);margin-top:4px}
+  .stat .bar{height:8px;border-radius:99px;background:#20262b;overflow:hidden;margin-top:10px}
+  .stat .bar i{display:block;height:100%;background:var(--emerald)}
+  .stat small{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;background:var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:.94rem}
+  th,td{text-align:left;padding:12px 15px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--panel2);color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.6px}
+  tr:last-child td{border-bottom:none}
+  td code{font-family:var(--mono);color:var(--emerald2);font-size:.88em;word-break:break-all}
+  .btn{display:inline-block;padding:10px 20px;border-radius:9px;text-decoration:none;
+    font-weight:600;font-size:.94rem;border:1px solid var(--line2);color:var(--text);
+    background:var(--panel2);cursor:pointer}
+  .btn.primary{background:var(--emerald);border-color:var(--emerald);color:#04150d}
+  .btn.small{padding:6px 14px;font-size:.86rem}
+  .btn.danger{border-color:var(--err);color:var(--err);background:transparent}
+  .btn:hover{filter:brightness(1.13)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+  .row .grow{flex:1;min-width:220px}
+  label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:6px}
+  input{width:100%;padding:11px 14px;border-radius:9px;border:1px solid var(--line2);
+    background:var(--bg2);color:var(--text);font-size:.98rem}
+  input:focus{outline:2px solid var(--emerald);outline-offset:1px;border-color:var(--emerald)}
+  .msg{display:none;border-radius:9px;padding:12px 14px;font-size:.92rem;margin-top:16px}
+  .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
+  .msg.ok{display:block;background:var(--emerald-dim);border:1px solid var(--emerald);color:#a7f3d0}
+  .empty{color:var(--muted);background:var(--panel);border:1px dashed var(--line2);
+    border-radius:var(--radius);padding:22px}
+  .newkey{display:none;background:#0d1117;border:1px solid var(--emerald);border-radius:var(--radius);
+    padding:18px;margin-top:18px;font-family:var(--mono);font-size:.9rem;word-break:break-all}
+  .newkey.show{display:block}
+  .newkey b{color:var(--warn)}
+  .revoked{color:var(--faint);text-decoration:line-through}
+  .status-live{color:var(--emerald2);font-weight:600}
+  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html">aether<span>mind</span><span class="dot">_</span></a>
+    <nav>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+      <button class="btn small" id="logout" type="button">Log out</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1>Your dashboard</h1>
+    <p class="who"><span id="who-email">Loading your account…</span>
+      <span class="pill" id="who-tier" hidden></span></p>
+
+    <div class="msg" id="page-msg" role="alert"></div>
+
+    <section>
+      <h2>Usage this month <span class="mono" id="usage-period" style="color:var(--faint);font-size:.85rem"></span></h2>
+      <div class="stats">
+        <div class="stat"><span>Searches (all your keys)</span><b id="u-search">—</b>
+          <div class="bar"><i id="u-search-bar" style="width:0%"></i></div>
+          <small id="u-search-note"></small></div>
+        <div class="stat"><span>Generations (all your keys)</span><b id="u-gen">—</b>
+          <div class="bar"><i id="u-gen-bar" style="width:0%"></i></div>
+          <small id="u-gen-note"></small></div>
+        <div class="stat"><span>Active API keys</span><b id="u-keys">—</b>
+          <small>Limits apply per key, at your account tier.</small></div>
+        <div class="stat"><span>Ingested repositories</span><b id="u-repos">—</b>
+          <small id="u-repos-note">Across keys with a key active in this browser.</small></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>API keys</h2>
+      <div id="keys-area"><p class="empty">Loading your keys…</p></div>
+      <div class="card" style="margin-top:16px">
+        <form id="key-form">
+          <div class="row">
+            <div class="grow">
+              <label for="key-label">New key label (optional)</label>
+              <input id="key-label" maxlength="80" placeholder="e.g. production, laptop, ci">
+            </div>
+            <button class="btn primary" id="key-create" type="submit">Create API key</button>
+          </div>
+        </form>
+        <div class="newkey" id="newkey">
+          <b>Copy your new key now — it is shown only once and cannot be recovered.</b>
+          <div id="newkey-value" style="margin:10px 0"></div>
+          <button class="btn small" id="newkey-copy" type="button">Copy key</button>
+          <button class="btn small" id="newkey-use" type="button">Use this key in this browser</button>
+        </div>
+        <div class="msg" id="key-msg" role="alert"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Repositories</h2>
+      <div id="repos-area"><p class="empty">Loading…</p></div>
+      <div class="card" style="margin-top:16px" id="ingest-card" hidden>
+        <form id="ingest-form">
+          <div class="row">
+            <div class="grow">
+              <label for="git-url">Ingest a public git repository (uses the active key)</label>
+              <input id="git-url" placeholder="https://github.com/you/repo.git">
+            </div>
+            <button class="btn primary" id="ingest-btn" type="submit">Ingest</button>
+          </div>
+        </form>
+        <div class="msg" id="ingest-msg" role="alert"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Active key in this browser</h2>
+      <div class="card">
+        <p style="color:var(--muted);margin-bottom:14px">Repository and per-key usage calls need a raw
+          API key. Paste one here to activate it in this browser only (stored on this device,
+          never sent anywhere except the AetherMind API), or use the key you just created above.</p>
+        <div class="row">
+          <div class="grow">
+            <label for="active-key">API key</label>
+            <input id="active-key" type="password" placeholder="am_…" autocomplete="off">
+          </div>
+          <button class="btn" id="active-set" type="button">Activate</button>
+          <button class="btn danger" id="active-clear" type="button">Remove</button>
+        </div>
+        <div class="msg" id="active-msg" role="alert"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 AetherMind — built by Samuel Ekpo. ·
+    <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Support</a></div>
+</footer>
+
+<script>
+  var API = "https://aethermind-api-5xm2.onrender.com";
+  var token = localStorage.getItem("am_token");
+  if (!token) { location.replace("login.html"); }
+
+  function el(id) { return document.getElementById(id); }
+  function showMsg(id, text, kind) {
+    var m = el(id); m.textContent = text; m.className = "msg" + (kind ? " " + kind : "");
+  }
+  function fmt(n) { return n === null || n === undefined ? "∞" : n.toLocaleString("en-US"); }
+
+  function api(path, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    return fetch(API + path, options).then(function (res) {
+      if (res.status === 401 && options.jwt) {
+        localStorage.removeItem("am_token");
+        location.replace("login.html");
+        throw new Error("session expired");
+      }
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+  function jwtApi(path, options) {
+    options = options || {};
+    options.jwt = true;
+    options.headers = options.headers || {};
+    options.headers["Authorization"] = "Bearer " + token;
+    return api(path, options);
+  }
+  function keyApi(path, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    options.headers["X-API-Key"] = localStorage.getItem("am_active_key");
+    return api(path, options);
+  }
+  function detailOf(result, fallback) {
+    var d = result.data && result.data.detail;
+    return typeof d === "string" ? d : fallback;
+  }
+
+  var lastCreatedKey = "";
+
+  function loadAccount() {
+    jwtApi("/v1/auth/me").then(function (r) {
+      if (!r.ok) return;
+      el("who-email").textContent = r.data.email;
+      var tier = el("who-tier");
+      tier.hidden = false;
+      tier.textContent = r.data.tier + " tier";
+    }).catch(function () {});
+  }
+
+  function loadUsage() {
+    jwtApi("/v1/auth/usage").then(function (r) {
+      if (!r.ok) { showMsg("page-msg", detailOf(r, "Could not load your usage."), "err"); return; }
+      var d = r.data;
+      el("usage-period").textContent = "· " + d.period;
+      el("u-search").textContent = fmt(d.searches.used) + " / " + fmt(d.searches.limit);
+      el("u-gen").textContent = fmt(d.generations.used) + " / " + fmt(d.generations.limit);
+      el("u-search-note").textContent = "Per-key limit: " + fmt(d.searches.limit) + " searches.";
+      el("u-gen-note").textContent = "Per-key limit: " + fmt(d.generations.limit) + " generations.";
+      if (d.searches.limit) el("u-search-bar").style.width = Math.min(100, 100 * d.searches.used / d.searches.limit) + "%";
+      if (d.generations.limit) el("u-gen-bar").style.width = Math.min(100, 100 * d.generations.used / d.generations.limit) + "%";
+      var active = d.keys.filter(function (k) { return !k.revoked; }).length;
+      el("u-keys").textContent = active + " / " + d.keys.length;
+      renderKeys(d.keys);
+    }).catch(function () { showMsg("page-msg", "Could not reach the API.", "err"); });
+  }
+
+  function renderKeys(keys) {
+    var area = el("keys-area");
+    if (!keys.length) {
+      area.innerHTML = '<p class="empty">You have no API keys yet. Create your first key below — you will need it to ingest repositories and call the API.</p>';
+      return;
+    }
+    var rows = keys.map(function (k) {
+      var name = k.revoked ? '<span class="revoked">' + escapeHtml(k.label || "(no label)") + "</span>"
+                           : escapeHtml(k.label || "(no label)");
+      var status = k.revoked ? "Revoked" : '<span class="status-live">Active</span>';
+      var action = k.revoked ? "" :
+        '<button class="btn small danger" data-revoke="' + k.key_id + '" type="button">Revoke</button>';
+      return "<tr><td>" + name + '<br><code>' + k.key_id + '…</code></td><td>' +
+        new Date(k.created_at).toLocaleDateString("en-GB") + "</td><td>" + status +
+        "</td><td>" + action + "</td></tr>";
+    }).join("");
+    area.innerHTML = "<table><tr><th>Key</th><th>Created</th><th>Status</th><th></th></tr>" + rows + "</table>";
+    area.querySelectorAll("[data-revoke]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        btn.disabled = true;
+        jwtApi("/v1/auth/keys/" + btn.getAttribute("data-revoke"), { method: "DELETE" })
+          .then(function (r) {
+            if (r.ok) { showMsg("key-msg", "Key revoked. It can no longer call the API.", "ok"); loadUsage(); loadRepos(); }
+            else { showMsg("key-msg", detailOf(r, "Could not revoke that key."), "err"); btn.disabled = false; }
+          }).catch(function () { showMsg("key-msg", "Could not reach the API.", "err"); btn.disabled = false; });
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function loadRepos() {
+    var area = el("repos-area");
+    var activeKey = localStorage.getItem("am_active_key");
+    el("ingest-card").hidden = !activeKey;
+    if (!activeKey) {
+      area.innerHTML = '<p class="empty">No API key is active in this browser yet, so your repositories cannot be listed here. Create a key above and choose “Use this key in this browser”, or paste a key in the section below. You can always list them via the API: <code>GET /v1/repos</code> with your key.</p>';
+      el("u-repos").textContent = "—";
+      return;
+    }
+    keyApi("/v1/repos").then(function (r) {
+      if (!r.ok) {
+        area.innerHTML = '<p class="empty">The active key was rejected by the API (it may have been revoked). Paste a different key below.</p>';
+        el("u-repos").textContent = "—";
+        return;
+      }
+      var repos = r.data.repos || [];
+      el("u-repos").textContent = repos.length;
+      if (!repos.length) {
+        area.innerHTML = '<p class="empty">No repositories ingested with the active key yet. Ingest your first public repo below.</p>';
+        return;
+      }
+      var rows = repos.map(function (repo) {
+        return "<tr><td><code>" + escapeHtml(repo.git_url) + "</code></td><td>" +
+          fmt(repo.files_indexed) + "</td><td>" + fmt(repo.chunks) + "</td></tr>";
+      }).join("");
+      area.innerHTML = "<table><tr><th>Repository</th><th>Files indexed</th><th>Chunks</th></tr>" + rows + "</table>";
+    }).catch(function () {
+      area.innerHTML = '<p class="empty">Could not reach the API to list repositories.</p>';
+    });
+  }
+
+  el("key-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var btn = el("key-create");
+    btn.disabled = true; btn.textContent = "Creating…";
+    showMsg("key-msg", "", "");
+    jwtApi("/v1/auth/keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label: el("key-label").value.trim() })
+    }).then(function (r) {
+      if (!r.ok) { showMsg("key-msg", detailOf(r, "Could not create a key."), "err"); return; }
+      lastCreatedKey = r.data.api_key;
+      el("newkey-value").textContent = lastCreatedKey;
+      el("newkey").classList.add("show");
+      el("key-label").value = "";
+      loadUsage();
+    }).catch(function () { showMsg("key-msg", "Could not reach the API.", "err"); })
+      .finally(function () { btn.disabled = false; btn.textContent = "Create API key"; });
+  });
+
+  el("newkey-copy").addEventListener("click", function () {
+    if (navigator.clipboard && lastCreatedKey) {
+      navigator.clipboard.writeText(lastCreatedKey).then(function () {
+        showMsg("key-msg", "Key copied to your clipboard. Store it somewhere safe — it will not be shown again.", "ok");
+      });
+    }
+  });
+  el("newkey-use").addEventListener("click", function () {
+    if (!lastCreatedKey) return;
+    localStorage.setItem("am_active_key", lastCreatedKey);
+    el("active-key").value = "";
+    showMsg("key-msg", "Key activated in this browser. Your repositories are listed below.", "ok");
+    loadRepos();
+  });
+
+  el("ingest-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var url = el("git-url").value.trim();
+    if (!url) { showMsg("ingest-msg", "Paste a public git URL first.", "err"); return; }
+    var btn = el("ingest-btn");
+    btn.disabled = true; btn.textContent = "Ingesting…";
+    showMsg("ingest-msg", "", "");
+    keyApi("/v1/repos/ingest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ git_url: url })
+    }).then(function (r) {
+      if (!r.ok) { showMsg("ingest-msg", detailOf(r, "Ingestion failed."), "err"); return; }
+      showMsg("ingest-msg", "Ingested: " + r.data.files_indexed + " files, " + r.data.chunks + " chunks indexed.", "ok");
+      el("git-url").value = "";
+      loadRepos();
+    }).catch(function () { showMsg("ingest-msg", "Could not reach the API.", "err"); })
+      .finally(function () { btn.disabled = false; btn.textContent = "Ingest"; });
+  });
+
+  el("active-set").addEventListener("click", function () {
+    var value = el("active-key").value.trim();
+    if (!value) { showMsg("active-msg", "Paste an API key first.", "err"); return; }
+    localStorage.setItem("am_active_key", value);
+    el("active-key").value = "";
+    showMsg("active-msg", "Key activated in this browser.", "ok");
+    loadRepos();
+  });
+  el("active-clear").addEventListener("click", function () {
+    localStorage.removeItem("am_active_key");
+    showMsg("active-msg", "Active key removed from this browser.", "ok");
+    loadRepos();
+  });
+
+  el("logout").addEventListener("click", function () {
+    jwtApi("/v1/auth/logout", { method: "POST" }).catch(function () {}).finally(function () {
+      localStorage.removeItem("am_token");
+      localStorage.removeItem("am_email");
+      location.replace("login.html");
+    });
+  });
+
+  loadAccount();
+  loadUsage();
+  loadRepos();
+</script>
+
+</body>
+</html>

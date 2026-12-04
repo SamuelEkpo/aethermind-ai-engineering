@@ -94,7 +94,14 @@ def get_store(request: Request) -> StoreFacade:
 
 def quota_status(request: Request, customer_id: str | None = None) -> QuotaStatus:
     customer_id = customer_id or customer_repos.customer_id_for_request(request)
-    tier = tier_for_customer(customer_id)
+    # User-minted keys carry their account's tier, recorded on the
+    # request by the auth middleware; env-configured keys resolve
+    # through the env tier mapping as before.
+    state_tier = getattr(request.state, "key_tier", None)
+    if isinstance(state_tier, str) and state_tier in TIER_NAMES:
+        tier = state_tier
+    else:
+        tier = tier_for_customer(customer_id)
     searches_limit, generations_limit = limits_for_tier(tier)
     period = current_period()
     usage = get_store(request).get_usage(customer_id, period)

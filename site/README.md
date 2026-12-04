@@ -1,10 +1,12 @@
-# AetherMind launch page
+# AetherMind launch site
 
-`index.html` is a single self-contained page: inline CSS, no JavaScript,
-no external assets, no build step. It links to the live demo at
-https://aethermind-nrys.onrender.com and is honest about current status
-(demo live; generation and the production backend are the production
-phase — see `docs/production-readiness.md`).
+Three self-contained pages: inline CSS, no external assets, no build
+step. `index.html` is the launch page (Obsidian design, settled
+pricing); `login.html` is the customer sign-in / registration page and
+`dashboard.html` the signed-in account view — both call the production
+API at https://aethermind-api-5xm2.onrender.com (see
+`docs/customer-accounts.md` for the accounts design). The dashboard
+section on `index.html` remains a clearly-labelled sample preview.
 
 ## Deploy it (Samuel's step — needs his accounts)
 

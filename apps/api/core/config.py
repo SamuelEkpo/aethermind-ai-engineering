@@ -105,6 +105,21 @@ class Settings(BaseSettings):
     quota_custom_searches: int = Field(default=100_000, ge=1)
     quota_custom_generations: int = Field(default=10_000, ge=1)
 
+    # --- Customer accounts (login) ---
+    # Customers register with email + password and sign in for a short-lived
+    # JWT (HS256, signed with SECRET_KEY above; lifetime from
+    # ACCESS_TOKEN_EXPIRE_MINUTES). Passwords are bcrypt-hashed; user API
+    # keys are stored as SHA-256 hashes only, exactly like env keys.
+    # Login/register get a stricter dedicated rate limit on top of the
+    # general /v1 limiter (per client IP + email, in-memory — the same
+    # single-instance caveat as the general limiter).
+    auth_rate_limit_enabled: bool = True
+    auth_rate_limit_attempts: int = Field(default=10, ge=1)
+    auth_rate_limit_window_seconds: int = Field(default=900, ge=1)
+    # Password-reset tokens are admin-issued (no email provider is
+    # configured — see docs/customer-accounts.md); this is their lifetime.
+    password_reset_token_expire_minutes: int = Field(default=60, ge=1)
+
     # Browser origins allowed to call the API (comma-separated). Empty means
     # no cross-origin browser access. Credentials are never allowed: auth is
     # via the X-API-Key header, not cookies, so a wildcard origin is refused.

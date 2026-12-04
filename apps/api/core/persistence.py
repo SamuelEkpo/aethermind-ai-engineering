@@ -87,6 +87,44 @@ api_usage_table = Table(
 
 _USAGE_COLUMNS = {"search": "searches", "generation": "generations"}
 
+# --- customer accounts (login feature) --------------------------------------
+# Users sign up with email + password (bcrypt hash only — the plaintext
+# password never reaches this layer) and mint their own API keys. User
+# keys are stored by SHA-256 hash, exactly like env-configured keys, so
+# the auth middleware can validate them through the same hash scheme.
+
+users_table = Table(
+    "users",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column("email", String(320), unique=True, nullable=False),
+    Column("password_hash", Text, nullable=False),
+    Column("tier", String(16), nullable=False, default="trial"),
+    Column("created_at", String(40), nullable=False, default=""),
+    Column("is_active", Integer, nullable=False, default=1),
+)
+
+user_api_keys_table = Table(
+    "user_api_keys",
+    _metadata,
+    Column("key_hash", String(64), primary_key=True),
+    Column("key_id", String(12), nullable=False),
+    Column("user_id", String(36), nullable=False),
+    Column("label", String(80), nullable=False, default=""),
+    Column("created_at", String(40), nullable=False, default=""),
+    Column("revoked_at", String(40), nullable=True),
+)
+
+password_reset_tokens_table = Table(
+    "password_reset_tokens",
+    _metadata,
+    Column("token_hash", String(64), primary_key=True),
+    Column("user_id", String(36), nullable=False),
+    Column("expires_at", String(40), nullable=False),
+    Column("used_at", String(40), nullable=True),
+    Column("created_at", String(40), nullable=False, default=""),
+)
+
 
 @dataclass(frozen=True)
 class RepoRecord:
@@ -103,6 +141,30 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+@dataclass(frozen=True)
+class UserRecord:
+    id: str
+    email: str
+    password_hash: str
+    tier: str
+    created_at: str
+    is_active: bool
+
+
+@dataclass(frozen=True)
+class UserKeyRecord:
+    key_hash: str
+    key_id: str
+    user_id: str
+    label: str
+    created_at: str
+    revoked_at: str | None
+
+    @property
+    def revoked(self) -> bool:
+        return self.revoked_at is not None
+
+
 # ---------------------------------------------------------------------------
 # In-memory backend (local development fallback)
 # ---------------------------------------------------------------------------
@@ -116,6 +178,9 @@ class InMemoryBackend:
     def __init__(self) -> None:
         self._repos: dict[tuple[str, str], RepoRecord] = {}
         self._usage: dict[tuple[str, str], dict[str, int]] = {}
+        self._users: dict[str, UserRecord] = {}
+        self._user_keys: dict[str, UserKeyRecord] = {}
+        self._reset_tokens: dict[str, dict[str, str | None]] = {}
         self._lock = threading.Lock()
 
     def save_repo(self, record: RepoRecord) -> None:
@@ -137,6 +202,92 @@ class InMemoryBackend:
             row = self._usage.setdefault((customer_id, period), {"searches": 0, "generations": 0})
             row[column] += 1
             return dict(row)
+
+    # -- users / keys / reset tokens ------------------------------------
+
+    def create_user(self, user: UserRecord) -> bool:
+        """Insert a user; False when the email is already registered."""
+        with self._lock:
+            if any(u.email == user.email for u in self._users.values()):
+                return False
+            self._users[user.id] = user
+            return True
+
+    def get_user_by_email(self, email: str) -> UserRecord | None:
+        with self._lock:
+            for user in self._users.values():
+                if user.email == email:
+                    return user
+            return None
+
+    def get_user_by_id(self, user_id: str) -> UserRecord | None:
+        with self._lock:
+            return self._users.get(user_id)
+
+    def update_user_password(self, user_id: str, password_hash: str) -> bool:
+        with self._lock:
+            user = self._users.get(user_id)
+            if user is None:
+                return False
+            self._users[user_id] = UserRecord(
+                id=user.id,
+                email=user.email,
+                password_hash=password_hash,
+                tier=user.tier,
+                created_at=user.created_at,
+                is_active=user.is_active,
+            )
+            return True
+
+    def save_user_key(self, record: UserKeyRecord) -> None:
+        with self._lock:
+            self._user_keys[record.key_hash] = record
+
+    def get_user_key_by_hash(self, key_hash: str) -> UserKeyRecord | None:
+        with self._lock:
+            return self._user_keys.get(key_hash)
+
+    def list_user_keys(self, user_id: str) -> list[UserKeyRecord]:
+        with self._lock:
+            keys = [k for k in self._user_keys.values() if k.user_id == user_id]
+        return sorted(keys, key=lambda k: k.created_at)
+
+    def revoke_user_key(self, user_id: str, key_id: str) -> bool:
+        with self._lock:
+            for key_hash, record in self._user_keys.items():
+                if record.user_id == user_id and record.key_id == key_id:
+                    if record.revoked:
+                        return False
+                    self._user_keys[key_hash] = UserKeyRecord(
+                        key_hash=record.key_hash,
+                        key_id=record.key_id,
+                        user_id=record.user_id,
+                        label=record.label,
+                        created_at=record.created_at,
+                        revoked_at=_now_iso(),
+                    )
+                    return True
+            return False
+
+    def save_reset_token(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        with self._lock:
+            self._reset_tokens[token_hash] = {
+                "user_id": user_id,
+                "expires_at": expires_at,
+                "used_at": None,
+                "created_at": _now_iso(),
+            }
+
+    def consume_reset_token(self, token_hash: str) -> str | None:
+        """Mark a token used and return its user id; None if invalid/expired/used."""
+        with self._lock:
+            row = self._reset_tokens.get(token_hash)
+            if row is None or row["used_at"] is not None:
+                return None
+            if str(row["expires_at"]) <= _now_iso():
+                return None
+            row["used_at"] = _now_iso()
+            return str(row["user_id"])
 
     def close(self) -> None:
         pass
@@ -300,6 +451,177 @@ class DatabaseBackend:
                 )
         return await self._get_usage(customer_id, period)
 
+    # -- users / keys / reset tokens ------------------------------------
+
+    async def _create_user(self, user: UserRecord) -> bool:
+        from sqlalchemy.exc import IntegrityError
+
+        try:
+            async with self._engine.begin() as conn:
+                await conn.execute(
+                    users_table.insert().values(
+                        id=user.id,
+                        email=user.email,
+                        password_hash=user.password_hash,
+                        tier=user.tier,
+                        created_at=user.created_at,
+                        is_active=1 if user.is_active else 0,
+                    )
+                )
+            return True
+        except IntegrityError:
+            return False
+
+    async def _get_user(self, *, email: str | None = None, user_id: str | None = None) -> object:
+        column = users_table.c.email if email is not None else users_table.c.id
+        value = email if email is not None else user_id
+        async with self._engine.connect() as conn:
+            result = await conn.execute(select(users_table).where(column == value))
+            row = result.mappings().first()
+        if row is None:
+            return None
+        return UserRecord(
+            id=row["id"],
+            email=row["email"],
+            password_hash=row["password_hash"],
+            tier=row["tier"],
+            created_at=row["created_at"],
+            is_active=bool(row["is_active"]),
+        )
+
+    async def _update_user_password(self, user_id: str, password_hash: str) -> bool:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                update(users_table)
+                .where(users_table.c.id == user_id)
+                .values(password_hash=password_hash)
+            )
+            return result.rowcount > 0
+
+    async def _save_user_key(self, record: UserKeyRecord) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                user_api_keys_table.insert().values(
+                    key_hash=record.key_hash,
+                    key_id=record.key_id,
+                    user_id=record.user_id,
+                    label=record.label,
+                    created_at=record.created_at,
+                    revoked_at=record.revoked_at,
+                )
+            )
+
+    async def _get_user_key_by_hash(self, key_hash: str) -> object:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(user_api_keys_table).where(user_api_keys_table.c.key_hash == key_hash)
+            )
+            row = result.mappings().first()
+        if row is None:
+            return None
+        return UserKeyRecord(
+            key_hash=row["key_hash"],
+            key_id=row["key_id"],
+            user_id=row["user_id"],
+            label=row["label"],
+            created_at=row["created_at"],
+            revoked_at=row["revoked_at"],
+        )
+
+    async def _list_user_keys(self, user_id: str) -> list[UserKeyRecord]:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(user_api_keys_table)
+                .where(user_api_keys_table.c.user_id == user_id)
+                .order_by(user_api_keys_table.c.created_at)
+            )
+            rows = result.mappings().all()
+        return [
+            UserKeyRecord(
+                key_hash=row["key_hash"],
+                key_id=row["key_id"],
+                user_id=row["user_id"],
+                label=row["label"],
+                created_at=row["created_at"],
+                revoked_at=row["revoked_at"],
+            )
+            for row in rows
+        ]
+
+    async def _revoke_user_key(self, user_id: str, key_id: str) -> bool:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                update(user_api_keys_table)
+                .where(
+                    user_api_keys_table.c.user_id == user_id,
+                    user_api_keys_table.c.key_id == key_id,
+                    user_api_keys_table.c.revoked_at.is_(None),
+                )
+                .values(revoked_at=_now_iso())
+            )
+            return result.rowcount > 0
+
+    async def _save_reset_token(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                password_reset_tokens_table.insert().values(
+                    token_hash=token_hash,
+                    user_id=user_id,
+                    expires_at=expires_at,
+                    used_at=None,
+                    created_at=_now_iso(),
+                )
+            )
+
+    async def _consume_reset_token(self, token_hash: str) -> str | None:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                select(password_reset_tokens_table).where(
+                    password_reset_tokens_table.c.token_hash == token_hash
+                )
+            )
+            row = result.mappings().first()
+            if row is None or row["used_at"] is not None:
+                return None
+            if str(row["expires_at"]) <= _now_iso():
+                return None
+            await conn.execute(
+                update(password_reset_tokens_table)
+                .where(password_reset_tokens_table.c.token_hash == token_hash)
+                .values(used_at=_now_iso())
+            )
+            return str(row["user_id"])
+
+    def create_user(self, user: UserRecord) -> bool:
+        return bool(self._call(self._create_user(user)))
+
+    def get_user_by_email(self, email: str) -> UserRecord | None:
+        return self._call(self._get_user(email=email))  # type: ignore[return-value]
+
+    def get_user_by_id(self, user_id: str) -> UserRecord | None:
+        return self._call(self._get_user(user_id=user_id))  # type: ignore[return-value]
+
+    def update_user_password(self, user_id: str, password_hash: str) -> bool:
+        return bool(self._call(self._update_user_password(user_id, password_hash)))
+
+    def save_user_key(self, record: UserKeyRecord) -> None:
+        self._call(self._save_user_key(record))
+
+    def get_user_key_by_hash(self, key_hash: str) -> UserKeyRecord | None:
+        return self._call(self._get_user_key_by_hash(key_hash))  # type: ignore[return-value]
+
+    def list_user_keys(self, user_id: str) -> list[UserKeyRecord]:
+        return self._call(self._list_user_keys(user_id))
+
+    def revoke_user_key(self, user_id: str, key_id: str) -> bool:
+        return bool(self._call(self._revoke_user_key(user_id, key_id)))
+
+    def save_reset_token(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        self._call(self._save_reset_token(token_hash, user_id, expires_at))
+
+    def consume_reset_token(self, token_hash: str) -> str | None:
+        return self._call(self._consume_reset_token(token_hash))
+
     # -- sync facade over the async implementation ----------------------
 
     def save_repo(self, record: RepoRecord) -> None:
@@ -379,6 +701,57 @@ class StoreFacade:
             self.backend.close()
 
 
+class UserStoreFacade:
+    """Sync user/key store API over the same backend as :class:`StoreFacade`.
+
+    Unlike the repo/usage facade, errors PROPAGATE here: account writes
+    (registration, key creation, password reset) must fail loudly rather
+    than silently half-succeed. Read callers that must never break a
+    request (the auth middleware's dynamic-key lookup) guard themselves.
+    """
+
+    def __init__(self, backend: InMemoryBackend | DatabaseBackend) -> None:
+        self.backend = backend
+
+    @property
+    def persistent(self) -> bool:
+        return self.backend.name == "database"
+
+    def create_user(self, user: UserRecord) -> bool:
+        return self.backend.create_user(user)
+
+    def get_user_by_email(self, email: str) -> UserRecord | None:
+        return self.backend.get_user_by_email(email)
+
+    def get_user_by_id(self, user_id: str) -> UserRecord | None:
+        return self.backend.get_user_by_id(user_id)
+
+    def update_user_password(self, user_id: str, password_hash: str) -> bool:
+        return self.backend.update_user_password(user_id, password_hash)
+
+    def save_user_key(self, record: UserKeyRecord) -> None:
+        self.backend.save_user_key(record)
+
+    def get_user_key_by_hash(self, key_hash: str) -> UserKeyRecord | None:
+        return self.backend.get_user_key_by_hash(key_hash)
+
+    def list_user_keys(self, user_id: str) -> list[UserKeyRecord]:
+        return self.backend.list_user_keys(user_id)
+
+    def revoke_user_key(self, user_id: str, key_id: str) -> bool:
+        return self.backend.revoke_user_key(user_id, key_id)
+
+    def save_reset_token(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        self.backend.save_reset_token(token_hash, user_id, expires_at)
+
+    def consume_reset_token(self, token_hash: str) -> str | None:
+        return self.backend.consume_reset_token(token_hash)
+
+    def close(self) -> None:
+        with _suppress():
+            self.backend.close()
+
+
 def build_store(settings: Settings) -> StoreFacade:
     """Database-backed store when reachable; in-memory fallback otherwise."""
     try:
@@ -412,6 +785,9 @@ __all__ = [
     "InMemoryBackend",
     "RepoRecord",
     "StoreFacade",
+    "UserKeyRecord",
+    "UserRecord",
+    "UserStoreFacade",
     "build_store",
     "record_for_repo",
 ]
