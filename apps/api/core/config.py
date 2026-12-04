@@ -262,7 +262,31 @@ class Settings(BaseSettings):
         default="", validation_alias=AliasChoices("GITHUB_CONNECT_CLIENT_SECRET")
     )
 
-    # --- Billing: Paystack (plan upgrades) ---
+    # --- Billing: Paddle (ACTIVE provider; Samuel's 2026-12-04 switch) ---
+    # Paddle Billing is the current provider: merchant of record for
+    # global SaaS — Paddle runs the checkout (Paddle.js overlay),
+    # holds the subscription, and handles tax. Configured only when
+    # the API key, the notification (webhook) secret, the client-side
+    # token AND both price ids are set; otherwise billing reports
+    # "not configured" honestly and no charge path exists. Sandbox
+    # first (PADDLE_ENVIRONMENT=sandbox); production needs Paddle's
+    # business/domain verification. See docs/payments-setup.md.
+    paddle_api_key: str = Field(default="", validation_alias=AliasChoices("PADDLE_API_KEY"))
+    paddle_notification_secret: str = Field(
+        default="", validation_alias=AliasChoices("PADDLE_NOTIFICATION_SECRET")
+    )
+    paddle_client_token: str = Field(
+        default="", validation_alias=AliasChoices("PADDLE_CLIENT_TOKEN")
+    )
+    paddle_environment: str = Field(
+        default="sandbox", validation_alias=AliasChoices("PADDLE_ENVIRONMENT")
+    )
+    paddle_price_starter: str = Field(
+        default="", validation_alias=AliasChoices("PADDLE_PRICE_STARTER")
+    )
+    paddle_price_pro: str = Field(default="", validation_alias=AliasChoices("PADDLE_PRICE_PRO"))
+
+    # --- Billing: Paystack (DORMANT — legacy provider, kept not deleted) ---
     # Env-gated exactly like Skyline's adapter: with no secret key set,
     # the billing endpoints report "not configured" and no charge path
     # exists. Use a TEST secret key (sk_test_...) for the test run —
@@ -371,8 +395,35 @@ class Settings(BaseSettings):
         return bool(self.github_connect_client_id and self.github_connect_client_secret)
 
     @property
+    def paddle_base_url(self) -> str:
+        if self.paddle_environment == "production":
+            return "https://api.paddle.com"
+        return "https://sandbox-api.paddle.com"
+
+    @property
+    def paddle_configured(self) -> bool:
+        """Paddle can take a payment AND verify its webhooks."""
+        return bool(
+            self.paddle_api_key
+            and self.paddle_notification_secret
+            and self.paddle_client_token
+            and self.paddle_price_starter
+            and self.paddle_price_pro
+        )
+
+    @property
     def paystack_configured(self) -> bool:
         return bool(self.paystack_secret_key)
+
+    @property
+    def active_payment_provider(self) -> str | None:
+        """The provider new checkouts use. Paddle wins when configured
+        (Samuel's switch); Paystack is only the dormant fallback."""
+        if self.paddle_configured:
+            return "paddle"
+        if self.paystack_configured:
+            return "paystack"
+        return None
 
     @property
     def google_pay_processor_configured(self) -> bool:

@@ -1,101 +1,150 @@
-# Payments setup — Paystack, Google Pay, and the GitHub OAuth app
+# Payments setup — Paddle (active), Paystack (dormant), Google Pay, GitHub OAuth
 
-Everything in this pass that needs an operator account lives here.
+Everything in this area that needs an operator account lives here.
 **Golden rule: keys are entered by Samuel directly in the Render
 dashboard environment — never pasted in chat, never committed.**
 
-Current state after this build (honest):
+Current state (honest):
 
-- **Paystack checkout/webhook/callback code is live** but *inactive*
-  until `PAYSTACK_SECRET_KEY` is set. Without it, the checkout
-  endpoint returns `503 payments_not_configured` and the dashboard
-  says upgrades are arranged with support. No charge path exists.
-- **Google Pay via Paystack checkout** works through the same
-  checkout once the channel is enabled in the Paystack Dashboard and
-  one env flag is set (below) — it runs on Paystack's own Google
-  merchant profile, so **no Google Console account is needed** for
-  this route.
-- **Google Pay standalone button (Stripe processor)** is built and
-  stays inactive until Stripe keys + Google Pay flags are set; it is
-  the alternative route, not a requirement.
-- **Connect GitHub** is built and inactive until the OAuth app below
+- **Paddle Billing is the active payment provider** (Samuel's
+  decision, 2026-12-04, after the Paystack activation stalled). The
+  checkout, webhook and subscription-lifecycle code is live but
+  *inactive* until the Paddle env vars below are set. Without them,
+  the checkout endpoint returns `503 payments_not_configured`, the
+  plans endpoint reports `provider: null`, and the dashboard says
+  upgrades are arranged with support. No charge path exists.
+- **Paystack is dormant legacy.** Its code is kept (not deleted) and
+  would only run if Paddle were unconfigured; when Paddle *is*
+  configured it wins outright — the old Paystack checkout endpoint
+  refuses with `provider_is_paddle` rather than starting a charge.
+- **Google Pay**: inside Paddle's checkout, wallet payment methods
+  (Apple Pay / Google Pay where Paddle offers them) are presented by
+  Paddle itself — no separate setup. The standalone Google Pay
+  button (Stripe processor) remains built and inactive; see §3.
+- **Connect GitHub** is built and inactive until the OAuth app in §4
   is created and its two env vars are set.
+
+### How Paddle differs from Paystack (read once)
+
+- **Merchant of record.** Paddle is the seller of record: it runs
+  the checkout, collects and remits sales tax/VAT worldwide, issues
+  invoices, and pays us out. There is no per-country tax setup.
+- **Prices live in Paddle's catalog.** Starter/Pro are *price
+  objects* in the Paddle dashboard; the app only holds their ids
+  (`PADDLE_PRICE_STARTER`, `PADDLE_PRICE_PRO`). Checkout amounts are
+  whatever the catalog price says — our server still verifies the
+  reported unit price against the published $14/$45 before upgrading.
+- **Subscriptions live in Paddle.** Renewals, dunning, cancellation
+  and proration happen in Paddle; our tier simply follows Paddle's
+  subscription state via webhooks (`active`/`trialing` → plan tier;
+  `canceled`/`past_due` → back to trial semantics).
+- **No redirect callback.** Checkout is the Paddle.js overlay inside
+  the dashboard; the webhook is the only fulfilment path.
 
 ---
 
-## 1. Paystack — account and TEST key (Samuel)
+## 1. Paddle — account, catalog, keys (Samuel)
 
-1. Create/log in to the account at <https://dashboard.paystack.com>.
-2. Make sure the dashboard is in **Test Mode** (toggle top-right).
-3. Go to **Settings → API Keys & Webhooks** and copy the **Test
-   Secret Key** (`sk_test_…`). Keep it out of chat.
-4. In the **Render** dashboard → `aethermind-api` service →
-   **Environment**, add:
-   - `PAYSTACK_SECRET_KEY` = the test secret key (you paste it there
-     yourself).
-5. Still in Paystack **Settings → API Keys & Webhooks**, set the
-   **Webhook URL** to:
-   `https://aethermind-api-5xm2.onrender.com/v1/auth/billing/paystack/webhook`
-6. Render redeploys on the env change (or trigger a manual deploy).
-   The callback URL needs no registration — it is passed to Paystack
-   on every checkout initialisation.
+Do this in the **Sandbox** first (Paddle's sandbox is a separate
+dashboard with test data — sign up at <https://www.paddle.com> and
+use the sandbox environment to start).
 
-### Test run (end-to-end, test mode)
+1. **Create the products and prices.** In the Paddle dashboard →
+   **Catalog → Products**, create:
+   - Product **AetherMind Starter** with a recurring price of
+     **$14.00 / month** (USD).
+   - Product **AetherMind Pro** with a recurring price of
+     **$45.00 / month** (USD).
+   Copy each **price id** (`pri_…`) — they go into Render below.
+2. **Create API credentials.** **Developer Tools → Authentication**:
+   - Create an **API key** (server-side; keep it out of chat).
+   - Create a **client-side token** (this one is public by design —
+     the dashboard's Paddle.js uses it).
+3. **Create the webhook destination.** **Developer Tools →
+   Notifications → New destination**:
+   - URL: `https://aethermind-api-5xm2.onrender.com/v1/auth/billing/paddle/webhook`
+   - Subscribe to at least: `transaction.completed`,
+     `subscription.created`, `subscription.activated`,
+     `subscription.updated`, `subscription.canceled`,
+     `subscription.past_due`.
+   - Copy the destination's **secret key** (`pdl_ntfset_…`) — shown
+     in the destination's details.
+4. **Set the Render env.** In the **Render** dashboard →
+   `aethermind-api` service → **Environment**, add (you paste the
+   secret values there yourself):
+   - `PADDLE_API_KEY` = the API key from step 2
+   - `PADDLE_NOTIFICATION_SECRET` = the secret from step 3
+   - `PADDLE_CLIENT_TOKEN` = the client-side token from step 2
+   - `PADDLE_ENVIRONMENT` = `sandbox`
+   - `PADDLE_PRICE_STARTER` = the Starter price id from step 1
+   - `PADDLE_PRICE_PRO` = the Pro price id from step 1
+5. Render redeploys on the env change (or trigger a manual deploy).
+
+### Test run (end-to-end, sandbox)
 
 1. Sign in at <https://aethermind-site.onrender.com/login.html>,
    open the dashboard → **Plan & billing**. The upgrade buttons are
-   now live (before the key was added they showed the honest
+   now live (before the env was added they showed the honest
    "not switched on" message).
-2. Click **Upgrade to Starter — $14/mo**. You land on Paystack's
-   hosted checkout.
-3. Pay with a Paystack **test card**, e.g. `4084 0840 8408 4081`,
-   any future expiry, any CVV (test cards are listed at
-   <https://paystack.com/docs/payments/test-payments/>).
-4. You are redirected back to the dashboard with "Payment confirmed".
-   Your plan pill shows **starter**, and **Payment history** shows
-   the transaction as `paid`.
-5. Cross-check in the Paystack dashboard: the transaction exists, and
-   **Settings → API Keys & Webhooks** / the webhooks log shows the
-   `charge.success` delivery to our webhook (the tier upgrade is
-   applied by whichever of callback/webhook lands first; the second
-   is an idempotent no-op).
-6. Going live later = repeat step 4 with the **live** secret key
-   (`sk_live_…`) after Paystack account activation/compliance is
-   complete, and flip the dashboard out of Test Mode. Nothing else
-   changes.
+2. Click **Upgrade to Starter — $14/mo**. The Paddle checkout opens
+   as an overlay on the dashboard.
+3. Pay with one of Paddle's published **sandbox test payment
+   methods** (Paddle Developer docs → *Test payment methods*).
+4. The dashboard shows "Payment received". Within moments the
+   webhook lands: your plan pill shows **starter**, and **Payment
+   history** shows the transaction as `paid` with provider `paddle`.
+5. Cross-check in the Paddle sandbox dashboard: the transaction and
+   subscription exist, and **Developer Tools → Notifications** shows
+   the `transaction.completed` / `subscription.*` deliveries to our
+   webhook returning 200.
+6. Also test the lifecycle: cancel the subscription in the Paddle
+   dashboard → our webhook downgrades the account back to trial
+   semantics.
 
 Failure modes already handled in code: wrong webhook signature →
-401 and no upgrade; amount/currency mismatch → acknowledged but
-**never** upgraded (logged as an error for review); duplicate
-webhook → no-op.
+401 and nothing applied; stale/replayed timestamp → 401 (Paddle's
+own SDK tolerance, 5s); unknown price id → acknowledged but **never**
+upgraded (logged); catalog unit price not matching the published
+plan price → acknowledged but never upgraded (logged as an error);
+duplicate delivery → idempotent no-op (same payment row, same
+`paid_at`).
 
-## 2. Google Pay
+### Going live later (the gate)
 
-### Route A — inside Paystack checkout (recommended, no Google account)
+Paddle requires **business verification and domain approval** before
+a production account can take real payments. When that is approved:
+create the same products/prices, API key, client token and
+notification destination in the **production** dashboard, then update
+the six Render env vars (production values, `PADDLE_ENVIRONMENT` =
+`production`) and redeploy. Nothing in code changes.
 
-Paystack supports Google Pay for businesses in Nigeria, Kenya,
-Ghana and South Africa (Visa/Mastercard; sources:
-<https://paystack.com/docs/payments/google-pay/> and Paystack's help
-centre). Activation:
+## 2. Paystack — DORMANT / legacy (kept, not active)
 
-1. In the Paystack Dashboard, enable **Google Pay**: Developers page
-   → **Google Pay** tab → turn it on (Paystack's help centre also
-   describes Settings → Preferences → toggle Google Pay). Leave
-   **Card** enabled alongside it.
-2. In Render → `aethermind-api` → Environment, add
-   `PAYSTACK_GOOGLE_PAY_CHANNEL=true` and redeploy.
-3. Done: the Paystack checkout now offers Google Pay on supported
-   devices, fulfilled by the same webhook/callback path as cards.
-   It runs on **Paystack's** Google merchant profile — no Google
-   Pay & Wallet Console profile of your own is required for this
-   route.
+Samuel switched AetherMind to Paddle on 2026-12-04 after the
+Paystack account activation stalled (email verification never
+completed). The Paystack checkout/webhook/callback code remains in
+the codebase untouched, but it is **not** the active provider: it
+can only take a payment when Paddle is entirely unconfigured, and
+the moment Paddle env is set, Paddle wins and the Paystack checkout
+endpoint refuses. Do not set `PAYSTACK_SECRET_KEY` expecting live
+payments. The historical activation steps (Paystack dashboard →
+Settings → API Keys & Webhooks → test secret key → Render env →
+webhook URL `…/v1/auth/billing/paystack/webhook`) are preserved in
+git history if the provider is ever revived deliberately.
 
-### Route B — standalone button on our own domain (optional, gated)
+## 3. Google Pay
 
-Only needed if we ever want a Google Pay button rendered on
-aethermind-site itself rather than inside Paystack's checkout. What
-is built: the dashboard button (Google Pay API, TEST environment,
-Stripe gateway tokenisation) and the server charge endpoint
+### Route A — inside Paddle checkout (automatic, no setup)
+
+Paddle's hosted checkout presents the wallet payment methods Paddle
+supports (including Apple Pay / Google Pay on eligible devices and
+browsers) as part of the overlay. Nothing to configure on our side.
+
+### Route B — standalone button on our own domain (optional, gated, dormant)
+
+Only relevant outside the Paddle flow. What is built: the dashboard
+button (Google Pay API, TEST environment, Stripe gateway
+tokenisation) and the server charge endpoint
 (`POST /v1/auth/billing/googlepay/charge`, Stripe PaymentIntent,
 same idempotent fulfilment). What it still needs from Samuel:
 
@@ -114,7 +163,7 @@ Until both are configured the endpoint returns
 `503 google_pay_not_configured` and the button is not rendered. No
 Google Pay charge can occur before then — by design, not by omission.
 
-## 3. Connect GitHub — OAuth app (Samuel)
+## 4. Connect GitHub — OAuth app (Samuel)
 
 Separate from the social-login GitHub app (that one must never hold
 repo scope):

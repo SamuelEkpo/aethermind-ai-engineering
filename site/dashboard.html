@@ -265,10 +265,10 @@
           <div id="gpay-button"></div>
           <div class="msg" id="gpay-msg" role="alert"></div>
         </div>
-        <p style="color:var(--muted);margin-top:14px">Payments are processed by Paystack's hosted
-          checkout — your card details never touch our servers. Your plan upgrades the moment
-          Paystack confirms payment (verified server-side and by webhook). Custom plans are
-          arranged with <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">support</a>.</p>
+        <p id="billing-provider-note" style="color:var(--muted);margin-top:14px">Checkout is handled
+          securely by our payment provider — your card details never touch our servers. Your plan
+          upgrades the moment payment is confirmed (verified server-side and by webhook). Custom
+          plans are arranged with <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">support</a>.</p>
         <h3 style="margin-top:22px;font-size:1rem">Payment history</h3>
         <div id="billing-history" style="margin-top:10px"><p class="empty">Loading…</p></div>
         <div class="msg" id="billing-msg" role="alert"></div>
@@ -935,17 +935,89 @@
 
   var gpayState = { plan: "pro" };
 
+  function openPaddleCheckout(cfg, btn) {
+    // Paddle.js overlay checkout. Paddle is our merchant of record:
+    // it runs the checkout, holds the subscription and handles tax.
+    // Fulfilment arrives by webhook, so on completion we re-read the
+    // account after a short delay rather than trusting the browser.
+    function open() {
+      window.Paddle.Checkout.open({
+        items: [{ priceId: cfg.price_id, quantity: 1 }],
+        customer: { email: cfg.customer_email },
+        customData: cfg.custom_data,
+        settings: { displayMode: "overlay", successUrl: location.origin + location.pathname }
+      });
+      if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute("data-label"); }
+    }
+    if (window.Paddle) { open(); return; }
+    var script = document.createElement("script");
+    script.src = "https://cdn.paddle.com/paddle/paddle.js";
+    script.onload = function () {
+      if (cfg.environment === "sandbox") { window.Paddle.Environment.set("sandbox"); }
+      window.Paddle.Initialize({
+        token: cfg.client_token,
+        eventCallback: function (ev) {
+          if (ev && ev.name === "checkout.completed") {
+            showMsg("billing-msg", "Payment received — your plan will update in a few moments.", "ok");
+            setTimeout(function () { loadAccount(); loadUsage(); loadBilling(); }, 4000);
+          }
+        }
+      });
+      open();
+    };
+    script.onerror = function () {
+      showMsg("billing-msg", "Could not load the Paddle checkout. Please try again.", "err");
+      if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute("data-label"); }
+    };
+    document.head.appendChild(script);
+  }
+
   function loadBilling() {
     jwtApi("/v1/auth/billing/plans").then(function (r) {
       var area = el("billing-actions");
       if (!r.ok) { area.innerHTML = '<p class="empty">Could not load payment options.</p>'; return; }
       var d = r.data;
-      if (!d.paystack_configured) {
+      if (d.paddle_configured && d.paddle) {
+        el("billing-provider-note").innerHTML = "Payments are processed by <b>Paddle</b>, our " +
+          "merchant of record — Paddle runs the checkout, manages your subscription and handles " +
+          "taxes. Your card details never touch our servers, and your plan upgrades the moment " +
+          "Paddle confirms payment (verified server-side and by webhook).";
+        var pbuttons = d.plans.filter(function (p) { return p.purchasable; }).map(function (p) {
+          var price = "$" + (p.amount_minor / 100).toFixed(0);
+          var label = "Upgrade to " + p.plan.charAt(0).toUpperCase() + p.plan.slice(1) + " — " + price + "/mo";
+          return '<button class="btn primary" data-paddle-checkout="' + p.plan + '" data-label="' + label +
+            '" type="button" style="margin-right:10px">' + label + "</button>";
+        }).join("");
+        area.innerHTML = pbuttons;
+        area.querySelectorAll("[data-paddle-checkout]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            btn.disabled = true; btn.textContent = "Opening checkout…";
+            jwtApi("/v1/auth/billing/paddle/checkout", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ plan: btn.getAttribute("data-paddle-checkout") })
+            }).then(function (res) {
+              if (res.ok) { openPaddleCheckout(res.data, btn); }
+              else {
+                showMsg("billing-msg", detailOf(res, "Could not open checkout."), "err");
+                btn.disabled = false; btn.textContent = btn.getAttribute("data-label");
+              }
+            }).catch(function () {
+              showMsg("billing-msg", "Could not reach the API.", "err");
+              btn.disabled = false; btn.textContent = btn.getAttribute("data-label");
+            });
+          });
+        });
+      } else if (!d.paystack_configured) {
         area.innerHTML = '<p class="empty">Online upgrade checkout is not switched on yet on this ' +
           'deployment (the operator has not added the payment provider key), so upgrades are still ' +
           'arranged with <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20plan%20upgrade">support</a>. ' +
           'Your current plan and usage above are unaffected.</p>';
       } else {
+        el("billing-provider-note").innerHTML = "Payments are processed by Paystack's hosted " +
+          "checkout — your card details never touch our servers. Your plan upgrades the moment " +
+          "Paystack confirms payment (verified server-side and by webhook). Custom plans are " +
+          'arranged with <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20Custom%20plan">support</a>.';
         var buttons = d.plans.filter(function (p) { return p.purchasable; }).map(function (p) {
           var price = "$" + (p.amount_minor / 100).toFixed(0);
           return '<button class="btn primary" data-checkout="' + p.plan + '" type="button" style="margin-right:10px">' +
