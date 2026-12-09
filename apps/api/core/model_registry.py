@@ -21,6 +21,7 @@ storage (Rev 3.0 §5); the registry holds catalogue facts only.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from typing import Any
 
 from apps.api.core.task_store import ModelRecord, TaskStore
@@ -77,6 +78,33 @@ def eligible_models(store: TaskStore) -> list[ModelRecord]:
     return [row for row in store.list_models() if is_eligible(row)]
 
 
+def direct_adapter_models(
+    rows: Iterable[ModelRecord], provider: str, *, adapter_available: bool
+) -> list[ModelRecord]:
+    """Registry rows a direct provider adapter may serve at runtime.
+
+    Direct adapters (MMIS-003, MT4–MT6) resolve availability at runtime
+    — e.g. the Gemini adapter exists only when ``GEMINI_API_KEY`` is
+    configured — so a catalogue row's seeded ``status`` cannot know it:
+    the provider rows were seeded ``unavailable`` + disabled precisely
+    because no adapter existed yet. The honest resolution, without ever
+    rewriting rows from code: when the adapter is available, its
+    provider's rows are servable *unless* a row is explicitly
+    ``disabled`` — that status is an operator veto and always wins.
+    When the adapter is unavailable, nothing is servable.
+    """
+    if not adapter_available:
+        return []
+    return [row for row in rows if row.provider == provider and row.status != STATUS_DISABLED]
+
+
+def disabled_model_ids(rows: Iterable[ModelRecord], provider: str) -> set[str]:
+    """Model ids under an explicit operator veto for one provider."""
+    return {
+        row.model_id for row in rows if row.provider == provider and row.status == STATUS_DISABLED
+    }
+
+
 def resolve_default(store: TaskStore) -> ModelRecord | None:
     """The one default rule: the eligible ``is_default`` row, else the
     first eligible row, else None (no model may be selected)."""
@@ -95,6 +123,8 @@ __all__ = [
     "STATUS_DISABLED",
     "STATUS_UNAVAILABLE",
     "capabilities_of",
+    "direct_adapter_models",
+    "disabled_model_ids",
     "eligible_models",
     "is_eligible",
     "normalize_capabilities",

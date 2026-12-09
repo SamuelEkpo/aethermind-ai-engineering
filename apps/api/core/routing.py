@@ -7,8 +7,10 @@ from typing import Any
 import structlog
 from fastapi import FastAPI
 from packages.model_router import (
+    GEMINI_FREE_TIER_MODELS,
     OPENROUTER_BASE_URL,
     BackendKind,
+    GeminiBackend,
     LocalBackend,
     ModelRouter,
     OpenAICompatibleBackend,
@@ -58,9 +60,11 @@ def _register_registry_models(
     ``model_registry.is_eligible`` (status active AND enabled) are
     registered, so a disabled or unavailable model cannot be selected.
     Each OpenRouter slug becomes a backend named by the slug itself.
-    Direct-provider rows (openai/anthropic/google/xai) are skipped —
-    their adapters are later tickets (MT4–MT6); an active row for one
-    stays unselectable rather than being silently mis-served.
+    Google rows are handled by ``_register_gemini_models`` (MT6);
+    direct-provider rows for the remaining providers
+    (openai/anthropic/xai) are skipped — their adapters are later
+    tickets (MT4–MT6); an active row for one stays unselectable rather
+    than being silently mis-served.
 
     Best-effort by design: a registry read failure degrades to the
     env-composed router (and is logged), never to a broken request.
@@ -70,6 +74,7 @@ def _register_registry_models(
     except Exception as exc:  # noqa: BLE001 - registry must not break routing
         log.warning("registry_read_failed", error=repr(exc))
         return
+    _register_gemini_models(router, settings, rows)
     for row in rows:
         if not model_registry.is_eligible(row):
             continue
@@ -95,6 +100,39 @@ def _register_registry_models(
                 ),
                 kind=BackendKind.EXTERNAL,
             )
+
+
+def _register_gemini_models(router: ModelRouter, settings: Settings, rows: Any) -> None:
+    """Register the Gemini direct adapter's models (MT6) when keyed.
+
+    The adapter exists only when ``GEMINI_API_KEY`` is configured —
+    with no key, nothing is registered and the router is exactly the
+    pre-MT6 composition (graceful degradation). Availability is
+    resolved here in the registry layer, never by rewriting rows:
+    catalogue rows for provider ``google`` are servable while keyed
+    unless explicitly ``disabled`` (an operator veto), and the
+    adapter's verified free-tier models are registered even when a
+    deployment's catalogue predates them, subject to the same veto.
+    """
+    if not settings.gemini_api_key:
+        return
+    servable = {
+        row.model_id
+        for row in model_registry.direct_adapter_models(rows, "google", adapter_available=True)
+    }
+    vetoed = model_registry.disabled_model_ids(rows, "google")
+    for model_id in dict.fromkeys([*servable, *GEMINI_FREE_TIER_MODELS]):
+        if model_id in vetoed or model_id in router.names:
+            continue
+        router.register(
+            model_id,
+            GeminiBackend(
+                model_id,
+                api_key=settings.gemini_api_key,
+                timeout=settings.external_llm_timeout,
+            ),
+            kind=BackendKind.EXTERNAL,
+        )
 
 
 def planning_pin(app: FastAPI, router: ModelRouter) -> str:

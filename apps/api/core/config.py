@@ -410,6 +410,14 @@ class Settings(BaseSettings):
     external_llm_timeout: float = 30.0
     external_fallback: bool = False
 
+    # --- Direct provider adapters (MMIS-003) ---
+    # Gemini (MT6): Google's Generative Language API on the AI Studio
+    # free tier. The adapter registers only when a key is configured;
+    # with no key the Gemini models simply do not exist at runtime and
+    # nothing else changes. The key lives in the environment only —
+    # never in the registry or any database field (Rev 3.0 §5).
+    gemini_api_key: str | None = None
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
