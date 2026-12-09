@@ -12,11 +12,15 @@ from __future__ import annotations
 
 import json
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import structlog
 from fastapi import APIRouter, HTTPException, Request, Response
-from packages.model_router import NoBackendAvailableError, UnknownBackendError
+from packages.model_router import (
+    OPENROUTER_BASE_URL,
+    NoBackendAvailableError,
+    UnknownBackendError,
+)
 from pydantic import BaseModel, Field
 
 from apps.api.core import quota
@@ -77,6 +81,11 @@ class ModelEntry(BaseModel):
     provider: str | None = None
     capabilities: dict[str, object] | None = None
     is_default: bool = False
+    # MMIS-002 (MT2): additive registry fields, sourced from the same
+    # record; None when no registry row matches.
+    status: str | None = None
+    context_window: int | None = None
+    version: str | None = None
 
 
 class ModelListResponse(BaseModel):
@@ -93,7 +102,8 @@ def _engine(request: Request) -> Any:
 @router.post("/generate", response_model=GenerateResponse)
 def generate(body: GenerateRequest, request: Request, response: Response) -> GenerateResponse:
     app = request.app
-    model_router = build_router(app, settings)
+    store = getattr(app.state, "task_store", None)
+    model_router = build_router(app, settings, store=store)
 
     if body.model is None:
         # No explicit choice: only the local model is a default. An external model
@@ -130,36 +140,84 @@ def generate(body: GenerateRequest, request: Request, response: Response) -> Gen
     return GenerateResponse(**result)
 
 
+def _provider_label(item: dict[str, Any]) -> str:
+    """The provider label for a live backend, derived — never assumed (MT3).
+
+    The backend's own provider stamp wins (the OpenRouter adapter
+    stamps ``openrouter``; a direct adapter would stamp its provider);
+    the local backend is ``local``; an unstamped external backend is
+    labelled from its endpoint when that is OpenRouter's, else the
+    honest generic ``external``. (Pre-MT3 this hardcoded ``openrouter``
+    for every non-local backend — the audit's mislabel defect.)
+    """
+    provider = item.get("provider")
+    if provider:
+        return str(provider)
+    if item["name"] == LOCAL_NAME:
+        return "local"
+    if str(item.get("base_url") or "").rstrip("/") == OPENROUTER_BASE_URL:
+        return "openrouter"
+    return "external"
+
+
+def _merge_record(entry: ModelEntry, record: Any) -> None:
+    """Merge a registry record's fields onto a models-list entry (MT2)."""
+    from apps.api.core import model_registry
+
+    entry.provider = record.provider
+    entry.capabilities = cast(
+        "dict[str, object]",
+        model_registry.normalize_capabilities(record.capabilities_json),
+    )
+    entry.is_default = bool(record.is_default)
+    entry.status = record.status
+    entry.context_window = record.context_window
+    entry.version = record.version
+
+
 @router.get("/models", response_model=ModelListResponse)
 def list_models(request: Request) -> ModelListResponse:
-    # Phase 1 models mirror (§3.2/§6.4): seed/refresh from the live
-    # router configuration, then merge provider/capabilities/is_default
-    # onto the router's own entries. Best-effort — the mirror must
-    # never break the existing endpoint.
+    # Phase 1 models mirror (§3.2/§6.4) + MMIS-002 registry (MT2):
+    # seed/refresh the mirror from the live router configuration, merge
+    # registry fields onto the router's own entries, and append
+    # registry rows with no live backend (e.g. the seeded unavailable
+    # provider models) so the full catalogue is visible. Best-effort —
+    # the mirror must never break the existing endpoint.
     from apps.api.core.task_store import ModelRecord, get_task_store
 
     mirror: dict[str, ModelRecord] = {}
+    described = build_router(request.app, settings).describe()
     try:
         task_store = get_task_store(request)
-        for item in build_router(request.app, settings).describe():
-            task_store.upsert_model(
-                {
-                    "id": str(uuid.uuid4()),
-                    "provider": "local" if item["name"] == LOCAL_NAME else "openrouter",
-                    "model_id": str(item.get("model") or item["name"]),
-                    "display_name": item["name"],
-                    "capabilities_json": json.dumps({"kind": item["kind"]}),
-                    "is_default": 1 if item["name"] != LOCAL_NAME else 0,
-                    "enabled": 1,
-                    "created_at": "2026-01-01T00:00:00+00:00",
-                    "updated_at": "2026-01-01T00:00:00+00:00",
-                }
-            )
+        existing = {row.model_id for row in task_store.list_models()}
+        for item in described:
+            model_id = str(item.get("model") or item["name"])
+            values: dict[str, Any] = {
+                "id": str(uuid.uuid4()),
+                "provider": _provider_label(item),
+                "model_id": model_id,
+                "display_name": item["name"],
+                "capabilities_json": json.dumps(
+                    item.get("capabilities") or {"kind": item["kind"]}
+                ),
+                "is_default": 1 if item["name"] != LOCAL_NAME else 0,
+                "created_at": "2026-01-01T00:00:00+00:00",
+                "updated_at": "2026-01-01T00:00:00+00:00",
+            }
+            if model_id not in existing:
+                # A live backend is active by construction. For rows
+                # that already exist, enabled/status are the operator's
+                # registry state — a read path must never re-activate a
+                # model someone disabled (MT2 operativeness).
+                values["enabled"] = 1
+                values["status"] = "active"
+            task_store.upsert_model(values)
         mirror = {m.model_id: m for m in task_store.list_models()}
     except Exception:  # noqa: BLE001 - mirror is additive only
         mirror = {}
-    entries = []
-    for item in build_router(request.app, settings).describe():
+    entries: list[ModelEntry] = []
+    matched: set[str] = set()
+    for item in described:
         entry = ModelEntry(
             name=item["name"],
             kind=item["kind"],
@@ -168,12 +226,18 @@ def list_models(request: Request) -> ModelListResponse:
         )
         record = mirror.get(str(item.get("model") or item["name"]))
         if record is not None:
-            entry.provider = record.provider
-            try:
-                entry.capabilities = json.loads(record.capabilities_json)
-            except ValueError:
-                entry.capabilities = None
-            entry.is_default = bool(record.is_default)
+            matched.add(record.model_id)
+            _merge_record(entry, record)
+        entries.append(entry)
+    for record in mirror.values():
+        if record.model_id in matched:
+            continue
+        entry = ModelEntry(
+            name=record.model_id,
+            kind="custom" if record.provider == "local" else "external",
+            model=record.model_id,
+        )
+        _merge_record(entry, record)
         entries.append(entry)
     return ModelListResponse(models=entries)
 

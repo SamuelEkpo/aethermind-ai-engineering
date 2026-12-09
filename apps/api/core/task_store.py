@@ -314,6 +314,13 @@ models_table = Table(
     Column("capabilities_json", Text, nullable=False),
     Column("is_default", Integer, nullable=False, default=0),
     Column("enabled", Integer, nullable=False, default=1),
+    # MMIS-002 registry shape (migration 0007): operative status —
+    # active | disabled | unavailable — plus catalogue metadata.
+    # ``enabled`` is kept for compatibility; eligibility requires both.
+    Column("status", String(16), nullable=False, default="active"),
+    Column("context_window", Integer, nullable=True),
+    Column("pricing_json", Text, nullable=True),
+    Column("version", String(64), nullable=True),
     Column("created_at", String(40), nullable=False),
     Column("updated_at", String(40), nullable=False),
     Index("uq_models_provider_model", "provider", "model_id", unique=True),
@@ -888,6 +895,12 @@ class ModelRecord:
     enabled: int
     created_at: str
     updated_at: str
+    # MMIS-002 fields (migration 0007); defaults keep records built from
+    # pre-0007 rows readable.
+    status: str = "active"
+    context_window: int | None = None
+    pricing_json: str | None = None
+    version: str | None = None
 
 
 @dataclass(frozen=True)

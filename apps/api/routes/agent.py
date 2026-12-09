@@ -36,7 +36,11 @@ from urllib.parse import urlsplit
 
 import structlog
 from fastapi import APIRouter, HTTPException, Request, Response
-from packages.model_router import NoBackendAvailableError, UnknownBackendError
+from packages.model_router import (
+    GenerationRequest,
+    NoBackendAvailableError,
+    UnknownBackendError,
+)
 from pydantic import BaseModel, Field
 
 from apps.api.core import agent as agent_core
@@ -50,7 +54,7 @@ from apps.api.core import (
     sandbox,
 )
 from apps.api.core.config import settings
-from apps.api.core.routing import EXTERNAL_NAME, build_router
+from apps.api.core.routing import build_router, planning_pin
 from apps.api.core.security import hash_api_key
 
 router = APIRouter(prefix="/v1/agent", tags=["agent"])
@@ -101,6 +105,11 @@ class AgentUsageResponse(BaseModel):
     searches: int
     steps_completed: int
     generations_charged: int
+    # MT3 traceability (additive): the provider/model that actually
+    # served the run's completions, from the gateway's structured
+    # results. None when no completion reported an identity.
+    model_provider: str | None = None
+    model_id: str | None = None
 
 
 class AgentBuildResponse(BaseModel):
@@ -350,23 +359,34 @@ def run(request: Request, response: Response, body: AgentRunRequest) -> AgentRun
         remaining = status.generations_limit - status.generations_used
         max_llm_calls = min(max_llm_calls, remaining)
 
-    model_router = build_router(request.app, settings)
+    task_store = getattr(request.app.state, "task_store", None)
+    model_router = build_router(request.app, settings, store=task_store)
+    pin = planning_pin(request.app, model_router)
+    serving: dict[str, str | None] = {"provider": None, "model_id": None}
 
     def llm(prompt: str) -> str:
         try:
-            result = model_router.generate(
-                prompt,
-                model=EXTERNAL_NAME,
-                max_new_tokens=settings.agent_max_new_tokens,
-                temperature=0.2,
-                top_k=None,
+            result = model_router.generate_request(
+                GenerationRequest.from_prompt(
+                    prompt,
+                    max_new_tokens=settings.agent_max_new_tokens,
+                    temperature=0.2,
+                    top_k=None,
+                ),
+                model=pin,
             )
         except (NoBackendAvailableError, UnknownBackendError) as exc:
             # Upstream error text can contain internal URLs: log the
             # failure names server-side, surface only a generic error.
             log.warning("agent_llm_failed", failures=getattr(exc, "failures", None))
             raise agent_core.AgentLLMError("model provider unavailable") from exc
-        return str(result["completion"])
+        # Traceability (MT3): remember what actually served, for the
+        # run's usage record — the last call's identity is the run's.
+        if result.provider:
+            serving["provider"] = result.provider
+        if result.model_id:
+            serving["model_id"] = result.model_id
+        return result.completion
 
     max_steps = min(
         body.max_steps or settings.agent_max_steps_default,
@@ -447,6 +467,8 @@ def run(request: Request, response: Response, body: AgentRunRequest) -> AgentRun
             searches=result.searches,
             steps_completed=result.steps_completed,
             generations_charged=result.llm_calls,
+            model_provider=serving["provider"],
+            model_id=serving["model_id"],
         ),
         build=AgentBuildResponse(
             status=result.build_status,

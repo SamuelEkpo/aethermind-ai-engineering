@@ -19,6 +19,7 @@ import json
 import re
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 
 from apps.api.core import agent as _legacy_agent
@@ -47,6 +48,24 @@ PatchProposal = _legacy_agent.PatchProposal
 
 CompleteFn = Callable[[str], Awaitable[str]]
 ChargeFn = Callable[[], None]
+
+
+@dataclass
+class ServingIdentity:
+    """The serving record of the model calls behind a planning run (MT3).
+
+    The route layer's completion callable updates this holder from each
+    gateway result's provider/model identity; ``run_planning`` persists
+    it onto the plan row, so ``plans.model_provider`` names the provider
+    that actually served — not a configured guess. All completions in
+    one planning run go to the same pinned backend, so the most recent
+    identity is the run's identity. Left unset (no completer reports
+    one), the plan keeps ``model_provider = None`` — an honest absence,
+    never a fabricated attribution.
+    """
+
+    provider: str | None = None
+    model_id: str | None = None
 
 _LANGUAGE_BY_EXT = {
     ".py": "python",
@@ -309,6 +328,7 @@ async def run_planning(
     max_steps: int = 6,
     chunks_per_step: int = 6,
     failure_block: str | None = None,
+    serving: ServingIdentity | None = None,
 ) -> PlanRecord:
     """Inspect, plan, persist and request approval for one task.
 
@@ -461,8 +481,8 @@ async def run_planning(
         "status": "draft",
         "plan_json": json.dumps(redact_value(plan_data), sort_keys=True),
         "action_set_hash": approval_engine.action_set_hash(actions_json),
-        "model_provider": None,
-        "model_id": model_name,
+        "model_provider": serving.provider if serving is not None else None,
+        "model_id": (serving.model_id if serving is not None and serving.model_id else model_name),
         "supersedes_plan_id": current.current_plan_id,
         "created_at": now,
     }
@@ -554,6 +574,7 @@ def _performed_summary(action: PlanAction, plan: GeneratedPlan) -> str:
 __all__ = [
     "PatchProposal",
     "PlannerError",
+    "ServingIdentity",
     "apply_diff",
     "changed_file_contents",
     "file_contents_from_index",

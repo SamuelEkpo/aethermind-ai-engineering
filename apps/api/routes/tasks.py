@@ -21,11 +21,12 @@ from packages.agent_engine import dna as dna_module
 from packages.agent_engine import executor as executor_module
 from packages.agent_engine import planner as planner_module
 from packages.agent_engine import workspace as workspace_module
+from packages.model_router import GenerationRequest, GenerationResult
 from pydantic import BaseModel, Field
 
 from apps.api.core import customer_repos, quota
 from apps.api.core.config import settings
-from apps.api.core.routing import EXTERNAL_NAME, build_router
+from apps.api.core.routing import EXTERNAL_NAME, build_router, planning_pin
 from apps.api.core.sandbox import provider_from_settings
 from apps.api.core.task_store import (
     ApprovalRecord,
@@ -180,17 +181,23 @@ def _test_run_view(record: TestRunRecord) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def _model_complete(app: Any, prompt: str) -> str:
-    """One model call through the existing router (external backend)."""
-    model_router = build_router(app, settings)
-    result = model_router.generate(
-        prompt,
-        model=EXTERNAL_NAME,
-        max_new_tokens=settings.agent_max_new_tokens,
-        temperature=0.2,
-        top_k=None,
+def _model_complete(app: Any, prompt: str) -> GenerationResult:
+    """One model call through the gateway (MT1 contract, MT3 pin).
+
+    Returns the structured result so the planning job can persist the
+    serving provider/model onto the plan (traceability, Rev 3.0 §9).
+    """
+    store = getattr(app.state, "task_store", None)
+    model_router = build_router(app, settings, store=store)
+    return model_router.generate_request(
+        GenerationRequest.from_prompt(
+            prompt,
+            max_new_tokens=settings.agent_max_new_tokens,
+            temperature=0.2,
+            top_k=None,
+        ),
+        model=planning_pin(app, model_router),
     )
-    return str(result["completion"])
 
 
 async def _run_planning_job(
@@ -203,8 +210,17 @@ async def _run_planning_job(
     customer_id: str,
     failure_block: str | None = None,
 ) -> None:
+    serving = planner_module.ServingIdentity()
+
     async def complete(prompt: str) -> str:
-        return await asyncio.to_thread(_model_complete, app, prompt)
+        raw = await asyncio.to_thread(_model_complete, app, prompt)
+        if isinstance(raw, GenerationResult):
+            if raw.provider:
+                serving.provider = raw.provider
+            if raw.model_id:
+                serving.model_id = raw.model_id
+            return raw.completion
+        return str(raw)
 
     def charge() -> None:
         if settings.quota_enabled:
@@ -221,6 +237,7 @@ async def _run_planning_job(
             max_steps=settings.agent_max_steps_default,
             chunks_per_step=settings.agent_chunks_per_step,
             failure_block=failure_block,
+            serving=serving,
         )
     except planner_module.PlannerError as exc:
         log.warning("task_planning_failed", task_id=task.id, error=str(exc))

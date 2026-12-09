@@ -388,6 +388,39 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _ensure_model_registry_columns(sync_conn) -> None:  # type: ignore[no-untyped-def]
+    """Add the MMIS-002 registry columns (migration 0007) to ``models``
+    tables created before they existed.
+
+    Same contract as ``_ensure_repo_source_column``: ``create_all``
+    never alters an existing table, so ensure-mode databases from
+    before 0007 would otherwise lack ``status`` / ``context_window`` /
+    ``pricing_json`` / ``version`` and every registry read would fail.
+    Idempotent: inspects first, alters only what is missing, and
+    backfills ``status`` from the legacy ``enabled`` flag only when the
+    column was just added. Fresh databases already have the columns.
+    """
+    from sqlalchemy import inspect as sa_inspect
+    from sqlalchemy import text
+
+    if "models" not in sa_inspect(sync_conn).get_table_names():
+        return
+    columns = {col["name"] for col in sa_inspect(sync_conn).get_columns("models")}
+    additions = {
+        "status": "ALTER TABLE models ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'active'",
+        "context_window": "ALTER TABLE models ADD COLUMN context_window INTEGER",
+        "pricing_json": "ALTER TABLE models ADD COLUMN pricing_json TEXT",
+        "version": "ALTER TABLE models ADD COLUMN version VARCHAR(64)",
+    }
+    added_status = False
+    for name, ddl in additions.items():
+        if name not in columns:
+            sync_conn.execute(text(ddl))
+            added_status = added_status or name == "status"
+    if added_status:
+        sync_conn.execute(text("UPDATE models SET status = 'disabled' WHERE enabled = 0"))
+
+
 def _ensure_repo_source_column(sync_conn) -> None:  # type: ignore[no-untyped-def]
     """Add ``customer_repos.source`` to databases created before it existed.
 
@@ -776,6 +809,7 @@ class DatabaseBackend:
 
                 await conn.run_sync(_metadata.create_all)
             await conn.run_sync(_ensure_repo_source_column)
+            await conn.run_sync(_ensure_model_registry_columns)
         return engine
 
     # -- repos ---------------------------------------------------------
