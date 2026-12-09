@@ -257,6 +257,24 @@ def test_link_source_gone_reports_snapshot_unavailable(linked: Any) -> None:
     assert created.json()["code"] == "snapshot_unavailable"
 
 
+def test_search_falls_back_to_callers_own_link(
+    linked: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Repos ingested-and-linked before registry rows existed have no
+    registry source; search must still heal via the owner's link."""
+    _simulate_restart(linked)
+    monkeypatch.setattr(customer_repos, "_registry_source", lambda *_a: None)
+    repo_id = customer_repos.repo_id_for_url(ALPHA_URL)
+    found = linked.client.get(
+        "/v1/search",
+        params={"q": "alpha_zebra", "repo_id": repo_id},
+        headers=linked.headers,
+    )
+    assert found.status_code == 200, found.text
+    assert found.json()["hits"]
+    assert linked.clone.calls == 2
+
+
 # --- architecture state hash ----------------------------------------------------
 
 

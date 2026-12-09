@@ -56,6 +56,7 @@ from apps.api.core import (
 from apps.api.core.config import settings
 from apps.api.core.routing import build_router, planning_pin
 from apps.api.core.security import hash_api_key
+from apps.api.routes import task_common as tc
 
 router = APIRouter(prefix="/v1/agent", tags=["agent"])
 log = structlog.get_logger(__name__)
@@ -338,7 +339,7 @@ def run(request: Request, response: Response, body: AgentRunRequest) -> AgentRun
     customer_id = customer_repos.customer_id_for_request(request)
     # Hardening item 6: rebuild a restart-lost snapshot on first touch.
     try:
-        ensured = customer_repos.ensure_repo_loaded(
+        ensured = tc.ensure_repo_for_key(
             request, customer_id=customer_id, repo_id=body.repo_id
         )
     except customer_repos.SnapshotUnavailable as exc:

@@ -187,6 +187,55 @@ def resolve_repo_for_link(
     return repo
 
 
+def ensure_repo_for_key(
+    request: Request, *, customer_id: str, repo_id: str
+) -> tuple[customer_repos.IngestedRepo, bool] | None:
+    """Snapshot resolution for the key-only surfaces (search, agent run).
+
+    First the caller's own bucket + registry. If neither has a
+    persisted source — the case for repositories that were
+    ingested-and-linked before project ingests wrote registry rows —
+    fall back to the caller's *own* project links, the durable record
+    of that ingest, matched through the user the presented key belongs
+    to. Isolation is preserved: only the key owner's links are
+    consulted, and environment/master keys (no user) get no fallback.
+    Raises SnapshotUnavailable when a found source cannot be rebuilt.
+    """
+    result = customer_repos.ensure_repo_loaded(
+        request, customer_id=customer_id, repo_id=repo_id
+    )
+    if result is not None:
+        return result
+    user_id = getattr(request.state, "user_id", None)
+    if not isinstance(user_id, str) or not user_id:
+        return None
+    try:
+        store = get_task_store(request)
+        projects, _total = store.list_projects(user_id, limit=200, offset=0)
+        for project in projects:
+            links, _count = store.list_links(user_id, project.id, limit=200, offset=0)
+            for link in links:
+                if link.repo_id != repo_id:
+                    continue
+                return customer_repos.ensure_repo_loaded(
+                    request,
+                    customer_id=link.customer_id,
+                    repo_id=repo_id,
+                    git_url=link.git_url,
+                    source=link.provider,
+                    auth_env=(
+                        github_auth_env_for(request, link.owner_user_id)
+                        if link.provider == "github"
+                        else None
+                    ),
+                )
+    except customer_repos.SnapshotUnavailable:
+        raise
+    except Exception:  # noqa: BLE001 - fallback is best-effort; miss = 404
+        return None
+    return None
+
+
 def pagination(request: Request) -> tuple[int, int]:
     try:
         limit = int(request.query_params.get("limit", "50"))

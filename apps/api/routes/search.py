@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from apps.api.core import customer_repos, quota
 from apps.api.core.config import settings
+from apps.api.routes import task_common as tc
 
 if TYPE_CHECKING:
     from packages.code_intelligence import RepoIndex
@@ -85,7 +86,7 @@ def search(
         # transparently from its persisted registry record on first
         # touch; only a repo with no persisted source at all 404s.
         try:
-            ensured = customer_repos.ensure_repo_loaded(
+            ensured = tc.ensure_repo_for_key(
                 request, customer_id=customer_id, repo_id=repo_id
             )
         except customer_repos.SnapshotUnavailable as exc:
