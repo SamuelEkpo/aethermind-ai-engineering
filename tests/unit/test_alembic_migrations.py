@@ -28,6 +28,8 @@ EXPECTED_TABLES = {
     "memory_records", "idempotency_keys",
     # 0003
     "audit_events",
+    # 0005 Phase 2
+    "task_workspaces", "checkpoints",
 }
 
 

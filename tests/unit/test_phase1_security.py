@@ -177,10 +177,15 @@ def test_redaction_patterns() -> None:
 
 
 def test_registry_rules() -> None:
-    # apply-patch is registered, P2, and disabled in Phase 1.
+    # Phase 2: apply-patch is enabled (it was registered-but-disabled
+    # in Phase 1); restore-checkpoint is registered P2 alongside it.
     spec = registry.get_tool("apply-patch")
-    assert spec is not None and spec.permission == "P2" and spec.enabled is False
-    assert registry.validate_action("apply-patch", {"change_ids": ["x"]}) is not None
+    assert spec is not None and spec.permission == "P2" and spec.enabled is True
+    assert spec.phase == 2
+    assert registry.validate_action("apply-patch", {"change_ids": ["x"]}) is None
+    assert registry.validate_action("apply-patch", {}) is not None
+    restore = registry.get_tool("restore-checkpoint")
+    assert restore is not None and restore.permission == "P2" and restore.enabled is True
     # No generic shell tool exists.
     assert registry.get_tool("run-command") is None
     assert registry.get_tool("shell") is None
@@ -195,7 +200,10 @@ def test_registry_rules() -> None:
     assert registry.validate_action("push-pr", {"repo_id": "l1"}) is not None
 
 
-def test_planner_rejects_apply_patch_plan(tmp_path: Path) -> None:
+def test_planner_rejects_apply_patch_without_changes(tmp_path: Path) -> None:
+    # Phase 2: apply-patch is plannable, but only bound to a real
+    # change set — naming it with no patches fails planning, because
+    # the planner (author of record) has no change ids to bind.
     store = TaskStore(persistence.InMemoryBackend())
     _task(store)
     repo = _repo(tmp_path, {"app.py": APP_PY})
@@ -208,6 +216,30 @@ def test_planner_rejects_apply_patch_plan(tmp_path: Path) -> None:
                  "arguments": {"change_ids": ["c1"]}, "rationale": ""}
             ],
             "patches": [],
+        }
+    )
+    with pytest.raises(planner_module.PlannerError):
+        _run_planning(store, repo, reply, [])
+    task = store.get_task(OWNER, "t1")
+    assert task is not None
+    assert task.status == "failed" and task.failure_reason == "planner_error"
+
+
+def test_planner_rejects_restore_checkpoint_plan(tmp_path: Path) -> None:
+    # Restores are server-authored only: a model naming
+    # restore-checkpoint fails planning even with a change set.
+    store = TaskStore(persistence.InMemoryBackend())
+    _task(store)
+    repo = _repo(tmp_path, {"app.py": APP_PY})
+    reply = json.dumps(
+        {
+            "summary": "Try to restore directly.",
+            "steps": [{"id": "s1", "title": "Restore", "detail": ""}],
+            "actions": [
+                {"action_id": "x", "step_id": "s1", "tool": "restore-checkpoint",
+                 "arguments": {"checkpoint_id": "cp1"}, "rationale": ""}
+            ],
+            "patches": [{"path": "app.py", "diff": VALID_DIFF, "summary": "c"}],
         }
     )
     with pytest.raises(planner_module.PlannerError):

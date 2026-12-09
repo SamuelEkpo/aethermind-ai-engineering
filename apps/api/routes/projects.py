@@ -16,6 +16,7 @@ import structlog
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from packages.agent_engine import audit as audit_writer
+from packages.agent_engine import dna as dna_module
 from pydantic import BaseModel, Field
 
 from apps.api.core import customer_repos
@@ -214,6 +215,9 @@ async def link_repository(request: Request, project_id: str, body: LinkCreate) -
     link = _link_repo(request, owner_id=owner.id, project_id=project_id, repo=repo)
     if isinstance(link, JSONResponse):
         return link
+    dna_module.refresh_project_dna(
+        store, owner_user_id=owner.id, project_id=project_id, repo=repo
+    )
     return JSONResponse(status_code=201, content=_link_view(link))
 
 
@@ -247,6 +251,9 @@ async def ingest_and_link(request: Request, project_id: str, body: IngestLinkCre
     link = _link_repo(request, owner_id=owner.id, project_id=project_id, repo=repo)
     if isinstance(link, JSONResponse):
         return link
+    dna_module.refresh_project_dna(
+        store, owner_user_id=owner.id, project_id=project_id, repo=repo
+    )
     view = _link_view(link)
     view["files_indexed"] = repo.index.stats.files_indexed
     view["chunks"] = repo.index.stats.chunks
@@ -315,10 +322,48 @@ async def reindex_repository(request: Request, project_id: str, link_id: str) ->
             "chunks": repo.index.stats.chunks,
         },
     )
+    dna_module.refresh_project_dna(
+        store, owner_user_id=owner.id, project_id=project_id, repo=repo
+    )
     view = _link_view(link)
     view["files_indexed"] = repo.index.stats.files_indexed
     view["chunks"] = repo.index.stats.chunks
     return view
+
+
+@router.get("/v1/projects/{project_id}/dna")
+async def get_project_dna(request: Request, project_id: str) -> Any:
+    """Project DNA v1 (Phase 2): the project's persistent engineering
+    profile — structured records with provenance, read-only."""
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    if store.get_project(owner.id, project_id) is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    record = store.get_memory_record(owner.id, project_id, dna_module.DNA_CATEGORY)
+    if record is None:
+        return tc.error(
+            404,
+            "dna_not_found",
+            "No Project DNA has been captured for this project yet.",
+        )
+    import json as _json
+
+    try:
+        content = _json.loads(record.content)
+    except ValueError:
+        content = {}
+    return {
+        "project_id": project_id,
+        "category": record.category,
+        "content": content,
+        "source_task_id": record.source_task_id,
+        "created_at": record.created_at,
+        "updated_at": record.updated_at,
+    }
 
 
 @router.post("/v1/sessions", status_code=201)

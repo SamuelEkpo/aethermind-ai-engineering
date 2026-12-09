@@ -122,11 +122,12 @@ def _parse_generated(
     inspection: InspectionSummary,
     model_name: str,
     max_steps: int,
-) -> tuple[GeneratedPlan, list[dict[str, Any]]]:
+) -> tuple[GeneratedPlan, list[dict[str, Any]], dict[str, Any]]:
     """Validate raw model JSON into a GeneratedPlan + change rows.
 
-    Returns the plan and the FileChange row values (ids pre-assigned
-    so a push-pr action can bind the exact change set)."""
+    Returns the plan, the FileChange row values (ids pre-assigned so
+    apply-patch / push-pr actions can bind the exact change set) and
+    kind-specific extras (the debug block for debug tasks)."""
     summary = str(data.get("summary") or "").strip()
     if not summary:
         raise PlannerError("plan summary missing")
@@ -221,11 +222,23 @@ def _parse_generated(
         arguments = raw.get("arguments") or {}
         if not isinstance(arguments, dict):
             raise PlannerError("action arguments were not an object")
+        if tool == "apply-patch":
+            # Bound by the planner (author of record) BEFORE schema
+            # validation: the model's own arguments are replaced with
+            # the exact change-id set this plan proposes, so approval
+            # covers precisely those changes.
+            if not change_ids:
+                raise PlannerError("apply-patch proposed with no file changes to apply")
+            arguments = {"change_ids": change_ids}
         error = registry.validate_action(tool, arguments)
         if error:
             raise PlannerError(error)
         if tool in ("inspect-repo", "generate-plan"):
             continue  # already recorded above
+        if tool == "restore-checkpoint":
+            # Restores are user-requested and server-authored; a model
+            # proposing one fails planning, always.
+            raise PlannerError("restore-checkpoint cannot be planned")
         if tool == "propose-patch":
             paths = [str(p) for p in arguments.get("paths") or []]
             if not set(paths) & patched_paths:
@@ -241,11 +254,38 @@ def _parse_generated(
             }
             if not change_ids:
                 raise PlannerError("push-pr proposed with no file changes to push")
-        key = json.dumps([tool, arguments], sort_keys=True, default=str)
+        # Dedupe identical actions — but actions the model gave
+        # distinct ids are distinct plan steps even when tool and
+        # arguments match (a debug plan's reproduction and regression
+        # runs are both `run-test: pytest`, and both must survive).
+        key = json.dumps(
+            [tool, arguments, str(raw.get("action_id") or "")],
+            sort_keys=True,
+            default=str,
+        )
         if key in seen:
             continue
         seen.add(key)
         add(tool, arguments, str(raw.get("rationale") or ""), str(raw.get("step_id") or ""))
+
+    extras: dict[str, Any] = {}
+    if task.kind == "debug":
+        run_actions = [a for a in actions if a.tool in ("run-build", "run-test")]
+        if not run_actions:
+            raise PlannerError(
+                "a debug plan must include a run-build/run-test reproduction command"
+            )
+        # The server stamps the reproduction/regression roles: the
+        # first run action reproduces the reported error on the
+        # unmodified code; later run actions are regression checks.
+        for index, action in enumerate(run_actions):
+            if "purpose" not in action.arguments:
+                action.arguments["purpose"] = "reproduce" if index == 0 else "regression"
+        extras["debug"] = {
+            "error_report": task.description[:2000],
+            "root_cause": str(data.get("root_cause") or "")[:2000],
+            "reproduction_action_id": run_actions[0].action_id,
+        }
 
     plan = GeneratedPlan(
         summary=summary[:2000],
@@ -255,7 +295,7 @@ def _parse_generated(
         inspection=inspection,
         model_name=model_name,
     )
-    return plan, change_rows
+    return plan, change_rows, extras
 
 
 async def run_planning(
@@ -268,6 +308,7 @@ async def run_planning(
     model_name: str,
     max_steps: int = 6,
     chunks_per_step: int = 6,
+    failure_block: str | None = None,
 ) -> PlanRecord:
     """Inspect, plan, persist and request approval for one task.
 
@@ -327,16 +368,36 @@ async def run_planning(
             payload=redact_value(inspection.to_dict()),
         )
         store.transition_task(current, to_status="planning")
-        prompt = ctx.build_planner_prompt(
-            task_description=task.description,
-            inspection_block=json.dumps(inspection.to_dict(), indent=2),
-            file_blocks=file_blocks,
-            max_steps=max_steps,
+        # Project DNA (Phase 2): the project's persistent profile, when
+        # one has been captured, rides along as delimited owner data so
+        # the planner does not rediscover the project from scratch.
+        dna_block: str | None = None
+        dna_record = store.get_memory_record(
+            task.owner_user_id, task.project_id, "project_dna"
         )
+        if dna_record is not None:
+            dna_block = ctx.wrap_project_dna(dna_record.content)
+        if task.kind == "debug":
+            prompt = ctx.build_debug_prompt(
+                task_description=task.description,
+                inspection_block=json.dumps(inspection.to_dict(), indent=2),
+                file_blocks=file_blocks,
+                max_steps=max_steps,
+                dna_block=dna_block,
+            )
+        else:
+            prompt = ctx.build_planner_prompt(
+                task_description=task.description,
+                inspection_block=json.dumps(inspection.to_dict(), indent=2),
+                file_blocks=file_blocks,
+                max_steps=max_steps,
+                dna_block=dna_block,
+                failure_block=failure_block,
+            )
         reply = await complete(prompt)
         charge()
         data = _extract_json(reply)
-        plan, change_rows = _parse_generated(
+        plan, change_rows, extras = _parse_generated(
             data,
             task=task,
             contents=contents,
@@ -374,6 +435,8 @@ async def run_planning(
             for row, change in zip(change_rows, plan.changes, strict=True)
         ],
     }
+    if extras.get("debug"):
+        plan_data["debug"] = extras["debug"]
     plan_values = {
         "id": plan_id,
         "task_id": task.id,

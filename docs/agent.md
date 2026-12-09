@@ -278,3 +278,43 @@ plan-and-execute behaviour — while the new lifecycle lands beside it:
 - New work should use the task lifecycle; the legacy endpoint remains
   for existing integrations and is covered by regression tests that
   lock its current behaviour in.
+
+## 8. Phase 2 — real coding capabilities
+
+The task lifecycle now modifies code, under the same approval engine:
+
+- **Managed workspaces.** An approved `apply-patch` materialises the
+  ingested snapshot as a per-task workspace under the API's workspace
+  area (`task_workspaces/<owner>/<task_id>/`) — never the user's live
+  tree — and applies exactly the approved FileChange set to it:
+  hash-verified against the snapshot, all-or-nothing, with the real
+  resulting diff recorded on each change (`applied_diff`).
+- **Engineering Checkpoints.** Before every apply, the workspace tree
+  is snapshotted with a SHA-256 manifest (`checkpoint.created` in the
+  audit log). `GET /v1/tasks/{id}/checkpoints` lists them;
+  `GET …/checkpoints/{cid}?compare=1` diffs the live tree against a
+  manifest; `POST …/checkpoints/{cid}/restore-request` authors a
+  single-action restore plan whose own approval must be granted
+  before the executor runs it. Restore is **per-change-set**: only
+  the protected change set's files return to their checkpoint
+  content — unrelated uncommitted work elsewhere in the tree is
+  preserved. AetherMind never uses `git reset --hard` or any
+  wholesale destructive reset as a rollback mechanism.
+- **Verification + recovery.** After an apply, run-build/run-test
+  verify the actual workspace tree through the broker. A failed
+  verification records `verification.failed` with two recovery
+  paths: ONE fix re-plan (planned with the failure evidence; a
+  second is refused) or checkpoint restore. The results view reports
+  which path was taken.
+- **Debugging Lab.** Tasks created with `kind: "debug"` carry an
+  error report as their description. Their plans reproduce first
+  (the first run action runs against the unmodified snapshot): if
+  the error does not reproduce, nothing is applied and the task
+  records `debug.not_reproduced` with the evidence — no root cause
+  is asserted for an error that did not occur.
+- **Project DNA.** `GET /v1/projects/{id}/dna` returns the project's
+  persistent profile (architecture, languages, frameworks,
+  dependencies, conventions, known issues, decisions), captured at
+  ingest/reindex and refreshed after task execution. Every section
+  carries its source and a fact/derived/inferred confidence, and the
+  profile is fed to the planner as delimited project-owner data.

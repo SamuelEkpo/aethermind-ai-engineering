@@ -17,8 +17,10 @@ import structlog
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from packages.agent_engine import approvals as approval_engine
+from packages.agent_engine import dna as dna_module
 from packages.agent_engine import executor as executor_module
 from packages.agent_engine import planner as planner_module
+from packages.agent_engine import workspace as workspace_module
 from pydantic import BaseModel, Field
 
 from apps.api.core import customer_repos, quota
@@ -27,6 +29,7 @@ from apps.api.core.routing import EXTERNAL_NAME, build_router
 from apps.api.core.sandbox import provider_from_settings
 from apps.api.core.task_store import (
     ApprovalRecord,
+    CheckpointRecord,
     FileChangeRecord,
     PlanRecord,
     TaskRecord,
@@ -44,6 +47,9 @@ class TaskCreate(BaseModel):
     session_id: str = Field(..., min_length=1, max_length=64)
     repository_id: str = Field(..., min_length=1, max_length=64)
     description: str = Field(..., min_length=1, max_length=4000)
+    # "feature" (default) or "debug" — for a debug task the
+    # description carries the error report (Debugging Lab, Phase 2).
+    kind: str = Field(default="feature", pattern="^(feature|debug)$")
 
 
 class Decision(BaseModel):
@@ -62,6 +68,7 @@ def _task_view(record: TaskRecord) -> dict[str, Any]:
         "project_id": record.project_id,
         "repository_id": record.repository_id,
         "description": record.description,
+        "kind": record.kind,
         "status": record.status,
         "current_plan_id": record.current_plan_id,
         "failure_reason": record.failure_reason,
@@ -112,9 +119,24 @@ def _change_view(record: FileChangeRecord) -> dict[str, Any]:
         "file_path": record.file_path,
         "change_type": record.change_type,
         "diff": record.diff,
+        "applied_diff": record.applied_diff,
         "status": record.status,
         "created_at": record.created_at,
         "updated_at": record.updated_at,
+    }
+
+
+def _checkpoint_view(record: CheckpointRecord) -> dict[str, Any]:
+    return {
+        "id": record.id,
+        "task_id": record.task_id,
+        "plan_id": record.plan_id,
+        "project_id": record.project_id,
+        "manifest_hash": record.manifest_hash,
+        "files": record.manifest(),
+        "status": record.status,
+        "created_at": record.created_at,
+        "restored_at": record.restored_at,
     }
 
 
@@ -179,6 +201,7 @@ async def _run_planning_job(
     app: Any,
     usage_store: Any,
     customer_id: str,
+    failure_block: str | None = None,
 ) -> None:
     async def complete(prompt: str) -> str:
         return await asyncio.to_thread(_model_complete, app, prompt)
@@ -197,6 +220,7 @@ async def _run_planning_job(
             model_name=settings.external_llm_model or EXTERNAL_NAME,
             max_steps=settings.agent_max_steps_default,
             chunks_per_step=settings.agent_chunks_per_step,
+            failure_block=failure_block,
         )
     except planner_module.PlannerError as exc:
         log.warning("task_planning_failed", task_id=task.id, error=str(exc))
@@ -204,7 +228,14 @@ async def _run_planning_job(
         log.warning("task_planning_crashed", task_id=task.id, error=repr(exc))
 
 
-def _schedule_planning(request: Request, *, store: Any, task: TaskRecord, repo: Any) -> None:
+def _schedule_planning(
+    request: Request,
+    *,
+    store: Any,
+    task: TaskRecord,
+    repo: Any,
+    failure_block: str | None = None,
+) -> None:
     job = asyncio.get_running_loop().create_task(
         _run_planning_job(
             store=store,
@@ -213,6 +244,7 @@ def _schedule_planning(request: Request, *, store: Any, task: TaskRecord, repo: 
             app=request.app,
             usage_store=quota.get_store(request),
             customer_id=customer_repos.customer_id_for_request(request),
+            failure_block=failure_block,
         )
     )
     jobs = getattr(request.app.state, "planning_jobs", None)
@@ -275,6 +307,7 @@ async def create_task(request: Request, body: TaskCreate) -> Any:
             "repository_id": link.id,
             "owner_user_id": owner.id,
             "description": body.description.strip(),
+            "kind": body.kind,
             "status": "created",
             "current_plan_id": None,
             "failure_reason": None,
@@ -349,6 +382,33 @@ async def get_task_plan(request: Request, task_id: str) -> Any:
     return _plan_view(plan)
 
 
+def _recovery_state(store: Any, owner_id: str, task: TaskRecord) -> dict[str, Any] | None:
+    """Phase 2 recovery surface for a task whose post-apply
+    verification failed: the options, which one was taken, and
+    whether the single permitted fix re-plan is still available.
+    Bounded by design — one fix proposal per failure, then stop."""
+    events, _total = store.list_events(owner_id, task.id, limit=500)
+    failures = [e for e in events if e.event_type == "verification.failed"]
+    if not failures:
+        return None
+    latest = failures[-1]
+    taken: str | None = None
+    fix_used = False
+    for event in events:
+        if event.seq <= latest.seq:
+            continue
+        if event.event_type == "recovery.taken":
+            taken = event.payload().get("path")
+        elif event.event_type == "recovery.fix_requested":
+            fix_used = True
+    return {
+        "checkpoint_id": latest.payload().get("checkpoint_id"),
+        "options": ["fix_replan", "checkpoint_restore"],
+        "taken": taken,
+        "fix_replan_available": bool(not fix_used and taken is None),
+    }
+
+
 @router.post("/v1/tasks/{task_id}/replan", status_code=202)
 async def replan_task(request: Request, task_id: str) -> Any:
     owner = tc.resolve_owner(request)
@@ -360,8 +420,11 @@ async def replan_task(request: Request, task_id: str) -> Any:
     task = store.get_task(owner.id, task_id)
     if task is None:
         return tc.error(404, "task_not_found", "Task not found.")
-    eligible = task.status in ("expired", "awaiting_approval") or (
-        task.status == "failed" and task.failure_reason == "planner_error"
+    recovery = _recovery_state(store, owner.id, task) if task.status == "completed" else None
+    eligible = (
+        task.status in ("expired", "awaiting_approval")
+        or (task.status == "failed" and task.failure_reason == "planner_error")
+        or (recovery is not None and recovery["fix_replan_available"])
     )
     if not eligible:
         return tc.error(
@@ -369,6 +432,36 @@ async def replan_task(request: Request, task_id: str) -> Any:
             "task_not_replannable",
             f"A task in status {task.status} cannot be re-planned.",
         )
+    if recovery is not None and task.status == "completed":
+        # The one permitted fix proposal for this failure: record the
+        # choice (recovery.fix_requested) and plan with the failure
+        # evidence in context. A second request is refused above.
+        repo = _repo_for_task(request, store, owner.id, task)
+        if repo is None:
+            return tc.error(404, "repository_not_found", "Repository snapshot is not loaded.")
+        failed_runs = [
+            r
+            for r in store.list_test_runs(owner.id, task.id)
+            if r.status in ("failed", "error")
+        ]
+        failure_block = "\n\n".join(
+            f"command: {r.command}\nstatus: {r.status}\nlog tail:\n{r.log_tail or ''}"
+            for r in failed_runs[-2:]
+        )
+        store.append_event(
+            owner_user_id=owner.id,
+            project_id=task.project_id,
+            session_id=task.session_id,
+            task_id=task.id,
+            plan_id=task.current_plan_id,
+            event_type="recovery.fix_requested",
+            actor="user",
+            payload={"path": "fix_replan"},
+        )
+        _schedule_planning(
+            request, store=store, task=task, repo=repo, failure_block=failure_block or None
+        )
+        return JSONResponse(status_code=202, content=_task_view(task))
     if task.status == "expired":
         # §5.1/§10 step 7: from expired, the owner may request a fresh
         # approval for the SAME plan version — re-issuance, not a
@@ -513,11 +606,21 @@ async def execute_task_route(request: Request, task_id: str) -> Any:
             build_timeout_seconds=settings.agent_build_timeout_seconds,
             install_timeout_seconds=settings.agent_build_install_timeout_seconds,
             push_fn=push_fn,
+            workspace_root=settings.customer_workspace_root,
         )
     except TaskStoreError as exc:
         return tc.store_error(exc)
     except executor_module.ExecutorError as exc:
         return tc.error(502, "execution_failed", f"Execution failed: {exc}")
+    # Project DNA refresh: completed work (decisions, known issues)
+    # folds into the project profile. Best-effort by design.
+    dna_module.refresh_project_dna(
+        store,
+        owner_user_id=owner.id,
+        project_id=task.project_id,
+        repo=repo,
+        source_task_id=task.id,
+    )
     updated = store.get_task(owner.id, task_id)
     return {
         "task": _task_view(updated) if updated else None,
@@ -659,6 +762,8 @@ async def task_results(request: Request, task_id: str) -> Any:
     executions = store.list_tool_executions(owner.id, task_id, plan_id=plan.id if plan else None)
     test_runs = store.list_test_runs(owner.id, task_id)
     changes = store.list_file_changes(owner.id, task_id, plan_id=plan.id if plan else None)
+    checkpoints = store.list_checkpoints(owner.id, task_id)
+    workspace = store.get_workspace(owner.id, task_id)
     return {
         "task": _task_view(task),
         "plan": _plan_view(plan) if plan else None,
@@ -666,7 +771,150 @@ async def task_results(request: Request, task_id: str) -> Any:
         "executions": [_execution_view(e) for e in executions],
         "test_runs": [_test_run_view(r) for r in test_runs],
         "changes": [_change_view(c) for c in changes],
+        "checkpoints": [_checkpoint_view(c) for c in checkpoints],
+        "workspace": (
+            {"status": workspace.status, "updated_at": workspace.updated_at}
+            if workspace is not None
+            else None
+        ),
+        "recovery": _recovery_state(store, owner.id, task),
     }
+
+
+# ---------------------------------------------------------------------------
+# Engineering Checkpoints (Phase 2): list / inspect / compare, and the
+# approval-gated restore request. A restore never runs from this
+# surface directly — it authors a single-action restore plan and
+# issues its approval; the executor runs it only after that approval
+# is granted and consumed, exactly like any other P2 action.
+# ---------------------------------------------------------------------------
+
+
+@router.get("/v1/tasks/{task_id}/checkpoints")
+async def list_checkpoints(request: Request, task_id: str) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    task = store.get_task(owner.id, task_id)
+    if task is None:
+        return tc.error(404, "task_not_found", "Task not found.")
+    records = store.list_checkpoints(owner.id, task_id)
+    return tc.envelope([_checkpoint_view(r) for r in records], len(records), len(records), 0)
+
+
+@router.get("/v1/tasks/{task_id}/checkpoints/{checkpoint_id}")
+async def get_checkpoint(request: Request, task_id: str, checkpoint_id: str) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    task = store.get_task(owner.id, task_id)
+    if task is None:
+        return tc.error(404, "task_not_found", "Task not found.")
+    checkpoint = store.get_checkpoint(owner.id, checkpoint_id)
+    if checkpoint is None or checkpoint.task_id != task_id:
+        return tc.error(404, "checkpoint_not_found", "Checkpoint not found.")
+    view = _checkpoint_view(checkpoint)
+    if request.query_params.get("compare") == "1":
+        workspace = store.get_workspace(owner.id, task_id)
+        if workspace is not None:
+            view["compare"] = workspace_module.compare_checkpoint(
+                checkpoint,
+                workspace_root=settings.customer_workspace_root,
+                workspace=workspace,
+            )
+    return view
+
+
+@router.post("/v1/tasks/{task_id}/checkpoints/{checkpoint_id}/restore-request", status_code=202)
+async def request_restore(request: Request, task_id: str, checkpoint_id: str) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    task = store.get_task(owner.id, task_id)
+    if task is None:
+        return tc.error(404, "task_not_found", "Task not found.")
+    checkpoint = store.get_checkpoint(owner.id, checkpoint_id)
+    if checkpoint is None or checkpoint.task_id != task_id:
+        return tc.error(404, "checkpoint_not_found", "Checkpoint not found.")
+    if checkpoint.status != "active":
+        return tc.error(409, "checkpoint_not_active", "This checkpoint has already been restored.")
+    if task.status not in ("completed", "failed"):
+        return tc.error(
+            409,
+            "task_not_restorable",
+            f"A task in status {task.status} cannot be restored to a checkpoint.",
+        )
+    from apps.api.core.redaction import redact_value
+
+    plan_id = str(uuid.uuid4())
+    version = store.next_plan_version(task.id)
+    action = {
+        "action_id": "a1",
+        "step_id": "s1",
+        "tool": "restore-checkpoint",
+        "permission": "P2",
+        "arguments": {"checkpoint_id": checkpoint.id},
+        "rationale": (
+            "User-requested rollback of the change set this checkpoint "
+            "protects. Per-file restore; unrelated work is preserved."
+        ),
+    }
+    actions_json = [action]
+    plan_data = {
+        "summary": (
+            f"Restore the task workspace's protected change set to checkpoint "
+            f"{checkpoint.id} (created {checkpoint.created_at}, manifest "
+            f"{checkpoint.manifest_hash[:12]}…)."
+        ),
+        "steps": [
+            {
+                "id": "s1",
+                "title": "Restore checkpoint",
+                "detail": "Return the change set's files to their checkpoint content.",
+            }
+        ],
+        "actions": actions_json,
+        "inspection": None,
+        "changes": [],
+    }
+    now = tc.now_iso()
+    plan = store.persist_restore_plan(
+        task=task,
+        plan_values={
+            "id": plan_id,
+            "task_id": task.id,
+            "owner_user_id": owner.id,
+            "version": version,
+            "status": "draft",
+            "plan_json": json.dumps(redact_value(plan_data), sort_keys=True),
+            "action_set_hash": approval_engine.action_set_hash(actions_json),
+            "model_provider": None,
+            "model_id": None,
+            "supersedes_plan_id": task.current_plan_id,
+            "created_at": now,
+        },
+        checkpoint_id=checkpoint.id,
+    )
+    approval = approval_engine.request_approval(store, task=task, plan=plan)
+    updated = store.get_task(owner.id, task_id)
+    return JSONResponse(
+        status_code=202,
+        content={
+            "task": _task_view(updated or task),
+            "plan": _plan_view(plan),
+            "approval": _approval_view(approval),
+            "checkpoint": _checkpoint_view(checkpoint),
+        },
+    )
 
 
 @router.get("/v1/tasks/{task_id}/events")

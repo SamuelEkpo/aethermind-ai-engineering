@@ -155,6 +155,9 @@ tasks_table = Table(
     ),
     Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False, index=True),
     Column("description", Text, nullable=False),
+    # Phase 2: "feature" (the Phase 1 flow) or "debug" (Autonomous
+    # Debugging Lab — the description carries the error report).
+    Column("kind", String(16), nullable=False, default="feature"),
     Column("status", String(24), nullable=False, index=True),
     # Value reference (not a declared FK — see module docstring).
     Column("current_plan_id", String(36), nullable=True, index=True),
@@ -267,6 +270,9 @@ file_changes_table = Table(
     Column("file_path", String(512), nullable=False),
     Column("change_type", String(12), nullable=False),
     Column("diff", Text, nullable=False),
+    # Phase 2: the real diff measured on the workspace after an
+    # approved apply-patch (the proposed ``diff`` stays as proposed).
+    Column("applied_diff", Text, nullable=True),
     Column("status", String(16), nullable=False),
     Column("created_at", String(40), nullable=False),
     Column("updated_at", String(40), nullable=False),
@@ -330,6 +336,69 @@ memory_records_table = Table(
     Column("source_task_id", String(36), ForeignKey("tasks.id"), nullable=True),
     Column("created_at", String(40), nullable=False),
     Column("updated_at", String(40), nullable=False),
+)
+
+task_workspaces_table = Table(
+    "task_workspaces",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "task_id",
+        String(36),
+        ForeignKey("tasks.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+        unique=True,
+    ),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    # Path of the managed materialisation, relative to the customer
+    # workspace root. Never the user's live tree (Phase 2 §workspace).
+    Column("path", Text, nullable=False),
+    # materialised | applied | restored
+    Column("status", String(16), nullable=False, default="materialised"),
+    Column("created_at", String(40), nullable=False),
+    Column("updated_at", String(40), nullable=False),
+)
+
+checkpoints_table = Table(
+    "checkpoints",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "task_id",
+        String(36),
+        ForeignKey("tasks.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("plan_id", String(36), ForeignKey("plans.id"), nullable=False),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    Column(
+        "workspace_id", String(36), ForeignKey("task_workspaces.id"), nullable=True
+    ),
+    # Directory holding the snapshot files, relative to the customer
+    # workspace root; ``manifest_json`` is [{path, sha256, size}].
+    Column("storage_path", Text, nullable=False),
+    Column("manifest_json", Text, nullable=False),
+    Column("manifest_hash", String(64), nullable=False),
+    # active | restored
+    Column("status", String(16), nullable=False, default="active"),
+    Column("created_at", String(40), nullable=False),
+    Column("restored_at", String(40), nullable=True),
 )
 
 audit_events_table = Table(
@@ -465,6 +534,8 @@ class TaskRecord:
     failure_reason: str | None
     created_at: str
     updated_at: str
+    # Phase 2 (rows predating the column read back as "feature").
+    kind: str = "feature"
 
 
 @dataclass(frozen=True)
@@ -531,6 +602,51 @@ class FileChangeRecord:
     change_type: str
     diff: str
     status: str
+    created_at: str
+    updated_at: str
+    applied_diff: str | None = None
+
+
+@dataclass(frozen=True)
+class TaskWorkspaceRecord:
+    id: str
+    task_id: str
+    project_id: str
+    owner_user_id: str
+    path: str
+    status: str
+    created_at: str
+    updated_at: str
+
+
+@dataclass(frozen=True)
+class CheckpointRecord:
+    id: str
+    task_id: str
+    plan_id: str
+    project_id: str
+    owner_user_id: str
+    workspace_id: str | None
+    storage_path: str
+    manifest_json: str
+    manifest_hash: str
+    status: str
+    created_at: str
+    restored_at: str | None
+
+    def manifest(self) -> list[dict[str, Any]]:
+        data = json.loads(self.manifest_json)
+        return data if isinstance(data, list) else []
+
+
+@dataclass(frozen=True)
+class MemoryRecord:
+    id: str
+    project_id: str
+    owner_user_id: str
+    category: str
+    content: str
+    source_task_id: str | None
     created_at: str
     updated_at: str
 
@@ -638,6 +754,8 @@ _TABLES: dict[str, Table] = {
     "test_runs": test_runs_table,
     "models": models_table,
     "memory_records": memory_records_table,
+    "task_workspaces": task_workspaces_table,
+    "checkpoints": checkpoints_table,
     "audit_events": audit_events_table,
     "idempotency_keys": idempotency_keys_table,
 }
@@ -1631,6 +1749,262 @@ class TaskStore:
             "file_changes", {"id": change_id}, {"status": status, "updated_at": _now_iso()}
         )
 
+    def mark_file_change_applied(
+        self, *, task: TaskRecord, change: FileChangeRecord, applied_diff: str
+    ) -> None:
+        """Phase 2: an approved change was applied to the workspace —
+        status + the real measured diff + the file.applied event commit
+        together."""
+        statements: list[_Statement] = [
+            (
+                "update",
+                "file_changes",
+                {"id": change.id, "status": "approved"},
+                {
+                    "status": "applied",
+                    "applied_diff": applied_diff,
+                    "updated_at": _now_iso(),
+                },
+                1,
+            ),
+            self._event_stmt(
+                owner_user_id=task.owner_user_id,
+                project_id=task.project_id,
+                session_id=task.session_id,
+                task_id=task.id,
+                plan_id=change.plan_id,
+                event_type="file.applied",
+                actor="executor",
+                payload={
+                    "file_change_id": change.id,
+                    "file_path": change.file_path,
+                    "status": "applied",
+                },
+            ),
+        ]
+        self._apply(statements)
+
+    # -- Phase 2: workspaces, checkpoints, restore plans, memory ------------
+
+    def create_workspace(self, values: dict[str, Any]) -> TaskWorkspaceRecord:
+        return _record(TaskWorkspaceRecord, self._insert("task_workspaces", values))
+
+    def get_workspace(self, owner_user_id: str, task_id: str) -> TaskWorkspaceRecord | None:
+        row = self._row(
+            "task_workspaces", {"task_id": task_id, "owner_user_id": owner_user_id}
+        )
+        return _record(TaskWorkspaceRecord, row) if row else None
+
+    def set_workspace_status(self, workspace_id: str, status: str) -> None:
+        self._update(
+            "task_workspaces",
+            {"id": workspace_id},
+            {"status": status, "updated_at": _now_iso()},
+        )
+
+    def create_checkpoint(
+        self, *, task: TaskRecord, values: dict[str, Any]
+    ) -> CheckpointRecord:
+        """Insert a checkpoint with its checkpoint.created event."""
+        statements: list[_Statement] = [
+            ("insert", "checkpoints", values),
+            self._event_stmt(
+                owner_user_id=task.owner_user_id,
+                project_id=task.project_id,
+                session_id=task.session_id,
+                task_id=task.id,
+                plan_id=values["plan_id"],
+                event_type="checkpoint.created",
+                actor="executor",
+                payload={
+                    "checkpoint_id": values["id"],
+                    "manifest_hash": values["manifest_hash"],
+                    "file_count": len(json.loads(values["manifest_json"])),
+                },
+            ),
+        ]
+        self._apply(statements)
+        record = self.get_checkpoint(task.owner_user_id, str(values["id"]))
+        assert record is not None
+        return record
+
+    def get_checkpoint(
+        self, owner_user_id: str, checkpoint_id: str
+    ) -> CheckpointRecord | None:
+        row = self._row(
+            "checkpoints", {"id": checkpoint_id, "owner_user_id": owner_user_id}
+        )
+        return _record(CheckpointRecord, row) if row else None
+
+    def list_checkpoints(
+        self, owner_user_id: str, task_id: str
+    ) -> list[CheckpointRecord]:
+        rows = self._rows(
+            "checkpoints",
+            {"task_id": task_id, "owner_user_id": owner_user_id},
+            order_by="created_at",
+        )
+        return [_record(CheckpointRecord, r) for r in rows]
+
+    def mark_checkpoint_restored(
+        self,
+        *,
+        task: TaskRecord,
+        checkpoint: CheckpointRecord,
+        plan: PlanRecord,
+        approval: ApprovalRecord,
+        restored_files: list[str],
+        removed_files: list[str],
+        recovery: bool,
+    ) -> CheckpointRecord:
+        """Commit a restore: checkpoint marked restored, the changes it
+        protected (applied under the checkpoint's plan) marked
+        reverted, and the checkpoint.restored (+ recovery.taken when
+        this restore answers a failed verification) events — one
+        bundle."""
+        now = _now_iso()
+        statements: list[_Statement] = [
+            (
+                "update",
+                "checkpoints",
+                {"id": checkpoint.id, "status": "active"},
+                {"status": "restored", "restored_at": now},
+                1,
+            )
+        ]
+        for change in self.list_file_changes(
+            task.owner_user_id, task.id, plan_id=checkpoint.plan_id
+        ):
+            if change.status == "applied":
+                statements.append(
+                    (
+                        "update",
+                        "file_changes",
+                        {"id": change.id},
+                        {"status": "reverted", "updated_at": now},
+                        None,
+                    )
+                )
+        statements.append(
+            self._event_stmt(
+                owner_user_id=task.owner_user_id,
+                project_id=task.project_id,
+                session_id=task.session_id,
+                task_id=task.id,
+                plan_id=plan.id,
+                approval_id=approval.id,
+                event_type="checkpoint.restored",
+                actor="executor",
+                payload={
+                    "checkpoint_id": checkpoint.id,
+                    "manifest_hash": checkpoint.manifest_hash,
+                    "restored_files": restored_files,
+                    "removed_files": removed_files,
+                },
+            )
+        )
+        if recovery:
+            statements.append(
+                self._event_stmt(
+                    owner_user_id=task.owner_user_id,
+                    project_id=task.project_id,
+                    session_id=task.session_id,
+                    task_id=task.id,
+                    plan_id=plan.id,
+                    approval_id=approval.id,
+                    event_type="recovery.taken",
+                    actor="executor",
+                    payload={"path": "checkpoint_restore", "checkpoint_id": checkpoint.id},
+                )
+            )
+        self._apply(statements)
+        record = self.get_checkpoint(task.owner_user_id, checkpoint.id)
+        assert record is not None
+        return record
+
+    def persist_restore_plan(
+        self, *, task: TaskRecord, plan_values: dict[str, Any], checkpoint_id: str
+    ) -> PlanRecord:
+        """Persist a single-action restore plan and make it the task's
+        current plan (the approval itself is issued by the approval
+        engine right after, exactly as for planner-made plans)."""
+        statements: list[_Statement] = [
+            ("insert", "plans", plan_values),
+            (
+                "update",
+                "tasks",
+                {"id": task.id},
+                {"current_plan_id": plan_values["id"], "updated_at": _now_iso()},
+                None,
+            ),
+            self._event_stmt(
+                owner_user_id=task.owner_user_id,
+                project_id=task.project_id,
+                session_id=task.session_id,
+                task_id=task.id,
+                plan_id=plan_values["id"],
+                event_type="plan.generated",
+                actor="user",
+                payload={
+                    "version": plan_values["version"],
+                    "action_set_hash": plan_values["action_set_hash"],
+                    "kind": "restore",
+                    "checkpoint_id": checkpoint_id,
+                },
+            ),
+        ]
+        self._apply(statements)
+        plan = self.get_plan(task.owner_user_id, plan_values["id"])
+        assert plan is not None
+        return plan
+
+    # -- memory records (Project DNA lives here, category project_dna) -------
+
+    def get_memory_record(
+        self, owner_user_id: str, project_id: str, category: str
+    ) -> MemoryRecord | None:
+        row = self._row(
+            "memory_records",
+            {
+                "project_id": project_id,
+                "category": category,
+                "owner_user_id": owner_user_id,
+            },
+        )
+        return _record(MemoryRecord, row) if row else None
+
+    def upsert_memory_record(self, values: dict[str, Any]) -> MemoryRecord:
+        existing = self.get_memory_record(
+            values["owner_user_id"], values["project_id"], values["category"]
+        )
+        if existing is not None:
+            self._update(
+                "memory_records",
+                {"id": existing.id},
+                {
+                    "content": values["content"],
+                    "source_task_id": values.get("source_task_id"),
+                    "updated_at": _now_iso(),
+                },
+            )
+            record = self.get_memory_record(
+                values["owner_user_id"], values["project_id"], values["category"]
+            )
+            assert record is not None
+            return record
+        return _record(MemoryRecord, self._insert("memory_records", values))
+
+    def list_memory_records(
+        self, owner_user_id: str, project_id: str
+    ) -> list[MemoryRecord]:
+        rows = self._rows(
+            "memory_records",
+            {"project_id": project_id, "owner_user_id": owner_user_id},
+            order_by="updated_at",
+            desc=True,
+        )
+        return [_record(MemoryRecord, r) for r in rows]
+
     def create_test_run(
         self, *, task: TaskRecord, values: dict[str, Any]
     ) -> TestRunRecord:
@@ -1779,10 +2153,12 @@ def get_task_store(request: Any) -> TaskStore:
 __all__ = [
     "ApprovalRecord",
     "AuditEventRecord",
+    "CheckpointRecord",
     "ConflictError",
     "ExpiredError",
     "FileChangeRecord",
     "IdempotencyRecord",
+    "MemoryRecord",
     "ModelRecord",
     "NotFoundError",
     "PlanRecord",
@@ -1792,6 +2168,7 @@ __all__ = [
     "TaskRecord",
     "TaskStore",
     "TaskStoreError",
+    "TaskWorkspaceRecord",
     "TestRunRecord",
     "ToolExecutionRecord",
     "build_task_store",

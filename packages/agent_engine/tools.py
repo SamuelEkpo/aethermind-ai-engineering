@@ -5,10 +5,15 @@ inherits its permission level. Levels follow Spec V2: P0 read-only,
 P1 plan/propose, P2 modify/execute (approval required), P3
 destructive/secrets/deploy-class (explicit approval required).
 
-Phase 1 notes:
+Phase notes:
 
-- ``apply-patch`` is registered but **disabled**: no executor handler
-  exists, so a plan action naming it fails planning (§8.1/§10.3).
+- Phase 1 registered ``apply-patch`` **disabled**; Phase 2 enables it
+  (the executor handler applies exactly the approved FileChange set
+  to the task's managed workspace, behind a checkpoint).
+- ``restore-checkpoint`` (Phase 2) returns a task workspace to an
+  Engineering Checkpoint. It only ever appears in restore plans the
+  server itself authors — the planner never proposes it — and it is
+  approval-gated like every other P2 action.
 - There is deliberately **no generic ``run-command`` tool**: shell
   access exists only as the exact approved ``run-build``/``run-test``
   command strings, executed by the broker.
@@ -106,15 +111,33 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
             name="apply-patch",
             permission="P2",
             description=(
-                "Apply an approved patch to a workspace. Registered but disabled "
-                "in Phase 1 (§10.3): no executor handler exists."
+                "Apply exactly the approved FileChange set to the task's "
+                "managed workspace (Phase 2). A checkpoint of the tree is "
+                "created first; application is hash-verified and "
+                "all-or-nothing."
             ),
             argument_schema={
                 "type": "object",
                 "properties": {"change_ids": {"type": "array", "items": _STR}},
                 "required": ["change_ids"],
             },
-            enabled=False,
+            enabled=True,
+            phase=2,
+        ),
+        ToolSpec(
+            name="restore-checkpoint",
+            permission="P2",
+            description=(
+                "Restore the task workspace to an Engineering Checkpoint "
+                "(Phase 2). Server-authored restore plans only; never "
+                "proposed by the planner."
+            ),
+            argument_schema={
+                "type": "object",
+                "properties": {"checkpoint_id": _STR},
+                "required": ["checkpoint_id"],
+            },
+            enabled=True,
             phase=2,
         ),
         ToolSpec(

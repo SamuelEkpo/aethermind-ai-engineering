@@ -275,7 +275,9 @@
         <p style="color:var(--muted)">The controlled workflow: AetherMind inspects a project
           repository, generates a plan, and <strong>requests your approval</strong> before anything
           runs. Nothing at P2/P3 executes without a granted, unexpired approval bound to the exact
-          plan you reviewed.</p>
+          plan you reviewed. Approved patches are applied to a managed workspace behind an
+          <strong>Engineering Checkpoint</strong> — restores are per-change-set, approval-gated,
+          and never touch unrelated work.</p>
         <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
           <input id="pt-project-name" type="text" maxlength="200" placeholder="New project name" style="flex:1;min-width:200px">
           <button class="btn" id="pt-project-create" type="button">Create project</button>
@@ -287,10 +289,18 @@
           <button class="btn" id="pt-ingest" type="button">Ingest &amp; link</button>
         </div>
         <div id="pt-repos" style="margin-top:10px"></div>
+        <div id="pt-dna" style="margin-top:10px"></div>
         <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
           <select id="pt-repo" style="flex:1;min-width:200px"></select>
           <button class="btn" id="pt-session" type="button">New session</button>
           <span id="pt-session-label" style="color:var(--muted)"></span>
+        </div>
+        <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+          <select id="pt-task-kind" style="min-width:170px">
+            <option value="feature">Feature task</option>
+            <option value="debug">Debug task (error report)</option>
+          </select>
+          <span style="color:var(--muted);font-size:.85rem">Debug tasks reproduce the error first — the fix is applied only if it reproduces.</span>
         </div>
         <div class="row" style="margin-top:10px;gap:8px">
           <textarea id="pt-task-desc" rows="3" maxlength="4000" placeholder="Describe the change you want planned…" style="flex:1"></textarea>
@@ -1451,7 +1461,54 @@
           escapeHtml(link.git_url || link.repo_id) + "</div>";
       });
       el("pt-repos").innerHTML = html || '<span style="color:var(--muted)">No repositories linked yet.</span>';
+      ptLoadDna();
     });
+  }
+
+  function ptSectionLine(label, section) {
+    if (!section || !section.values) return "";
+    var values = section.values;
+    var text = Array.isArray(values) ? values.join(", ") : "";
+    if (!text && values && typeof values === "object") {
+      if (values.file_count !== undefined) {
+        text = values.file_count + " files · " + values.chunk_count + " chunks";
+      } else {
+        text = Object.keys(values).map(function (k) {
+          var v = values[k];
+          return k + ": " + (Array.isArray(v) ? v.length : v);
+        }).join(" · ");
+      }
+    }
+    return '<div class="mono" style="font-size:.82rem;color:var(--muted)">' + escapeHtml(label) + ": " +
+      escapeHtml(text || "—") +
+      ' <span style="opacity:.75">(' + escapeHtml(section.source || "") + " · " + escapeHtml(section.confidence || "") + ")</span></div>";
+  }
+
+  function ptLoadDna() {
+    var node = el("pt-dna");
+    if (!node || !ptState.projectId) return Promise.resolve();
+    return ptApi("/v1/projects/" + ptState.projectId + "/dna").then(function (dna) {
+      var c = dna.content || {};
+      var html = '<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px">' +
+        "<strong>Project DNA</strong> " +
+        '<span style="color:var(--muted);font-size:.85rem">persistent profile · updated ' +
+        escapeHtml(dna.updated_at || "") + "</span>";
+      html += ptSectionLine("Architecture", c.architecture);
+      html += ptSectionLine("Languages", c.languages);
+      html += ptSectionLine("Frameworks", c.frameworks);
+      html += ptSectionLine("Dependencies", c.dependencies);
+      html += ptSectionLine("Conventions", c.conventions);
+      if (c.known_issues && c.known_issues.values && c.known_issues.values.length) {
+        html += '<div class="mono" style="font-size:.82rem">Known issues: ' +
+          c.known_issues.values.map(function (i) { return escapeHtml(i.kind + " — " + i.detail); }).join("; ") + "</div>";
+      }
+      if (c.decisions && c.decisions.values && c.decisions.values.length) {
+        html += '<div class="mono" style="font-size:.82rem;color:var(--muted)">Decisions: ' +
+          c.decisions.values.map(function (d) { return escapeHtml(d.task); }).join("; ") + "</div>";
+      }
+      html += "</div>";
+      node.innerHTML = html;
+    }).catch(function () { node.innerHTML = ""; });
   }
 
   function ptRenderTasks(tasks) {
@@ -1506,7 +1563,7 @@
       if (["created", "inspecting", "planning", "awaiting_approval", "approved"].indexOf(task.status) >= 0) {
         html += '<button class="btn" type="button" id="pt-cancel">Cancel task</button>';
       }
-      html += '<div id="pt-results"></div></div>';
+      html += '<div id="pt-results"></div><div id="pt-checkpoints"></div></div>';
       el("pt-detail").innerHTML = html;
       var replan = el("pt-replan");
       if (replan) replan.addEventListener("click", function () {
@@ -1522,6 +1579,7 @@
       });
       if (el("pt-plan")) ptRenderPlan(id, task);
       if (task.status === "completed") ptRenderResults(id);
+      if (task.status === "completed" || task.status === "failed") ptRenderCheckpoints(id, task);
       ptLoadTasks();
     }).catch(function (e) { ptMsg(detailOf(e, "Could not load the task."), "err"); });
   }
@@ -1643,8 +1701,70 @@
           " · " + escapeHtml(t.isolation_report || "") + "</div>" +
           (t.log_tail ? '<pre style="overflow:auto;max-height:180px;background:var(--surface2, #111);padding:8px">' + escapeHtml(t.log_tail) + "</pre>" : "") + "</div>";
       });
+      var applied = (r.changes || []).filter(function (c) { return c.status === "applied" || c.status === "reverted"; });
+      if (applied.length) {
+        html += "<h4>Applied changes (workspace)</h4>";
+        applied.forEach(function (c) {
+          html += '<div style="margin:8px 0"><strong class="mono">' + escapeHtml(c.file_path) + "</strong> " +
+            '<span class="mono">' + escapeHtml(c.status) + '</span><pre style="overflow:auto;background:var(--surface2, #111);padding:8px">' +
+            escapeHtml(c.applied_diff || c.diff) + "</pre></div>";
+        });
+      }
+      if (r.workspace) {
+        html += '<p style="color:var(--muted)">Workspace: ' + escapeHtml(r.workspace.status) + "</p>";
+      }
+      if (r.recovery) {
+        html += '<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px">' +
+          "<strong>Verification failed after applying changes.</strong> " +
+          '<span style="color:var(--muted)">Recovery: ' +
+          (r.recovery.taken ? "taken — " + escapeHtml(r.recovery.taken) : "not taken yet") + "</span>";
+        if (r.recovery.fix_replan_available) {
+          html += '<div class="row" style="margin-top:8px;gap:8px">' +
+            '<button class="btn" type="button" id="pt-fix-replan">Request one fix plan</button>' +
+            '<span style="color:var(--muted);font-size:.85rem">or restore the checkpoint below (each restore needs its own approval).</span></div>';
+        }
+        html += "</div>";
+      }
       el("pt-results").innerHTML = html;
+      var fix = el("pt-fix-replan");
+      if (fix) fix.addEventListener("click", function () {
+        ptApi("/v1/tasks/" + taskId + "/replan", { method: "POST" }).then(function () {
+          ptMsg("Fix plan requested — planning with the failure evidence.", "ok");
+          ptOpenTask(taskId);
+        }).catch(function (e) { ptMsg(detailOf(e, "Fix re-plan failed."), "err"); });
+      });
     }).catch(function () { /* results surface is best-effort */ });
+  }
+
+  function ptRenderCheckpoints(taskId, task) {
+    var node = el("pt-checkpoints");
+    if (!node) return;
+    ptApi("/v1/tasks/" + taskId + "/checkpoints").then(function (body) {
+      var list = body.data || [];
+      if (!list.length) { node.innerHTML = ""; return; }
+      var html = "<h4>Engineering checkpoints</h4>";
+      list.forEach(function (cp) {
+        html += '<div class="mono" style="font-size:.85rem;margin:6px 0">' +
+          escapeHtml(cp.id.slice(0, 8)) + " · " + escapeHtml(cp.status) +
+          " · " + (cp.files || []).length + " files · manifest " +
+          escapeHtml((cp.manifest_hash || "").slice(0, 12)) + "… · " + escapeHtml(cp.created_at);
+        if (cp.status === "active" && (task.status === "completed" || task.status === "failed")) {
+          html += ' <button class="btn" type="button" data-pt-restore="' + cp.id + '">Request restore</button>';
+        }
+        html += "</div>";
+      });
+      html += '<p style="color:var(--muted);font-size:.85rem">A restore authors a one-action plan and asks for your approval — it never runs silently, and it rolls back only the change set the checkpoint protects.</p>';
+      node.innerHTML = html;
+      Array.prototype.forEach.call(node.querySelectorAll("[data-pt-restore]"), function (btn) {
+        btn.addEventListener("click", function () {
+          var cpId = btn.getAttribute("data-pt-restore");
+          ptApi("/v1/tasks/" + taskId + "/checkpoints/" + cpId + "/restore-request", { method: "POST" }).then(function () {
+            ptMsg("Restore plan created — review it and approve above.", "ok");
+            ptOpenTask(taskId);
+          }).catch(function (e) { ptMsg(detailOf(e, "Restore request failed."), "err"); });
+        });
+      });
+    }).catch(function () { /* checkpoints surface is best-effort */ });
   }
 
   el("pt-project-create").addEventListener("click", function () {
@@ -1692,9 +1812,10 @@
     var linkId = el("pt-repo").value;
     if (!linkId) { ptMsg("Link a repository first.", "err"); return; }
     function create(sessionId) {
+      var kind = el("pt-task-kind") ? el("pt-task-kind").value : "feature";
       ptApi("/v1/tasks", {
         method: "POST",
-        body: JSON.stringify({ session_id: sessionId, repository_id: linkId, description: desc })
+        body: JSON.stringify({ session_id: sessionId, repository_id: linkId, description: desc, kind: kind })
       }).then(function (task) {
         el("pt-task-desc").value = "";
         ptMsg("Task created — planning in the background.", "ok");
