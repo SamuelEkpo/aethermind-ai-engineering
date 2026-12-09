@@ -17,13 +17,12 @@ operation (ingest/reindex/task completion), the content passes the
 carry a secret-shaped string), and DNA never changes code — it is
 read-only input to planning.
 
-Where the Architecture Intelligence graph will land (next ticket
-batch, Rev 2.0 Capability 1): the ``architecture`` section is
-currently a top-level module census from the index. When the
-Tree-sitter/LSP dependency graph exists, ``build_project_dna`` is
-the consumer that folds its module/dependency/coupling facts into
-this same record — the planner-side contract (one delimited DNA
-block) does not change.
+Architecture Intelligence (Rev 2.0 Capability 1, Batch A): when an
+architecture snapshot exists for the project, the ``architecture``
+section is folded from the Tree-sitter dependency graph (modules,
+coupling, cycles, entry points) instead of the top-level census —
+same record shape, better provenance. The planner-side contract
+(one delimited DNA block) does not change.
 """
 
 from __future__ import annotations
@@ -188,6 +187,40 @@ def build_project_dna(
             source="dependency manifests",
             confidence="fact",
         )
+        # Architecture Intelligence (Rev 2.0 Capability 1): when a
+        # graph snapshot exists for this project, the architecture
+        # section is sourced from it — real module structure,
+        # coupling and cycles replace the top-level census. The
+        # record's shape does not change; only this section's
+        # content, source and confidence improve.
+        snapshot = None
+        getter = getattr(store, "get_latest_architecture_snapshot", None)
+        if getter is not None:
+            try:
+                snapshot = getter(owner_user_id, project_id)
+            except Exception:  # noqa: BLE001 - DNA must not fail on graph reads
+                snapshot = None
+        if snapshot is not None:
+            graph = snapshot.summary()
+            census = dna["architecture"]["values"]
+            dna["architecture"] = _section(
+                {
+                    **census,
+                    "modules": graph.get("modules") or [],
+                    "entry_points": graph.get("entry_points") or [],
+                    "circular_dependencies": graph.get("circular_dependencies") or [],
+                    "tightly_coupled_modules": graph.get("tightly_coupled_modules") or [],
+                    "dependency_edges": {
+                        "total": graph.get("edge_count"),
+                        "confirmed": graph.get("confirmed_edges"),
+                        "inferred": graph.get("inferred_edges"),
+                    },
+                    "external_dependencies": graph.get("external_dependencies") or [],
+                    "snapshot_version": snapshot.version,
+                },
+                source=f"architecture graph (scan v{snapshot.version})",
+                confidence="derived",
+            )
         paths = set(contents)
         dna["conventions"] = _section(
             {
