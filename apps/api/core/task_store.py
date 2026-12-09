@@ -36,6 +36,7 @@ from typing import Any, TypeVar, cast
 import structlog
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     Float,
     ForeignKey,
@@ -697,6 +698,47 @@ lab_experiments_table = Table(
     Column("finished_at", String(40), nullable=True),
 )
 
+plugin_registrations_table = Table(
+    "plugin_registrations",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False, index=True),
+    Column("name", String(120), nullable=False),
+    # Owner-scoped unique handle; plugin tools are addressed as
+    # plugin:<slug>:<tool> in plans and invocations.
+    Column("slug", String(80), nullable=False),
+    Column("version", String(32), nullable=False),
+    Column("description", Text, nullable=False, default=""),
+    # The full declared manifest as JSON (SDK contract v1): the
+    # plugin's tools, their permission levels and HTTP handlers.
+    Column("manifest_json", Text, nullable=False),
+    # active | disabled — a disabled plugin's tools are refused
+    # everywhere, exactly as if unregistered.
+    Column("status", String(16), nullable=False, default="active"),
+    Column("created_at", String(40), nullable=False),
+    Column("updated_at", String(40), nullable=False),
+)
+
+plugin_permissions_table = Table(
+    "plugin_permissions",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "plugin_id",
+        String(36),
+        ForeignKey("plugin_registrations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("tool_name", String(80), nullable=False),
+    # The permission level the manifest declares for this tool
+    # (P0–P3); execution never exceeds the declared level.
+    Column("permission", String(4), nullable=False),
+    # Granted at registration for declared tools; revocable by the
+    # owner without deleting the plugin.
+    Column("granted", Boolean, nullable=False, default=True),
+)
+
 audit_events_table = Table(
     "audit_events",
     _metadata,
@@ -1083,6 +1125,36 @@ class LabExperimentRecord:
 
 
 @dataclass(frozen=True)
+class PluginRegistrationRecord:
+    id: str
+    owner_user_id: str
+    name: str
+    slug: str
+    version: str
+    description: str
+    manifest_json: str
+    status: str
+    created_at: str
+    updated_at: str
+
+    def manifest_data(self) -> dict[str, Any]:
+        try:
+            data = json.loads(self.manifest_json or "{}")
+        except (TypeError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+
+@dataclass(frozen=True)
+class PluginPermissionRecord:
+    id: str
+    plugin_id: str
+    tool_name: str
+    permission: str
+    granted: bool
+
+
+@dataclass(frozen=True)
 class AgentDefinitionRecord:
     id: str
     name: str
@@ -1248,6 +1320,8 @@ _TABLES: dict[str, Table] = {
     "agent_definitions": agent_definitions_table,
     "agent_assignments": agent_assignments_table,
     "lab_experiments": lab_experiments_table,
+    "plugin_registrations": plugin_registrations_table,
+    "plugin_permissions": plugin_permissions_table,
     "audit_events": audit_events_table,
     "idempotency_keys": idempotency_keys_table,
 }
@@ -2695,6 +2769,82 @@ class TaskStore:
     ) -> None:
         self._update(
             "lab_experiments", {"id": experiment_id, "owner_user_id": owner_user_id}, values
+        )
+
+    # -- plugins (Rev 2.0 Capability 10, T14) ----------------------------
+
+    def create_plugin_registration(
+        self, values: dict[str, Any]
+    ) -> PluginRegistrationRecord:
+        return _record(
+            PluginRegistrationRecord, self._insert("plugin_registrations", values)
+        )
+
+    def get_plugin_registration(
+        self, owner_user_id: str, plugin_id: str
+    ) -> PluginRegistrationRecord | None:
+        row = self._row(
+            "plugin_registrations", {"id": plugin_id, "owner_user_id": owner_user_id}
+        )
+        return _record(PluginRegistrationRecord, row) if row else None
+
+    def get_plugin_by_slug(
+        self, owner_user_id: str, slug: str
+    ) -> PluginRegistrationRecord | None:
+        row = self._row(
+            "plugin_registrations", {"slug": slug, "owner_user_id": owner_user_id}
+        )
+        return _record(PluginRegistrationRecord, row) if row else None
+
+    def list_plugin_registrations(
+        self, owner_user_id: str
+    ) -> list[PluginRegistrationRecord]:
+        rows = self._rows(
+            "plugin_registrations",
+            {"owner_user_id": owner_user_id},
+            order_by="created_at",
+            desc=True,
+            limit=200,
+            offset=0,
+        )
+        return [_record(PluginRegistrationRecord, r) for r in rows]
+
+    def update_plugin_registration(
+        self, owner_user_id: str, plugin_id: str, values: dict[str, Any]
+    ) -> None:
+        self._update(
+            "plugin_registrations",
+            {"id": plugin_id, "owner_user_id": owner_user_id},
+            values,
+        )
+
+    def delete_plugin_registration(self, owner_user_id: str, plugin_id: str) -> None:
+        self._delete("plugin_permissions", {"plugin_id": plugin_id})
+        self._delete(
+            "plugin_registrations", {"id": plugin_id, "owner_user_id": owner_user_id}
+        )
+
+    def create_plugin_permission(self, values: dict[str, Any]) -> PluginPermissionRecord:
+        return _record(PluginPermissionRecord, self._insert("plugin_permissions", values))
+
+    def list_plugin_permissions(self, plugin_id: str) -> list[PluginPermissionRecord]:
+        rows = self._rows(
+            "plugin_permissions",
+            {"plugin_id": plugin_id},
+            order_by="tool_name",
+            desc=False,
+            limit=200,
+            offset=0,
+        )
+        return [_record(PluginPermissionRecord, r) for r in rows]
+
+    def set_plugin_permission_granted(
+        self, plugin_id: str, tool_name: str, *, granted: bool
+    ) -> None:
+        self._update(
+            "plugin_permissions",
+            {"plugin_id": plugin_id, "tool_name": tool_name},
+            {"granted": granted},
         )
 
     def get_visual_baseline(

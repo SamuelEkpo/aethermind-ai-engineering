@@ -23,6 +23,9 @@ Phase notes:
 
 from __future__ import annotations
 
+import contextvars
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -31,6 +34,7 @@ from packages.agent_engine.schemas import PERMISSION_LEVELS
 
 @dataclass(frozen=True)
 class ToolSpec:
+    """One plannable tool: name, permission level, argument schema."""
     name: str
     permission: str
     description: str
@@ -162,12 +166,40 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Dynamic tools (T14): plugin tools are per-owner, so they cannot live
+# in the static registry. The planning path registers the owner's
+# invocable plugin ToolSpecs in this context for the duration of one
+# planning pass; get_tool/validate_action consult it for plugin:*
+# names only. Outside a planning pass, plugin names resolve to
+# nothing — a plugin action can never validate by accident.
+# ---------------------------------------------------------------------------
+_DYNAMIC_TOOLS: contextvars.ContextVar[dict[str, ToolSpec] | None] = (
+    contextvars.ContextVar("aethermind_dynamic_tools", default=None)
+)
+
+
+@contextmanager
+def dynamic_tools(specs: dict[str, ToolSpec]) -> Iterator[None]:
+    token = _DYNAMIC_TOOLS.set(dict(specs))
+    try:
+        yield
+    finally:
+        _DYNAMIC_TOOLS.reset(token)
+
+
 def get_tool(name: str) -> ToolSpec | None:
-    return TOOL_REGISTRY.get(name)
+    spec = TOOL_REGISTRY.get(name)
+    if spec is not None:
+        return spec
+    if name.startswith("plugin:"):
+        dynamic = _DYNAMIC_TOOLS.get()
+        return dynamic.get(name) if dynamic else None
+    return None
 
 
 def permission_of(name: str) -> str | None:
-    spec = TOOL_REGISTRY.get(name)
+    spec = get_tool(name)
     return spec.permission if spec else None
 
 
@@ -181,7 +213,7 @@ def validate_action(tool: str, arguments: dict[str, Any]) -> str | None:
 
     Unknown tools, disabled tools and missing required arguments all
     fail planning (§8.1)."""
-    spec = TOOL_REGISTRY.get(tool)
+    spec = get_tool(tool)
     if spec is None:
         return f"unknown tool: {tool}"
     if not spec.enabled:
@@ -196,6 +228,7 @@ def validate_action(tool: str, arguments: dict[str, Any]) -> str | None:
 
 __all__ = [
     "TOOL_REGISTRY",
+    "dynamic_tools",
     "ToolSpec",
     "get_tool",
     "permission_of",

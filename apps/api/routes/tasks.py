@@ -937,6 +937,12 @@ async def execute_task_route(request: Request, task_id: str) -> Any:
     if isinstance(repo, JSONResponse):
         return repo
     push_fn = _build_push_fn(request)
+
+    async def _plugin_fn(owner_user_id: str, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        from apps.api.core import plugin_service
+
+        return await plugin_service.run_plugin_action(store, owner_user_id, tool_name, arguments)
+
     try:
         summary = await executor_module.execute_task(
             store,
@@ -946,6 +952,7 @@ async def execute_task_route(request: Request, task_id: str) -> Any:
             build_timeout_seconds=settings.agent_build_timeout_seconds,
             install_timeout_seconds=settings.agent_build_install_timeout_seconds,
             push_fn=push_fn,
+            plugin_fn=_plugin_fn,
             workspace_root=settings.customer_workspace_root,
         )
     except TaskStoreError as exc:

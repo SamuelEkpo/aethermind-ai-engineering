@@ -56,6 +56,11 @@ from packages.agent_engine import verification
 from packages.agent_engine import workspace as workspace_module
 
 PushFn = Callable[..., Awaitable[dict[str, Any]]]
+# Plugin tool runner (T14): called with (owner_user_id, tool_name,
+# arguments) and returns {"status", "summary", "error"}. Injected by
+# the API layer so the executor never imports the HTTP machinery;
+# plugin failures come back as failed results, never exceptions.
+PluginFn = Callable[..., Awaitable[dict[str, Any]]]
 
 
 def _now_iso() -> str:
@@ -138,6 +143,67 @@ def _block_action(
     return {"action_id": action["action_id"], "tool": action["tool"], "status": "blocked"}
 
 
+async def _run_plugin_action(
+    store: TaskStore,
+    *,
+    task: TaskRecord,
+    plan: PlanRecord,
+    approval: ApprovalRecord,
+    action: dict[str, Any],
+    plugin_fn: PluginFn | None,
+) -> dict[str, Any]:
+    """Execute one plugin action with failure isolation (T14).
+
+    The plugin runner's outcome — including a crashing or unreachable
+    plugin — is recorded on this action's own tool execution; nothing
+    a plugin does can raise into the orchestrator.
+    """
+    if plugin_fn is None:
+        return _block_action(
+            store,
+            task=task,
+            plan=plan,
+            approval=approval,
+            action=action,
+            reason="plugin execution is not available on this deployment",
+        )
+    execution_id = _start_execution(
+        store, task=task, plan=plan, approval=approval, action=action
+    )
+    try:
+        outcome = await plugin_fn(
+            task.owner_user_id, str(action["tool"]), dict(action.get("arguments") or {})
+        )
+        status = str(outcome.get("status") or "failed")
+        summary = outcome.get("summary")
+        error = outcome.get("error")
+    except Exception as exc:  # noqa: BLE001 - a plugin must never crash the engine
+        status, summary, error = "failed", None, f"plugin runner error: {exc}"
+    _finish_execution(
+        store,
+        execution_id,
+        status=status,
+        summary=str(summary) if summary else None,
+        error=str(error) if error else None,
+    )
+    store.append_event(
+        owner_user_id=task.owner_user_id,
+        project_id=task.project_id,
+        session_id=task.session_id,
+        task_id=task.id,
+        plan_id=plan.id,
+        approval_id=approval.id,
+        event_type="plugin.tool_executed",
+        actor="executor",
+        payload={
+            "tool": action["tool"],
+            "action_id": action["action_id"],
+            "status": status,
+        },
+    )
+    return {"action_id": action["action_id"], "tool": action["tool"], "status": status}
+
+
 async def execute_task(
     store: TaskStore,
     *,
@@ -147,6 +213,7 @@ async def execute_task(
     build_timeout_seconds: int = 120,
     install_timeout_seconds: int = 180,
     push_fn: PushFn | None = None,
+    plugin_fn: PluginFn | None = None,
     workspace_root: str | Path | None = None,
 ) -> dict[str, Any]:
     """Consume the approval and execute the plan's P2/P3 actions.
@@ -205,8 +272,23 @@ async def execute_task(
                 },
             )
         executable = kept
+    # Plugin actions (T14): plugin:<slug>:<tool> actions run through
+    # the injected plugin runner, each with its own execution record.
+    # A plugin failure fails its own record only — it never aborts
+    # the plan or the task engine (failure isolation, Capability 10).
+    from packages.agent_engine import plugins as plugin_bridge
+
+    plugin_actions = [a for a in executable if plugin_bridge.is_plugin_tool(str(a.get("tool")))]
+    if plugin_actions:
+        executable = [a for a in executable if a not in plugin_actions]
     changes = store.list_file_changes(task.owner_user_id, task.id, plan_id=plan.id)
     results: list[dict[str, Any]] = list(refused_results)
+    for action in plugin_actions:
+        results.append(
+            await _run_plugin_action(
+                store, task=task, plan=plan, approval=approval, action=action, plugin_fn=plugin_fn
+            )
+        )
     try:
         restore_actions = [a for a in executable if a["tool"] == "restore-checkpoint"]
         if restore_actions:

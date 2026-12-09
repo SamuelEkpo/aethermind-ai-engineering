@@ -244,6 +244,7 @@
           <button type="button" role="tab" id="tabbtn-tasks" aria-selected="false" data-ws-tab="tasks">Tasks</button>
           <button type="button" role="tab" id="tabbtn-arch" aria-selected="false" data-ws-tab="arch">Architecture</button>
           <button type="button" role="tab" id="tabbtn-lab" aria-selected="false" data-ws-tab="lab">Lab</button>
+          <button type="button" role="tab" id="tabbtn-plugins" aria-selected="false" data-ws-tab="plugins">Plugins</button>
         </div>
 
         <section id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview">
@@ -306,6 +307,13 @@
           <div class="card">
             <h3>Engineering Lab</h3>
             <div id="ws-lab"><p class="muted small">Select a project to run lab experiments.</p></div>
+          </div>
+        </section>
+
+        <section id="tab-plugins" role="tabpanel" aria-labelledby="tabbtn-plugins" hidden>
+          <div class="card">
+            <h3>Plugins &amp; SDK</h3>
+            <div id="ws-plugins"><p class="muted small">Loading your plugins…</p></div>
           </div>
         </section>
       </div>
@@ -480,7 +488,9 @@
     el("tab-tasks").hidden = name !== "tasks";
     el("tab-arch").hidden = name !== "arch";
     el("tab-lab").hidden = name !== "lab";
+    el("tab-plugins").hidden = name !== "plugins";
     if (name === "lab") wsLoadLab();
+    if (name === "plugins") wsLoadPlugins();
   }
 
   // ------------------------------------------------------------------
@@ -1130,6 +1140,130 @@
       wsMsg("Re-run started from the experiment record.", "ok");
       wsLoadLab();
     }).catch(function (e) { wsMsg(detailOf(e, "Re-run failed."), "err"); });
+  }
+
+  // ------------------------------------------------------------------
+  // Plugins & SDK (T14) — register plugins from their SDK v1
+  // manifest, manage lifecycle and permissions, run conformance,
+  // invoke P0/P1 tools directly. P2/P3 tools are shown as protected:
+  // they run only inside approved task plans, by design.
+  // ------------------------------------------------------------------
+  function wsRenderPlugins(plugins) {
+    var node = el("ws-plugins");
+    if (!node) return;
+    var html = '<p class="muted small">Plugins are external HTTPS services that offer tools under the AetherMind SDK contract (v1). ' +
+      'P0/P1 tools can be invoked here; P2/P3 tools run only inside a task plan you approve. ' +
+      'Full contract: <span class="mono">docs/sdk.md</span> in the repository.</p>' +
+      '<label for="ws-plugin-manifest">Plugin manifest (JSON)</label>' +
+      '<textarea id="ws-plugin-manifest" rows="7" placeholder=\'{"name":"Word Tools","version":"1.0.0","tools":[{"name":"word-count","permission":"P0","handler":{"type":"http","url":"https://…"}}]}\'></textarea>' +
+      '<div class="row"><button class="btn" type="button" id="ws-plugin-register">Register plugin</button></div>' +
+      '<div id="ws-plugin-msg" class="msg" role="alert"></div>' +
+      '<div id="ws-plugin-list" style="margin-top:10px">';
+    if (!plugins.length) {
+      html += '<p class="muted small">No plugins registered yet. Register one from its manifest above — the reference plugin in <span class="mono">sdk/reference_plugin/</span> is a working starting point.</p>';
+    }
+    plugins.forEach(function (p) {
+      var badge = p.status === "active" ? "b-ok" : "b-plan";
+      html += '<div style="padding:8px 0;border-bottom:1px solid var(--border)">' +
+        '<div class="mono" style="font-size:12.5px"><span class="badge ' + badge + '">' + escapeHtml(p.status) + '</span> <b>' +
+        escapeHtml(p.name) + '</b> <span class="muted">' + escapeHtml(p.slug) + " · v" + escapeHtml(p.version) + " · SDK " + escapeHtml(p.sdk) + "</span></div>" +
+        (p.description ? '<div class="muted small">' + escapeHtml(p.description) + "</div>" : "");
+      p.tools.forEach(function (t) {
+        var invocable = p.status === "active" && t.granted && (t.permission === "P0" || t.permission === "P1");
+        html += '<div class="mono" style="font-size:12px;padding:3px 0 3px 10px"><span class="badge b-plan">' + escapeHtml(t.permission) + "</span> " +
+          escapeHtml(t.address) +
+          (t.granted ? "" : ' <span class="muted">(permission revoked)</span>') +
+          (t.permission === "P2" || t.permission === "P3" ? ' <span class="muted">(protected — approved plans only)</span>' : "") +
+          (invocable ? ' <button class="btn" type="button" data-ws-plugin-invoke="' + p.id + "|" + escapeHtml(t.name) + '">Invoke</button>' : "") +
+          "</div>";
+      });
+      html += '<div class="row" style="margin-top:5px">' +
+        '<input id="ws-plugin-args-' + p.id + '" class="grow" type="text" placeholder=\'Arguments JSON, e.g. {"text":"hello world"}\' style="min-width:180px">' +
+        '<button class="btn" type="button" data-ws-plugin-conformance="' + p.id + '">Conformance</button>' +
+        '<button class="btn" type="button" data-ws-plugin-toggle="' + p.id + "|" + p.status + '">' + (p.status === "active" ? "Disable" : "Enable") + "</button>" +
+        '<button class="btn" type="button" data-ws-plugin-delete="' + p.id + '">Delete</button></div>' +
+        '<div id="ws-plugin-out-' + p.id + '" class="mono muted" style="font-size:12px;white-space:pre-wrap"></div></div>';
+    });
+    html += "</div>";
+    node.innerHTML = html;
+    el("ws-plugin-register").addEventListener("click", wsRegisterPlugin);
+    node.querySelectorAll("[data-ws-plugin-invoke]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var parts = b.getAttribute("data-ws-plugin-invoke").split("|");
+        wsInvokePlugin(parts[0], parts[1]);
+      });
+    });
+    node.querySelectorAll("[data-ws-plugin-conformance]").forEach(function (b) {
+      b.addEventListener("click", function () { wsPluginConformance(b.getAttribute("data-ws-plugin-conformance")); });
+    });
+    node.querySelectorAll("[data-ws-plugin-toggle]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var parts = b.getAttribute("data-ws-plugin-toggle").split("|");
+        wsPluginToggle(parts[0], parts[1]);
+      });
+    });
+    node.querySelectorAll("[data-ws-plugin-delete]").forEach(function (b) {
+      b.addEventListener("click", function () { wsPluginDelete(b.getAttribute("data-ws-plugin-delete")); });
+    });
+  }
+
+  function wsLoadPlugins() {
+    var node = el("ws-plugins");
+    if (!node) return Promise.resolve();
+    return wsApi("/v1/plugins").then(function (body) {
+      wsRenderPlugins(body.data || []);
+    }).catch(function () {
+      node.innerHTML = '<p class="muted small">The plugin registry is not available on this deployment yet.</p>';
+    });
+  }
+
+  function wsRegisterPlugin() {
+    var msg = el("ws-plugin-msg");
+    var raw = el("ws-plugin-manifest").value.trim();
+    var manifest = null;
+    try { manifest = JSON.parse(raw); } catch (e) { msg.textContent = "That manifest is not valid JSON."; msg.className = "msg err"; return; }
+    wsApi("/v1/plugins", { method: "POST", body: JSON.stringify({ manifest: manifest }) }).then(function (p) {
+      wsMsg("Plugin registered: " + p.slug + " v" + p.version + ".", "ok");
+      wsLoadPlugins();
+    }).catch(function (e) { msg.textContent = detailOf(e, "Registration failed."); msg.className = "msg err"; });
+  }
+
+  function wsPluginOut(pluginId, text) {
+    var out = el("ws-plugin-out-" + pluginId);
+    if (out) out.textContent = text;
+  }
+
+  function wsInvokePlugin(pluginId, tool) {
+    var raw = (el("ws-plugin-args-" + pluginId) || {}).value || "{}";
+    var args = {};
+    try { args = JSON.parse(raw || "{}"); } catch (e) { wsPluginOut(pluginId, "Arguments must be valid JSON."); return; }
+    wsPluginOut(pluginId, "Invoking " + tool + "…");
+    wsApi("/v1/plugins/" + pluginId + "/tools/" + tool + "/invoke", {
+      method: "POST", body: JSON.stringify({ arguments: args })
+    }).then(function (r) {
+      wsPluginOut(pluginId, r.status + (r.status_code ? " · HTTP " + r.status_code : "") + (r.body_excerpt ? "\n" + r.body_excerpt : "") + (r.error ? "\n" + r.error : ""));
+    }).catch(function (e) { wsPluginOut(pluginId, detailOf(e, "Invocation failed.")); });
+  }
+
+  function wsPluginConformance(pluginId) {
+    wsPluginOut(pluginId, "Running conformance…");
+    wsApi("/v1/plugins/" + pluginId + "/conformance", { method: "POST", body: JSON.stringify({}) }).then(function (r) {
+      var lines = r.tools.map(function (t) { return t.tool + " (" + t.permission + "): " + t.status + (t.detail ? " — " + t.detail : ""); });
+      wsPluginOut(pluginId, "Conformance: " + r.status + "\n" + lines.join("\n"));
+    }).catch(function (e) { wsPluginOut(pluginId, detailOf(e, "Conformance failed.")); });
+  }
+
+  function wsPluginToggle(pluginId, status) {
+    wsApi("/v1/plugins/" + pluginId, {
+      method: "PATCH", body: JSON.stringify({ status: status === "active" ? "disabled" : "active" })
+    }).then(function () { wsLoadPlugins(); }).catch(function (e) { wsMsg(detailOf(e, "Could not change plugin status."), "err"); });
+  }
+
+  function wsPluginDelete(pluginId) {
+    wsApi("/v1/plugins/" + pluginId, { method: "DELETE" }).then(function () {
+      wsMsg("Plugin deleted.", "ok");
+      wsLoadPlugins();
+    }).catch(function (e) { wsMsg(detailOf(e, "Delete failed."), "err"); });
   }
 
   function wsLoadArchitecture() {

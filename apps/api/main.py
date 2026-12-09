@@ -43,6 +43,7 @@ from apps.api.routes.github_connect import router as github_connect_router
 from apps.api.routes.health import router as health_router
 from apps.api.routes.lab import router as lab_router
 from apps.api.routes.oauth import router as oauth_router
+from apps.api.routes.plugins import router as plugins_router
 from apps.api.routes.projects import router as projects_router
 from apps.api.routes.repos import router as repos_router
 from apps.api.routes.search import router as search_router
@@ -395,6 +396,7 @@ def create_app() -> FastAPI:
     app.include_router(projects_router)
     app.include_router(tasks_router)
     app.include_router(lab_router)
+    app.include_router(plugins_router)
     app.include_router(assistant_router)
 
     return app

@@ -478,39 +478,50 @@ async def run_planning(
             if specialist is not None
             else None
         )
-        if task.kind == "debug":
-            prompt = ctx.build_debug_prompt(
-                task_description=task.description,
-                inspection_block=json.dumps(inspection.to_dict(), indent=2),
-                file_blocks=file_blocks,
+        # Plugin tools (T14): the owner's invocable plugin tools are
+        # advertised in the prompt and registered as dynamic tools
+        # for this planning pass, so plugin actions validate through
+        # the same registry gate as native ones.
+        from packages.agent_engine import plugins as plugin_bridge
+
+        plugin_specs = plugin_bridge.plugin_tool_specs(store, task.owner_user_id)
+        plugin_block = plugin_bridge.plugin_prompt_block(plugin_specs)
+        with registry.dynamic_tools(plugin_specs):
+            if task.kind == "debug":
+                prompt = ctx.build_debug_prompt(
+                    task_description=task.description,
+                    inspection_block=json.dumps(inspection.to_dict(), indent=2),
+                    file_blocks=file_blocks,
+                    max_steps=max_steps,
+                    dna_block=dna_block,
+                    architecture_block=architecture_block,
+                    specialist_block=spec_block,
+                    plugin_block=plugin_block,
+                )
+            else:
+                prompt = ctx.build_planner_prompt(
+                    task_description=task.description,
+                    inspection_block=json.dumps(inspection.to_dict(), indent=2),
+                    file_blocks=file_blocks,
+                    max_steps=max_steps,
+                    dna_block=dna_block,
+                    failure_block=failure_block,
+                    architecture_block=architecture_block,
+                    specialist_block=spec_block,
+                    plugin_block=plugin_block,
+                )
+            reply = await complete(prompt)
+            charge()
+            data = _extract_json(reply)
+            plan, change_rows, extras = _parse_generated(
+                data,
+                task=task,
+                contents=contents,
+                inspection=inspection,
+                model_name=model_name,
                 max_steps=max_steps,
-                dna_block=dna_block,
-                architecture_block=architecture_block,
-                specialist_block=spec_block,
+                allowed_tools=specialist.allowed_tools if specialist is not None else None,
             )
-        else:
-            prompt = ctx.build_planner_prompt(
-                task_description=task.description,
-                inspection_block=json.dumps(inspection.to_dict(), indent=2),
-                file_blocks=file_blocks,
-                max_steps=max_steps,
-                dna_block=dna_block,
-                failure_block=failure_block,
-                architecture_block=architecture_block,
-                specialist_block=spec_block,
-            )
-        reply = await complete(prompt)
-        charge()
-        data = _extract_json(reply)
-        plan, change_rows, extras = _parse_generated(
-            data,
-            task=task,
-            contents=contents,
-            inspection=inspection,
-            model_name=model_name,
-            max_steps=max_steps,
-            allowed_tools=specialist.allowed_tools if specialist is not None else None,
-        )
     except Exception as exc:
         failed = store.get_task(task.owner_user_id, task.id)
         if failed is not None and failed.status in ("inspecting", "planning"):

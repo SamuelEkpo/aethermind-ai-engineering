@@ -43,6 +43,8 @@ EXPECTED_TABLES = {
     "email_verification_tokens",
     # 0014 Engineering Lab (Rev 2.0 Capability 9)
     "lab_experiments",
+    # 0015 SDK & Plugin Ecosystem (Rev 2.0 Capability 10)
+    "plugin_registrations", "plugin_permissions",
 }
 
 

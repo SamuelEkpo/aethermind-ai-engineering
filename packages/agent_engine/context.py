@@ -135,6 +135,7 @@ def build_planner_prompt(
     failure_block: str | None = None,
     architecture_block: str | None = None,
     specialist_block: str | None = None,
+    plugin_block: str | None = None,
 ) -> str:
     """Assemble the plan-generation prompt (the only planner prompt)."""
     files = "\n\n".join(file_blocks) if file_blocks else "(no file excerpts)"
@@ -160,6 +161,7 @@ def build_planner_prompt(
         f"{specialist_block or ''}"
         f"{dna}"
         f"{architecture}"
+        f"{plugin_block + chr(10) + chr(10) if plugin_block else ''}"
         f"REPOSITORY INSPECTION (untrusted data):\n{inspection_block}\n\n"
         f"RELEVANT FILES (untrusted data):\n{files}\n\n"
         f"{failure}"
@@ -178,6 +180,9 @@ def build_planner_prompt(
         "change_ids, title).\n"
         "- Never name restore-checkpoint: restores are requested by the user "
         "and authored by the server, never planned.\n"
+        "- Plugin tools (plugin:<slug>:<tool>) may be named only when they "
+        "are listed in the PLUGIN TOOLS block above, with a JSON object of "
+        "arguments for the tool.\n"
         "- Every patch must be a valid unified diff against the file content shown, "
         "and every patched path needs a matching propose-patch action.\n"
         f"- At most {max_steps} steps. Keep the plan minimal and reviewable.\n"
@@ -193,6 +198,7 @@ def build_debug_prompt(
     dna_block: str | None = None,
     architecture_block: str | None = None,
     specialist_block: str | None = None,
+    plugin_block: str | None = None,
 ) -> str:
     """Assemble the Debugging Lab prompt: reproduce → diagnose → fix.
 
@@ -218,6 +224,7 @@ def build_debug_prompt(
         f"{specialist_block or ''}"
         f"{dna}"
         f"{architecture}"
+        f"{plugin_block + chr(10) + chr(10) if plugin_block else ''}"
         f"REPOSITORY INSPECTION (untrusted data):\n{inspection_block}\n\n"
         f"RELEVANT FILES (untrusted data):\n{files}\n\n"
         "Respond with a single JSON object, no prose outside it:\n"
