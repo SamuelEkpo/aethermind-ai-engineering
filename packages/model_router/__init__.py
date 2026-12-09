@@ -3,7 +3,8 @@
 This package is the Multi-Model Intelligence Layer's gateway (MMIS-001):
 ``base`` holds the v1 protocol + the normalized error taxonomy,
 ``gateway`` the provider-neutral v2 contract, ``backends`` / ``openrouter``
-the adapters, and ``router`` the dispatch + fallback composition point.
+/ ``gemini`` the adapters, and ``router`` the dispatch + fallback
+composition point.
 """
 
 from .backends import LocalBackend, OpenAICompatibleBackend
@@ -40,6 +41,14 @@ from .gateway import (
     backend_capabilities,
     run_request,
 )
+from .gemini import (
+    GEMINI_BASE_URL,
+    GEMINI_FREE_TIER_MODELS,
+    GEMINI_PROVIDER,
+    GeminiBackend,
+    gemini_backend,
+    register_gemini_models,
+)
 from .openrouter import (
     OPENROUTER_BASE_URL,
     OPENROUTER_PROVIDER,
@@ -50,6 +59,9 @@ from .openrouter import (
 from .router import ModelRouter
 
 __all__ = [
+    "GEMINI_BASE_URL",
+    "GEMINI_FREE_TIER_MODELS",
+    "GEMINI_PROVIDER",
     "OPENROUTER_BASE_URL",
     "OPENROUTER_PROVIDER",
     "BackendAuthError",
@@ -61,6 +73,7 @@ __all__ = [
     "BackendUnavailableError",
     "CancelToken",
     "ErrorKind",
+    "GeminiBackend",
     "GenerationBackend",
     "GenerationChunk",
     "GenerationRequest",
@@ -84,7 +97,9 @@ __all__ = [
     "UnknownBackendError",
     "backend_capabilities",
     "error_for_http_status",
+    "gemini_backend",
     "openrouter_backend",
+    "register_gemini_models",
     "register_openrouter_models",
     "run_request",
 ]
