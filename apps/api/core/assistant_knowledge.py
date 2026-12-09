@@ -52,6 +52,13 @@ CAPABILITIES AVAILABLE TODAY (verified live)
   fan-out coupling and circular-dependency detection for Python,
   JavaScript, TypeScript and TSX; other languages are indexed for
   search but not yet symbol-parsed.
+- Change Impact Analysis: before a plan is approved, AetherMind
+  computes what the proposed change touches from the architecture
+  dependency graph — direct and indirect dependents, affected
+  modules, affected tests and dependency-cycle involvement — with
+  the graph evidence for every item and a risk summary that is
+  explicitly labelled a heuristic, not a guarantee. A what-if
+  analysis for arbitrary files/symbols is available per project.
 - Project DNA: a persistent per-project profile (architecture,
   languages, frameworks, dependencies, conventions, known issues,
   decisions) with a recorded source and confidence for each section,
@@ -87,7 +94,6 @@ separate research track and is not what powers the product today.
 
 IN DEVELOPMENT (exists in part, not finished)
 - Adaptive model routing and per-provider direct adapters
-- Change Impact Analysis (predicting what a change might break)
 
 PLANNED — NOT AVAILABLE, do not present as available
 - Visual Testing Intelligence (browser/screenshot testing)
