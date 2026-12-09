@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080F1E" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F9FC" />
+<script>
+/* Theme bootstrap — runs pre-paint: stored preference, then OS preference,
+   then dark (the showcase presentation). Prevents flashing the wrong theme. */
+(function(){try{var t=localStorage.getItem('am-theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
+</script>
+<meta name="description" content="The AetherMind engineering workspace: projects, Project DNA, controlled tasks — plan, approve, execute, verify — architecture intelligence and checkpoints.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<title>Workspace — AetherMind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* ============ Design tokens — Design Spec v1.0 §3 (shared with the landing page) ============ */
+  :root{
+    --navy:#101B32; --deep-navy:#080F1E; --blue:#2563EB; --cyan:#06B6D4; --blue-2:#3B82F6; --white:#FFFFFF;
+    --font-display:"Space Grotesk","Inter",system-ui,sans-serif;
+    --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,monospace;
+    --radius:10px;
+  }
+  [data-theme="dark"]{
+    --bg:#080F1E; --surface:#101B32; --surface-2:#15233B; --text:#F8FAFC; --muted:#A8B4C7;
+    --border:#26354D; --accent:#60A5FA; --accent-2:#22D3EE; --accent-solid:#2563EB;
+    --ok:#32D583; --ok-bg:#0B2E22; --err:#F97066; --err-bg:#3A1512; --err-text:#FECDCA;
+    --dev:#FDB022; --dev-bg:#2E2708; --plan:#A8B4C7; --plan-bg:#15233B;
+    --nav-bg:rgba(8,15,30,.92); --shadow:0 24px 60px rgba(0,0,0,.5);
+    --code-bg:#050B16;
+    --p01-bg:#1D3A5A; --p01-text:#A2C8FF; --p23-bg:#5A1D1D; --p23-text:#FFB4A2;
+    --input-bg:#0B1526;
+  }
+  [data-theme="light"]{
+    --bg:#F7F9FC; --surface:#FFFFFF; --surface-2:#EEF2F8; --text:#101828; --muted:#667085;
+    --border:#E4E9F1; --accent:#2563EB; --accent-2:#0891B2; --accent-solid:#2563EB;
+    --ok:#067647; --ok-bg:#ECFDF3; --err:#B42318; --err-bg:#FEF3F2; --err-text:#7A271A;
+    --dev:#B54708; --dev-bg:#FFFAEB; --plan:#667085; --plan-bg:#EEF2F8;
+    --nav-bg:rgba(247,249,252,.92); --shadow:0 24px 60px rgba(16,27,50,.16);
+    --code-bg:#0B1526;
+    --p01-bg:#E0EAFA; --p01-text:#175CD3; --p23-bg:#FDECEA; --p23-text:#B42318;
+    --input-bg:#FFFFFF;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:var(--font-body);background:var(--bg);color:var(--text);font-size:15.5px;line-height:1.6;-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+  h1,h2,h3,h4{font-family:var(--font-display);letter-spacing:-.015em;line-height:1.2}
+  .mono{font-family:var(--font-mono)}
+  a{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+
+  /* ============ Top bar (landing primitives, workspace navigation) ============ */
+  .topbar{position:sticky;top:0;z-index:50;background:var(--nav-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  .nav-in{display:flex;align-items:center;gap:26px;min-height:64px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+  .brand .wm{font-family:var(--font-display);font-size:20px;font-weight:600;letter-spacing:-.015em}
+  .brand .wm .thin{font-weight:500;color:var(--muted)}
+  .brand-sym{width:29px;height:29px;flex:none}
+  [data-theme="dark"] .sym-light{display:none}
+  [data-theme="light"] .sym-dark{display:none}
+  .links{display:flex;gap:22px;margin-left:4px}
+  .links a{color:var(--muted);text-decoration:none;font-size:14.5px;font-weight:500}
+  .links a:hover{color:var(--text)}
+  .links a.on{color:var(--text);font-weight:600}
+  .nav-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .who-line{font-size:13px;color:var(--muted)}
+  .theme-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--font-body)}
+  .theme-btn:hover{color:var(--text);border-color:var(--accent)}
+  .theme-btn svg{width:14px;height:14px;flex:none}
+  [data-theme="dark"] .ic-sun{display:none}
+  [data-theme="light"] .ic-moon{display:none}
+
+  /* ============ Buttons / cards / forms (shared primitives) ============ */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;font-weight:600;font-size:14px;padding:9px 18px;text-decoration:none;border:1px solid var(--border);cursor:pointer;font-family:var(--font-body);background:var(--surface-2);color:var(--text)}
+  .btn:hover{border-color:var(--accent)}
+  .btn-primary{background:var(--accent-solid);border-color:transparent;color:#fff}
+  .btn-primary:hover{background:var(--blue-2);border-color:transparent}
+  .btn.small{padding:6px 13px;font-size:13px}
+  .btn.danger{border-color:var(--err);color:var(--err);background:transparent}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+  .card + .card{margin-top:16px}
+  .card h3{font-size:16.5px;margin-bottom:8px}
+  .card h4{font-size:14.5px;margin:16px 0 6px}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .row .grow{flex:1;min-width:200px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:500}
+  input,textarea,select{width:100%;padding:10px 13px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:14.5px;font-family:inherit}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .msg{display:none;border-radius:8px;padding:11px 14px;font-size:14px;margin-top:14px}
+  .msg.err{display:block;background:var(--err-bg);border:1px solid var(--err);color:var(--err-text)}
+  .msg.ok{display:block;background:var(--ok-bg);border:1px solid var(--ok);color:var(--ok)}
+  .empty{color:var(--muted);background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius);padding:18px;font-size:14px}
+  .pill{display:inline-block;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:999px;padding:1px 11px;font-size:11.5px;font-family:var(--font-mono);letter-spacing:.04em}
+  .pill.live{border-color:var(--ok);color:var(--ok);background:var(--ok-bg)}
+  .badge{font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.05em;padding:3px 9px;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+  .b-ok{background:var(--ok-bg);color:var(--ok)} .b-dev{background:var(--dev-bg);color:var(--dev)} .b-plan{background:var(--plan-bg);color:var(--plan)} .b-err{background:var(--err-bg);color:var(--err)}
+  .lvl{font-family:var(--font-mono);font-size:11px;padding:1px 7px;border-radius:7px;background:var(--p01-bg);color:var(--p01-text)}
+  .lvl.hot{background:var(--p23-bg);color:var(--p23-text)}
+  pre.block{background:var(--code-bg);color:#C7D5EA;border:1px solid var(--border);border-radius:8px;padding:11px 13px;overflow:auto;font-family:var(--font-mono);font-size:12px;line-height:1.55;white-space:pre;margin:8px 0}
+  .diff{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:11px 13px;overflow-x:auto;font-family:var(--font-mono);font-size:12px;line-height:1.55;white-space:pre;margin:8px 0;color:#C7D5EA}
+  /* Code surfaces stay deep-navy in both themes, so diff colours are fixed. */
+  .diff .add{color:#34D399;background:rgba(52,211,153,.12);display:block}
+  .diff .del{color:#FB7185;background:rgba(251,113,133,.12);display:block}
+  .diff .hunk{color:#7DD3FC;display:block}
+  .diff .meta{color:#74809C;display:block}
+  .diff .ctx{display:block;color:#A8B4C7}
+
+  /* ============ Workspace layout ============ */
+  main{padding:26px 0 70px}
+  .page-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .page-head h1{font-size:27px}
+  .model-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:9px 14px;margin:14px 0 20px}
+  .model-strip .ms-label{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+  .model-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:999px;padding:3px 11px;font-size:12.5px;background:var(--surface-2)}
+  .model-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+  .model-chip.on .dot{background:var(--ok)}
+  .model-chip .prov{color:var(--muted);font-family:var(--font-mono);font-size:11px}
+  .ws-grid{display:grid;grid-template-columns:302px minmax(0,1fr);gap:20px;align-items:start}
+  .ws-grid>*{min-width:0}
+  .rail .card{padding:16px}
+  .proj-list{display:grid;gap:6px;margin:10px 0 4px}
+  .proj-item{text-align:left;width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;cursor:pointer;color:var(--text);font-family:var(--font-body);font-size:14px;font-weight:500}
+  .proj-item:hover{border-color:var(--accent)}
+  .proj-item.on{border-color:var(--accent);background:var(--bg)}
+  .repo-line{font-family:var(--font-mono);font-size:12px;color:var(--muted);word-break:break-all;padding:6px 0;border-bottom:1px solid var(--border)}
+  .repo-line:last-child{border-bottom:none}
+  .tabs{display:flex;gap:4px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:4px;margin-bottom:16px;flex-wrap:wrap}
+  .tabs button{flex:1;border:none;background:transparent;color:var(--muted);font-family:var(--font-body);font-weight:600;font-size:14px;padding:9px 14px;border-radius:7px;cursor:pointer;white-space:nowrap}
+  .tabs button.on{background:var(--accent-solid);color:#fff}
+  .dna-sec{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);padding:3px 0;word-break:break-word}
+  .dna-sec b{color:var(--text);font-weight:600}
+  .dna-sec .src{opacity:.75}
+  .task-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;cursor:pointer;color:var(--text);font-family:var(--font-body);margin-top:8px}
+  .task-item:hover{border-color:var(--accent)}
+  .task-item .desc{flex:1;font-size:14.5px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .action-line{font-family:var(--font-mono);font-size:12.5px;margin:5px 0;word-break:break-word}
+  .action-line .why{color:var(--muted)}
+  .events{list-style:none;margin-top:6px}
+  .events li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:baseline}
+  .events li:last-child{border-bottom:none}
+  .events .seq{font-family:var(--font-mono);color:var(--muted);font-size:11.5px;flex:none;width:34px}
+  .events .etype{font-family:var(--font-mono);font-size:12px;color:var(--accent-2);flex:none}
+  .events .etime{margin-left:auto;font-family:var(--font-mono);font-size:11.5px;color:var(--muted);flex:none}
+  .events .epayload{color:var(--muted);font-family:var(--font-mono);font-size:11.5px;word-break:break-all}
+  .steps{margin:6px 0 0 20px;color:var(--muted);font-size:14px}
+  .steps li{margin:3px 0}
+  .steps b{color:var(--text)}
+  footer{border-top:1px solid var(--border);padding:26px 0 36px;color:var(--muted);font-size:13.5px}
+  @media (max-width:960px){
+    .ws-grid{grid-template-columns:minmax(0,1fr)}
+    .links{display:none}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 16px}
+    .who-line{display:none}
+    .events li{flex-wrap:wrap}
+    .events .etime{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html" aria-label="AetherMind home">
+      <img class="brand-sym sym-dark" src="assets/logo-symbol-dark.svg" alt="" width="29" height="29" />
+      <img class="brand-sym sym-light" src="assets/logo-symbol-light.svg" alt="" width="29" height="29" />
+      <span class="wm">Aether<span class="thin">Mind</span></span>
+    </a>
+    <nav class="links" aria-label="Workspace">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="workspace.html" class="on" aria-current="page">Workspace</a>
+      <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+    </nav>
+    <div class="nav-right">
+      <span class="who-line" id="ws-who">Loading your account…</span>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch colour theme" aria-pressed="false">
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span id="themeLabel">Dark</span>
+      </button>
+      <button class="btn small" id="ws-logout" type="button">Log out</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <h1>Engineering workspace</h1>
+      <span class="pill">Plan → Approve → Execute → Verify</span>
+    </div>
+    <p class="muted" style="max-width:760px">The controlled workflow, live: AetherMind inspects a project
+      repository, generates a plan, and <strong style="color:var(--text)">requests your approval</strong> before anything
+      runs. Nothing at P2/P3 executes without a granted, unexpired approval bound to the exact plan
+      you reviewed. Approved patches are applied to a managed workspace behind an
+      <strong style="color:var(--text)">Engineering Checkpoint</strong> — restores are per-change-set, approval-gated,
+      and never touch unrelated work. Every operation is recorded in the task's event timeline.</p>
+
+    <div class="model-strip" id="ws-models" aria-label="Registered models">
+      <span class="ms-label">Models</span>
+      <span class="muted small">Loading model registry…</span>
+    </div>
+
+    <div class="ws-grid">
+      <aside class="rail">
+        <div class="card">
+          <h3>Projects</h3>
+          <div class="proj-list" id="ws-projects"><p class="muted small">Loading projects…</p></div>
+          <form id="ws-project-form" style="margin-top:12px">
+            <label for="ws-project-name">New project</label>
+            <div class="row" style="align-items:stretch">
+              <input id="ws-project-name" class="grow" type="text" maxlength="200" placeholder="Project name" style="min-width:140px">
+              <button class="btn" type="submit">Create</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Link a repository</h3>
+          <p class="muted small">Ingest a public git repository and link it to the selected project.
+            Ingestion indexes the code and captures the Project DNA.</p>
+          <form id="ws-ingest-form" style="margin-top:10px">
+            <label for="ws-git-url">Git URL</label>
+            <input id="ws-git-url" type="text" maxlength="2048" placeholder="https://github.com/you/repo.git">
+            <button class="btn btn-primary" type="submit" style="margin-top:10px;width:100%">Ingest &amp; link</button>
+          </form>
+          <div id="ws-rail-repos" style="margin-top:10px"></div>
+        </div>
+        <div class="msg" id="ws-msg" role="alert"></div>
+      </aside>
+
+      <div>
+        <div class="tabs" role="tablist" aria-label="Workspace views">
+          <button type="button" role="tab" id="tabbtn-overview" aria-selected="true" class="on" data-ws-tab="overview">Overview</button>
+          <button type="button" role="tab" id="tabbtn-tasks" aria-selected="false" data-ws-tab="tasks">Tasks</button>
+          <button type="button" role="tab" id="tabbtn-arch" aria-selected="false" data-ws-tab="arch">Architecture</button>
+        </div>
+
+        <section id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview">
+          <div class="card">
+            <h3>Project DNA</h3>
+            <div id="ws-dna"><p class="muted small">Select a project to see its persistent profile.</p></div>
+          </div>
+          <div class="card">
+            <h3>Repository &amp; index status</h3>
+            <div id="ws-repos"><p class="muted small">No project selected.</p></div>
+          </div>
+        </section>
+
+        <section id="tab-tasks" role="tabpanel" aria-labelledby="tabbtn-tasks" hidden>
+          <div class="card">
+            <h3>New task</h3>
+            <div class="row">
+              <div class="grow">
+                <label for="ws-repo">Repository</label>
+                <select id="ws-repo"></select>
+              </div>
+              <div>
+                <label for="ws-task-kind">Kind</label>
+                <select id="ws-task-kind" style="min-width:170px">
+                  <option value="feature">Feature task</option>
+                  <option value="debug">Debug task (error report)</option>
+                </select>
+              </div>
+              <div>
+                <label>Session</label>
+                <button class="btn" id="ws-session" type="button">New session</button>
+              </div>
+            </div>
+            <p class="muted small" style="margin-top:6px"><span id="ws-session-label"></span>
+              Debug tasks reproduce the error first — a fix is applied only if the error reproduces.</p>
+            <label for="ws-task-desc" style="margin-top:10px">Task description</label>
+            <textarea id="ws-task-desc" rows="3" maxlength="4000" placeholder="Describe the change you want planned…"></textarea>
+            <div class="row" style="margin-top:10px">
+              <button class="btn btn-primary" id="ws-task-create" type="button">Create task &amp; generate plan</button>
+              <small class="muted">Planning runs in the background — this view polls for the plan.</small>
+            </div>
+            <div class="msg" id="ws-task-msg" role="alert"></div>
+          </div>
+          <div id="ws-tasks"></div>
+          <div id="ws-detail"></div>
+        </section>
+
+        <section id="tab-arch" role="tabpanel" aria-labelledby="tabbtn-arch" hidden>
+          <div class="card">
+            <h3>Architecture Explorer</h3>
+            <div id="ws-arch"><p class="muted small">Select a project to explore its architecture graph.</p></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 AetherMind — built by Samuel Ekpo. ·
+    <a href="dashboard.html">Dashboard</a> · <a href="terms.html">Terms</a> ·
+    <a href="privacy.html">Privacy</a> · <a href="status.html">Status</a> ·
+    <a href="changelog.html">Changelog</a></div>
+</footer>
+
+<script>
+/* Theme switch — persists the choice; the pre-paint bootstrap in <head>
+   restores it (or the OS preference) on the next visit without a flash. */
+(function(){
+  var btn = document.getElementById('themeToggle');
+  if (!btn) return;
+  var label = document.getElementById('themeLabel');
+  function sync(){
+    var t = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+    btn.setAttribute('aria-label', 'Colour theme: ' + t + '. Switch to ' + (t === 'light' ? 'dark' : 'light') + '.');
+    if (label) label.textContent = t === 'light' ? 'Light' : 'Dark';
+  }
+  btn.addEventListener('click', function(){
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('am-theme', next); } catch (e) {}
+    sync();
+  });
+  sync();
+})();
+</script>
+
+<script>
+  var API = "https://aethermind-api-5xm2.onrender.com";
+  // Returning from a social sign-in: the API redirects here with the
+  // session token in the URL fragment. Store it and scrub the fragment.
+  if (location.hash.indexOf("#am_token=") === 0) {
+    localStorage.setItem("am_token", decodeURIComponent(location.hash.slice(10)));
+    history.replaceState(null, "", location.pathname);
+  }
+  var token = localStorage.getItem("am_token") || sessionStorage.getItem("am_token");
+  function clearSession() {
+    localStorage.removeItem("am_token"); sessionStorage.removeItem("am_token");
+    localStorage.removeItem("am_email"); sessionStorage.removeItem("am_email");
+    try { localStorage.removeItem("am_plan_intent"); } catch (e) {}
+  }
+  if (!token) { location.replace("login.html"); }
+
+  function el(id) { return document.getElementById(id); }
+  function showMsg(id, text, kind) {
+    var m = el(id); if (!m) return;
+    m.textContent = text; m.className = "msg" + (kind ? " " + kind : "");
+  }
+  function escapeHtml(s) {
+    return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function detailOf(result, fallback) {
+    var d = result.data && result.data.detail;
+    if (typeof d === "string") return d;
+    if (d && typeof d.message === "string") return d.message;
+    return fallback;
+  }
+  function api(path, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    return fetch(API + path, options).then(function (res) {
+      if (res.status === 401 && options.jwt) {
+        clearSession();
+        location.replace("login.html");
+        throw new Error("session expired");
+      }
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+  function jwtApi(path, options) {
+    options = options || {};
+    options.jwt = true;
+    options.headers = options.headers || {};
+    options.headers["Authorization"] = "Bearer " + token;
+    return api(path, options);
+  }
+  function keyApi(path, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    options.headers["X-API-Key"] = localStorage.getItem("am_active_key");
+    return api(path, options);
+  }
+  // The task surface (projects/tasks/approvals) resolves the owner from
+  // the JWT, exactly like the dashboard's ptApi.
+  function wsApi(path, options) {
+    options = options || {};
+    if (options.body) {
+      options.headers = options.headers || {};
+      options.headers["Content-Type"] = "application/json";
+    }
+    return jwtApi(path, options).then(function (r) {
+      if (!r.ok) throw r;
+      return r.data;
+    });
+  }
+  function wsMsg(text, kind) { showMsg("ws-msg", text, kind); }
+  function wsTaskMsg(text, kind) { showMsg("ws-task-msg", text, kind); }
+
+  function renderDiff(diff) {
+    return String(diff || "").split("\n").map(function (line) {
+      var cls = "ctx";
+      if (line.indexOf("@@") === 0) cls = "hunk";
+      else if (line.indexOf("+++") === 0 || line.indexOf("---") === 0) cls = "meta";
+      else if (line.charAt(0) === "+") cls = "add";
+      else if (line.charAt(0) === "-") cls = "del";
+      return '<span class="' + cls + '">' + escapeHtml(line) + "</span>";
+    }).join("");
+  }
+  function levelBadge(level) {
+    var hot = (level === "P2" || level === "P3");
+    return '<span class="lvl' + (hot ? " hot" : "") + '">' + escapeHtml(level || "?") + "</span>";
+  }
+  function statusBadge(status) {
+    var s = String(status || "");
+    var cls = "b-plan";
+    if (["completed", "active", "granted", "applied", "passed", "succeeded"].indexOf(s) >= 0) cls = "b-ok";
+    else if (["failed", "rejected", "error"].indexOf(s) >= 0) cls = "b-err";
+    else if (["awaiting_approval", "pending", "approved", "executing", "verifying", "planning", "inspecting", "created", "running", "queued"].indexOf(s) >= 0) cls = "b-dev";
+    return '<span class="badge ' + cls + '">' + escapeHtml(s.replace(/_/g, " ")) + "</span>";
+  }
+
+  // ------------------------------------------------------------------
+  // Tabs
+  // ------------------------------------------------------------------
+  var wsTab = "overview";
+  document.querySelectorAll("[data-ws-tab]").forEach(function (btn) {
+    btn.addEventListener("click", function () { wsShowTab(btn.getAttribute("data-ws-tab")); });
+  });
+  function wsShowTab(name) {
+    wsTab = name;
+    document.querySelectorAll("[data-ws-tab]").forEach(function (b) {
+      var on = b.getAttribute("data-ws-tab") === name;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    el("tab-overview").hidden = name !== "overview";
+    el("tab-tasks").hidden = name !== "tasks";
+    el("tab-arch").hidden = name !== "arch";
+  }
+
+  // ------------------------------------------------------------------
+  // Account + models strip
+  // ------------------------------------------------------------------
+  function wsLoadAccount() {
+    jwtApi("/v1/auth/me").then(function (r) {
+      if (!r.ok) return;
+      el("ws-who").textContent = r.data.email + " · " + r.data.tier + " tier";
+    }).catch(function () { el("ws-who").textContent = ""; });
+  }
+  el("ws-logout").addEventListener("click", function () {
+    jwtApi("/v1/auth/logout", { method: "POST" }).catch(function () {}).finally(function () {
+      clearSession();
+      location.replace("login.html");
+    });
+  });
+
+  function wsRenderModels(models) {
+    var strip = el("ws-models");
+    if (!models || !models.length) {
+      strip.innerHTML = '<span class="ms-label">Models</span><span class="muted small">No models are registered on this deployment.</span>';
+      return;
+    }
+    var html = '<span class="ms-label">Models</span>';
+    models.forEach(function (m) {
+      var active = m.status === "active";
+      var name = m.display_name || m.name || m.model || "model";
+      var prov = m.provider || "";
+      html += '<span class="model-chip' + (active ? " on" : "") + '" title="' +
+        escapeHtml((m.model || "") + (m.context_window ? " · " + m.context_window + " token context" : "")) + '">' +
+        '<span class="dot"></span>' + escapeHtml(name) +
+        (prov ? ' <span class="prov">' + escapeHtml(prov) + "</span>" : "") +
+        (m.is_default ? ' <span class="prov">default</span>' : "") +
+        ' <span class="prov">' + escapeHtml(active ? "active" : (m.status || "unavailable")) + "</span></span>";
+    });
+    strip.innerHTML = html;
+  }
+  function wsLoadModels() {
+    jwtApi("/v1/models").then(function (r) {
+      if (r.ok && r.data && r.data.models) { wsRenderModels(r.data.models); return; }
+      // Some deployments gate /v1/models behind an API key instead of
+      // the session JWT; fall back to the browser's active key.
+      if (localStorage.getItem("am_active_key")) {
+        return keyApi("/v1/models").then(function (r2) {
+          if (r2.ok && r2.data && r2.data.models) wsRenderModels(r2.data.models);
+          else el("ws-models").innerHTML = '<span class="ms-label">Models</span><span class="muted small">Model status unavailable right now.</span>';
+        });
+      }
+      el("ws-models").innerHTML = '<span class="ms-label">Models</span><span class="muted small">Model status unavailable right now.</span>';
+    }).catch(function () {
+      el("ws-models").innerHTML = '<span class="ms-label">Models</span><span class="muted small">Model status unavailable right now.</span>';
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Projects rail + linked repositories
+  // ------------------------------------------------------------------
+  var wsState = { projectId: null, sessionId: null, taskId: null, approvalId: null, pollTimer: null, lastSeq: 0 };
+
+  function wsLoadProjects(keepSelection) {
+    return wsApi("/v1/projects").then(function (body) {
+      var list = body.data || [];
+      var box = el("ws-projects");
+      if (!list.length) {
+        box.innerHTML = '<p class="muted small">No projects yet. Create your first project below.</p>';
+        wsState.projectId = null;
+        wsRenderRepos([]);
+        el("ws-dna").innerHTML = '<p class="muted small">No project selected.</p>';
+        el("ws-arch").innerHTML = '<p class="muted small">No project selected.</p>';
+        return null;
+      }
+      box.innerHTML = "";
+      list.forEach(function (p) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "proj-item" + (p.id === wsState.projectId ? " on" : "");
+        b.textContent = p.name;
+        b.addEventListener("click", function () { wsSelectProject(p.id); });
+        box.appendChild(b);
+      });
+      if (!keepSelection || !list.some(function (p) { return p.id === wsState.projectId; })) {
+        wsState.projectId = list[0].id;
+      }
+      box.querySelectorAll(".proj-item").forEach(function (b, i) {
+        b.classList.toggle("on", list[i].id === wsState.projectId);
+      });
+      return wsLoadRepos();
+    }).catch(function (e) { wsMsg(detailOf(e, "Could not load projects."), "err"); });
+  }
+
+  function wsSelectProject(id) {
+    if (wsState.projectId === id) return;
+    wsState.projectId = id;
+    wsState.sessionId = null;
+    el("ws-session-label").textContent = "";
+    wsStopPoll();
+    wsState.taskId = null;
+    el("ws-detail").innerHTML = "";
+    wsLoadProjects(true);
+    wsLoadTasks();
+  }
+
+  el("ws-project-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var name = el("ws-project-name").value.trim();
+    if (!name) { wsMsg("Give the project a name first.", "err"); return; }
+    wsApi("/v1/projects", { method: "POST", body: JSON.stringify({ name: name }) }).then(function (p) {
+      el("ws-project-name").value = "";
+      wsMsg("Project created.", "ok");
+      wsState.projectId = p && p.id ? p.id : wsState.projectId;
+      wsLoadProjects(true);
+    }).catch(function (e) { wsMsg(detailOf(e, "Could not create the project."), "err"); });
+  });
+
+  el("ws-ingest-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (!wsState.projectId) { wsMsg("Create or pick a project first.", "err"); return; }
+    var url = el("ws-git-url").value.trim();
+    if (!url) { wsMsg("Paste a git URL first.", "err"); return; }
+    wsMsg("Ingesting…", "ok");
+    wsApi("/v1/projects/" + wsState.projectId + "/repositories/ingest", {
+      method: "POST", body: JSON.stringify({ git_url: url })
+    }).then(function (link) {
+      el("ws-git-url").value = "";
+      wsMsg("Ingested & linked: " + link.files_indexed + " files, " + link.chunks + " chunks.", "ok");
+      wsLoadRepos();
+    }).catch(function (e) { wsMsg(detailOf(e, "Ingest failed."), "err"); });
+  });
+
+  function wsLoadRepos() {
+    if (!wsState.projectId) return Promise.resolve();
+    return wsApi("/v1/projects/" + wsState.projectId + "/repositories").then(function (body) {
+      wsRenderRepos(body.data || []);
+      wsLoadDna();
+      wsLoadArchitecture();
+    }).catch(function (e) { wsMsg(detailOf(e, "Could not load repositories."), "err"); });
+  }
+
+  function wsRenderRepos(links) {
+    var sel = el("ws-repo");
+    sel.innerHTML = "";
+    links.forEach(function (link) {
+      var opt = document.createElement("option");
+      opt.value = link.id;
+      opt.textContent = (link.git_url || link.repo_id) + " (" + link.provider + ")";
+      sel.appendChild(opt);
+    });
+    if (!links.length) {
+      sel.innerHTML = '<option value="">No repositories linked yet</option>';
+    }
+    var rail = links.map(function (link) {
+      return '<div class="repo-line">' + escapeHtml(link.git_url || link.repo_id) + "</div>";
+    }).join("");
+    el("ws-rail-repos").innerHTML = rail || '<p class="muted small">No repositories linked yet.</p>';
+
+    var node = el("ws-repos");
+    if (!links.length) {
+      node.innerHTML = '<p class="muted small">No repositories linked to this project yet. Ingest one from the panel on the left.</p>';
+      return;
+    }
+    node.innerHTML = links.map(function (link) {
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--border)">' +
+        '<div class="mono" style="font-size:13px;word-break:break-all">' + escapeHtml(link.git_url || link.repo_id) + "</div>" +
+        '<div class="muted small">Provider: ' + escapeHtml(link.provider || "—") +
+        (link.files_indexed !== undefined && link.files_indexed !== null ? " · " + link.files_indexed + " files indexed" : "") +
+        (link.chunks !== undefined && link.chunks !== null ? " · " + link.chunks + " chunks" : "") +
+        '</div><div style="margin-top:6px"><button class="btn small" type="button" data-ws-reindex="' + link.id + '">Re-index</button></div></div>';
+    }).join("");
+    node.querySelectorAll("[data-ws-reindex]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        btn.disabled = true; btn.textContent = "Re-indexing…";
+        wsApi("/v1/projects/" + wsState.projectId + "/repositories/" + btn.getAttribute("data-ws-reindex") + "/reindex", { method: "POST" })
+          .then(function () { wsMsg("Repository re-indexed.", "ok"); wsLoadRepos(); })
+          .catch(function (e) { wsMsg(detailOf(e, "Re-index failed."), "err"); })
+          .finally(function () { btn.disabled = false; btn.textContent = "Re-index"; });
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Project DNA (same section model as the dashboard)
+  // ------------------------------------------------------------------
+  function wsSectionLine(label, section) {
+    if (!section || !section.values) return "";
+    var values = section.values;
+    var text = Array.isArray(values) ? values.join(", ") : "";
+    if (!text && values && typeof values === "object") {
+      if (values.file_count !== undefined) {
+        text = values.file_count + " files · " + values.chunk_count + " chunks";
+        if (values.snapshot_version !== undefined) {
+          text += " · graph v" + values.snapshot_version +
+            " · " + (values.modules ? values.modules.length : 0) + " modules" +
+            " · " + (values.circular_dependencies ? values.circular_dependencies.length : 0) + " cycles";
+        }
+      } else {
+        text = Object.keys(values).map(function (k) {
+          var v = values[k];
+          return k + ": " + (Array.isArray(v) ? v.length : v);
+        }).join(" · ");
+      }
+    }
+    return '<div class="dna-sec"><b>' + escapeHtml(label) + ":</b> " +
+      escapeHtml(text || "—") +
+      ' <span class="src">(' + escapeHtml(section.source || "") + " · " + escapeHtml(section.confidence || "") + ")</span></div>";
+  }
+
+  function wsLoadDna() {
+    var node = el("ws-dna");
+    if (!wsState.projectId) { node.innerHTML = '<p class="muted small">No project selected.</p>'; return Promise.resolve(); }
+    return wsApi("/v1/projects/" + wsState.projectId + "/dna").then(function (dna) {
+      var c = dna.content || {};
+      var html = '<p class="muted small" style="margin-bottom:8px">Persistent profile · updated ' +
+        escapeHtml(dna.updated_at || "—") + "</p>";
+      html += wsSectionLine("Architecture", c.architecture);
+      html += wsSectionLine("Languages", c.languages);
+      html += wsSectionLine("Frameworks", c.frameworks);
+      html += wsSectionLine("Dependencies", c.dependencies);
+      html += wsSectionLine("Conventions", c.conventions);
+      if (c.known_issues && c.known_issues.values && c.known_issues.values.length) {
+        html += '<div class="dna-sec"><b>Known issues:</b> ' +
+          c.known_issues.values.map(function (i) { return escapeHtml(i.kind + " — " + i.detail); }).join("; ") + "</div>";
+      }
+      if (c.decisions && c.decisions.values && c.decisions.values.length) {
+        html += '<div class="dna-sec"><b>Decisions:</b> ' +
+          c.decisions.values.map(function (d) { return escapeHtml(d.task); }).join("; ") + "</div>";
+      }
+      if (html.indexOf("dna-sec") < 0) html += '<p class="muted small">No DNA captured yet — it is recorded when a repository is ingested.</p>';
+      node.innerHTML = html;
+    }).catch(function () {
+      node.innerHTML = '<p class="muted small">Project DNA is not available for this project yet.</p>';
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Architecture Explorer — dependency-free SVG module graph, logic
+  // carried over from the dashboard explorer unchanged. Confirmed
+  // edges are solid, inferred edges dashed, modules in a dependency
+  // cycle get a rose outline, external dependencies are muted squares.
+  // ------------------------------------------------------------------
+  function wsArchSvg(nodes, edges, cycleMembers) {
+    var W = 720, H = 430, cx = W / 2, cy = H / 2 - 10;
+    var internal = nodes.filter(function (n) { return !n.external; });
+    var external = nodes.filter(function (n) { return n.external; });
+    var pos = {};
+    var R = Math.max(90, Math.min(170, 40 + internal.length * 16));
+    internal.forEach(function (n, i) {
+      var a = (2 * Math.PI * i) / Math.max(1, internal.length) - Math.PI / 2;
+      pos[n.id] = { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) };
+    });
+    external.forEach(function (n, i) {
+      pos[n.id] = { x: 70 + i * 130, y: H - 26 };
+    });
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto" role="img" aria-label="Module dependency graph">';
+    svg += '<defs><marker id="ws-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">' +
+      '<path d="M0,0 L7,3.5 L0,7" fill="none" stroke="#38bdf8" stroke-width="1.2"/></marker></defs>';
+    edges.forEach(function (e) {
+      var a = pos[e.source], b = pos[e.target];
+      if (!a || !b) return;
+      var dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var x2 = b.x - (dx / len) * 16, y2 = b.y - (dy / len) * 16;
+      var style = e.confidence === "inferred"
+        ? 'stroke="#a78bfa" stroke-width="1.4" stroke-dasharray="5 4"'
+        : 'stroke="#38bdf8" stroke-width="1.4"';
+      svg += '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) +
+        '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" ' + style +
+        ' marker-end="url(#ws-arrow)" opacity="0.75"/>';
+    });
+    nodes.forEach(function (n) {
+      var p = pos[n.id];
+      if (!p) return;
+      var label = String(n.name || n.id).replace(/^external:/, "");
+      if (n.external) {
+        svg += '<rect x="' + (p.x - 26) + '" y="' + (p.y - 9) + '" width="52" height="18" rx="4" ' +
+          'fill="rgba(148,163,184,.15)" stroke="#64748b"/>' +
+          '<text x="' + p.x + '" y="' + (p.y + 3) + '" text-anchor="middle" font-size="8.5" fill="#aeb9d4">' +
+          escapeHtml(label.slice(0, 16)) + "</text>";
+      } else {
+        var inCycle = cycleMembers.indexOf(n.id) >= 0;
+        svg += '<circle cx="' + p.x + '" cy="' + p.y + '" r="13" fill="rgba(56,189,248,.13)" ' +
+          'stroke="' + (inCycle ? "#fb7185" : "#38bdf8") + '" stroke-width="' + (inCycle ? 2.4 : 1.4) + '"/>' +
+          '<text x="' + p.x + '" y="' + (p.y + 26) + '" text-anchor="middle" font-size="10.5" fill="currentColor">' +
+          escapeHtml(label) + "</text>" +
+          '<text x="' + p.x + '" y="' + (p.y + 38) + '" text-anchor="middle" font-size="8.5" fill="#74809c">' +
+          (n.files || 0) + " files · ↓" + (n.fan_in || 0) + " ↑" + (n.fan_out || 0) + "</text>";
+      }
+    });
+    return svg + "</svg>";
+  }
+
+  function wsRenderArchitecture(view) {
+    var node = el("ws-arch");
+    if (!node) return;
+    var snapshot = view.snapshot;
+    var job = view.job;
+    var html = "";
+    if (!snapshot) {
+      html += '<p class="muted small">' +
+        (job && (job.status === "queued" || job.status === "running")
+          ? "Scan " + escapeHtml(job.status) + "…"
+          : job && job.status === "failed"
+            ? "Last scan failed: " + escapeHtml(job.error || "unknown error")
+            : "No scan yet — the dependency graph is built from a Tree-sitter scan of the linked repository.") +
+        "</p>";
+      html += '<div style="margin-top:10px"><button class="btn" type="button" id="ws-arch-scan">Scan architecture</button></div>';
+      node.innerHTML = html;
+      var btn0 = el("ws-arch-scan");
+      if (btn0) btn0.addEventListener("click", wsStartScan);
+      return;
+    }
+    var s = snapshot.summary || {};
+    html += '<p class="muted small">Scan v' + snapshot.version +
+      " · " + (s.file_count || 0) + " files · " + (s.symbol_count || 0) + " symbols · " +
+      (s.confirmed_edges || 0) + " confirmed / " + (s.inferred_edges || 0) + " inferred edges</p>";
+    html += '<div class="mono" style="font-size:12.5px;color:var(--muted);margin-top:4px">Languages: ' +
+      escapeHtml((s.languages || []).join(", ") || "—") +
+      " · Frameworks: " + escapeHtml((s.frameworks || []).join(", ") || "—") +
+      " · Entry points: " + escapeHtml((s.entry_points || []).join(", ") || "—") + "</div>";
+    if (s.tightly_coupled_modules && s.tightly_coupled_modules.length) {
+      html += '<div class="mono" style="font-size:12.5px;margin-top:2px">Tightly coupled: ' +
+        s.tightly_coupled_modules.map(function (m) {
+          return escapeHtml(m.name + " (↓" + m.fan_in + " ↑" + m.fan_out + ")");
+        }).join(" · ") + "</div>";
+    }
+    if (s.circular_dependencies && s.circular_dependencies.length) {
+      html += '<div class="mono" style="font-size:12.5px;color:var(--err);margin-top:2px">Circular dependencies: ' +
+        s.circular_dependencies.map(function (c) {
+          return escapeHtml(c.scope + ": " + (c.members || []).join(" ↔ "));
+        }).join("; ") + "</div>";
+    }
+    html += '<div id="ws-arch-graph" style="margin-top:6px"></div>';
+    html += '<p class="muted" style="font-size:12.5px">Solid = confirmed edge · dashed = inferred · rose outline = module in a cycle · ↓ dependents · ↑ dependencies</p>';
+    html += '<div style="margin-top:10px"><button class="btn" type="button" id="ws-arch-scan">Re-scan architecture</button></div>';
+    html += '<div style="margin-top:14px"><label for="ws-sym-q">Search symbols</label>' +
+      '<div class="row" style="align-items:stretch"><input id="ws-sym-q" class="grow" type="text" placeholder="e.g. authenticate" style="min-width:160px">' +
+      '<button class="btn" type="button" id="ws-sym-btn">Search</button></div>' +
+      '<div id="ws-sym-results" style="margin-top:8px"></div></div>';
+    node.innerHTML = html;
+    var btn = el("ws-arch-scan");
+    if (btn) btn.addEventListener("click", wsStartScan);
+    var symBtn = el("ws-sym-btn");
+    if (symBtn) symBtn.addEventListener("click", wsSearchSymbols);
+    wsApi("/v1/projects/" + wsState.projectId + "/dependencies").then(function (deps) {
+      var cycleMembers = [];
+      (s.circular_dependencies || []).forEach(function (c) {
+        if (c.scope === "module") cycleMembers = cycleMembers.concat(c.members || []);
+      });
+      var graphNode = el("ws-arch-graph");
+      if (graphNode) graphNode.innerHTML = wsArchSvg(deps.nodes || [], deps.edges || [], cycleMembers);
+    }).catch(function () { /* graph stays empty; summary above still stands */ });
+  }
+
+  function wsSearchSymbols() {
+    var q = el("ws-sym-q").value.trim();
+    var out = el("ws-sym-results");
+    if (!q) { out.innerHTML = '<p class="muted small">Type a symbol name or part of one first.</p>'; return; }
+    out.innerHTML = '<p class="muted small">Searching…</p>';
+    wsApi("/v1/projects/" + wsState.projectId + "/architecture/symbols?q=" + encodeURIComponent(q)).then(function (body) {
+      var rows = body.data || body.symbols || [];
+      if (!rows.length) { out.innerHTML = '<p class="muted small">No symbols match “' + escapeHtml(q) + '”.</p>'; return; }
+      out.innerHTML = rows.slice(0, 40).map(function (sym) {
+        var name = sym.qualified_name || sym.name || "";
+        var where = (sym.file_path || sym.path || "") + (sym.start_line ? ":" + sym.start_line : "");
+        return '<div class="mono" style="font-size:12.5px;padding:3px 0"><b>' + escapeHtml(name) + "</b>" +
+          ' <span class="muted">' + escapeHtml(sym.kind || "") + (where ? " · " + escapeHtml(where) : "") + "</span></div>";
+      }).join("");
+    }).catch(function (e) { out.innerHTML = '<p class="muted small">' + escapeHtml(detailOf(e, "Symbol search failed.")) + "</p>"; });
+  }
+
+  function wsLoadArchitecture() {
+    var node = el("ws-arch");
+    if (!node || !wsState.projectId) return Promise.resolve();
+    return wsApi("/v1/projects/" + wsState.projectId + "/architecture")
+      .then(function (view) { wsRenderArchitecture(view); })
+      .catch(function () { wsRenderArchitecture({ snapshot: null, job: null }); });
+  }
+
+  function wsStartScan() {
+    if (!wsState.projectId) return;
+    wsApi("/v1/projects/" + wsState.projectId + "/architecture/scan", {
+      method: "POST", body: JSON.stringify({})
+    }).then(function (job) {
+      wsMsg("Architecture scan started…", "ok");
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries += 1;
+        wsApi("/v1/projects/" + wsState.projectId + "/architecture/jobs/" + job.id)
+          .then(function (j) {
+            if (j.status === "completed" || j.status === "failed" || tries > 80) {
+              clearInterval(timer);
+              if (j.status === "failed") wsMsg("Architecture scan failed: " + (j.error || "unknown"), "err");
+              wsLoadArchitecture();
+              wsLoadDna();
+            }
+          })
+          .catch(function () { clearInterval(timer); });
+      }, 1500);
+    }).catch(function (e) { wsMsg(detailOf(e, "Could not start the architecture scan."), "err"); });
+  }
+
+  // ------------------------------------------------------------------
+  // Tasks — list, create, detail (plan → approve → execute → verify),
+  // events timeline, checkpoints. Mirrors the dashboard's proven
+  // Projects & Tasks flows, plus the persisted event timeline.
+  // ------------------------------------------------------------------
+  el("ws-session").addEventListener("click", function () {
+    if (!wsState.projectId) { wsTaskMsg("Create or pick a project first.", "err"); return; }
+    wsApi("/v1/sessions", { method: "POST", body: JSON.stringify({ project_id: wsState.projectId }) }).then(function (s) {
+      wsState.sessionId = s.id;
+      el("ws-session-label").textContent = "Session " + s.id.slice(0, 8) + " open. ";
+    }).catch(function (e) { wsTaskMsg(detailOf(e, "Could not open a session."), "err"); });
+  });
+
+  el("ws-task-create").addEventListener("click", function () {
+    var desc = el("ws-task-desc").value.trim();
+    if (!desc) { wsTaskMsg("Describe the task first.", "err"); return; }
+    var linkId = el("ws-repo").value;
+    if (!linkId) { wsTaskMsg("Link a repository first.", "err"); return; }
+    function create(sessionId) {
+      var kind = el("ws-task-kind") ? el("ws-task-kind").value : "feature";
+      wsApi("/v1/tasks", {
+        method: "POST",
+        body: JSON.stringify({ session_id: sessionId, repository_id: linkId, description: desc, kind: kind })
+      }).then(function (task) {
+        el("ws-task-desc").value = "";
+        wsTaskMsg("Task created — planning in the background.", "ok");
+        wsShowTab("tasks");
+        wsOpenTask(task.id);
+      }).catch(function (e) { wsTaskMsg(detailOf(e, "Could not create the task."), "err"); });
+    }
+    if (wsState.sessionId) { create(wsState.sessionId); return; }
+    wsApi("/v1/sessions", { method: "POST", body: JSON.stringify({ project_id: wsState.projectId }) }).then(function (s) {
+      wsState.sessionId = s.id;
+      el("ws-session-label").textContent = "Session " + s.id.slice(0, 8) + " open. ";
+      create(s.id);
+    }).catch(function (e) { wsTaskMsg(detailOf(e, "Could not open a session."), "err"); });
+  });
+
+  function wsRenderTasks(tasks) {
+    var box = el("ws-tasks");
+    if (!tasks || !tasks.length) {
+      box.innerHTML = '<p class="empty" style="margin-top:16px">No tasks for this project yet. Create the first one above.</p>';
+      return;
+    }
+    box.innerHTML = tasks.map(function (t) {
+      return '<button class="task-item" type="button" data-ws-open="' + t.id + '">' +
+        '<span class="desc">' + escapeHtml(t.description) + "</span>" +
+        (t.kind ? '<span class="badge b-plan">' + escapeHtml(t.kind) + "</span>" : "") +
+        statusBadge(t.status) + "</button>";
+    }).join("");
+    box.querySelectorAll("[data-ws-open]").forEach(function (btn) {
+      btn.addEventListener("click", function () { wsOpenTask(btn.getAttribute("data-ws-open")); });
+    });
+  }
+
+  function wsLoadTasks() {
+    if (!wsState.projectId) return Promise.resolve();
+    return wsApi("/v1/tasks?project_id=" + wsState.projectId).then(function (body) {
+      wsRenderTasks(body.data || []);
+    }).catch(function () { /* polling surface: stay quiet */ });
+  }
+
+  function wsStopPoll() {
+    if (wsState.pollTimer) { clearInterval(wsState.pollTimer); wsState.pollTimer = null; }
+  }
+  var WS_TERMINAL = ["completed", "failed", "rejected", "expired", "cancelled", "canceled"];
+
+  function wsOpenTask(taskId) {
+    wsState.taskId = taskId;
+    wsState.lastSeq = 0;
+    var evBox = el("ws-events-list");
+    if (evBox) evBox.innerHTML = "";
+    wsStopPoll();
+    wsRenderTask();
+    wsState.pollTimer = setInterval(function () { wsRenderTask(); wsLoadEvents(); }, 4000);
+  }
+
+  function wsRenderTask() {
+    if (!wsState.taskId) return Promise.resolve();
+    var id = wsState.taskId;
+    return wsApi("/v1/tasks/" + id).then(function (task) {
+      if (WS_TERMINAL.indexOf(task.status) >= 0) wsStopPoll();
+      var html = '<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between;align-items:center">' +
+        "<h3 style='margin:0'>Task</h3>" + statusBadge(task.status) + "</div>" +
+        '<p style="margin-top:6px">' + escapeHtml(task.description) + "</p>" +
+        (task.kind ? '<p class="muted small">Kind: ' + escapeHtml(task.kind) + "</p>" : "") +
+        (task.failure_reason ? '<p class="muted small">Failure: ' + escapeHtml(task.failure_reason) + "</p>" : "");
+      if (["awaiting_approval", "approved", "completed", "rejected", "expired", "executing", "verifying"].indexOf(task.status) >= 0) {
+        html += '<div id="ws-plan"></div>';
+      }
+      html += '<div class="row" style="margin-top:10px">';
+      if (task.status === "expired" || (task.status === "failed" && task.failure_reason === "planner_error") || task.status === "awaiting_approval") {
+        html += '<button class="btn" type="button" id="ws-replan">Re-plan</button>';
+      }
+      if (["created", "inspecting", "planning", "awaiting_approval", "approved"].indexOf(task.status) >= 0) {
+        html += '<button class="btn" type="button" id="ws-cancel">Cancel task</button>';
+      }
+      html += "</div>";
+      html += '<div id="ws-results"></div><div id="ws-checkpoints"></div>' +
+        '<h4>Event timeline</h4><p class="muted small">Every recorded operation for this task — no invisible operations.</p>' +
+        '<ul class="events" id="ws-events-list"></ul></div>';
+      el("ws-detail").innerHTML = html;
+      var replan = el("ws-replan");
+      if (replan) replan.addEventListener("click", function () {
+        wsApi("/v1/tasks/" + id + "/replan", { method: "POST" }).then(function () {
+          wsTaskMsg("Re-planning…", "ok"); wsOpenTask(id);
+        }).catch(function (e) { wsTaskMsg(detailOf(e, "Re-plan failed."), "err"); });
+      });
+      var cancel = el("ws-cancel");
+      if (cancel) cancel.addEventListener("click", function () {
+        wsApi("/v1/tasks/" + id + "/cancel", { method: "POST" }).then(function () {
+          wsStopPoll(); wsRenderTask(); wsLoadTasks();
+        }).catch(function (e) { wsTaskMsg(detailOf(e, "Cancel failed."), "err"); });
+      });
+      if (el("ws-plan")) wsRenderPlan(id, task);
+      if (task.status === "completed") wsRenderResults(id);
+      if (task.status === "completed" || task.status === "failed") wsRenderCheckpoints(id, task);
+      wsLoadEvents();
+      wsLoadTasks();
+    }).catch(function (e) { wsTaskMsg(detailOf(e, "Could not load the task."), "err"); });
+  }
+
+  function wsRenderPlan(taskId, task) {
+    wsApi("/v1/tasks/" + taskId + "/plan").then(function (plan) {
+      var planNode = el("ws-plan");
+      if (!planNode) return;
+      var html = "<h4>Plan v" + plan.version + " — " + escapeHtml(plan.status) + "</h4>" +
+        "<p>" + escapeHtml(plan.summary || "") + "</p>";
+      if (plan.inspection) {
+        html += '<p class="muted small">Inspection: ' + plan.inspection.file_count + " files, " +
+          plan.inspection.chunk_count + " chunks, " + plan.inspection.total_bytes + " bytes" +
+          (plan.inspection.languages && plan.inspection.languages.length ? " · " + escapeHtml(plan.inspection.languages.join(", ")) : "") + "</p>";
+      }
+      html += '<ol class="steps">';
+      (plan.steps || []).forEach(function (s) {
+        html += "<li><b>" + escapeHtml(s.title) + "</b> " + escapeHtml(s.detail || "") + "</li>";
+      });
+      html += "</ol><h4>Actions</h4>";
+      (plan.actions || []).forEach(function (a) {
+        html += '<div class="action-line">' + levelBadge(a.permission) + " " + escapeHtml(a.tool) +
+          (a.arguments && a.arguments.command ? " — <code>" + escapeHtml(a.arguments.command) + "</code>" : "") +
+          (a.rationale ? '<span class="why"> · ' + escapeHtml(a.rationale) + "</span>" : "") + "</div>";
+      });
+      planNode.innerHTML = html;
+      return wsApi("/v1/tasks/" + taskId + "/changes").then(function (body) {
+        var changes = body.data || [];
+        if (!changes.length) return;
+        var ch = "<h4>Proposed changes</h4>";
+        changes.forEach(function (c) {
+          ch += '<div style="margin:8px 0"><strong class="mono" style="font-size:13px">' + escapeHtml(c.file_path) + "</strong> " +
+            statusBadge(c.status) + '<div class="diff">' + renderDiff(c.diff) + "</div></div>";
+        });
+        planNode.innerHTML += ch;
+      }).then(function () {
+        return wsApi("/v1/tasks/" + taskId + "/approvals");
+      }).then(function (body) {
+        var approvals = body.data || [];
+        if (!approvals.length) return;
+        var latest = approvals[0];
+        wsState.approvalId = latest.id;
+        var ah = "<h4>Approval — " + escapeHtml(latest.status) + "</h4>";
+        if (latest.status === "pending") {
+          ah += '<p class="muted small">Expires at ' + escapeHtml(latest.expires_at) +
+            ' (<span id="ws-countdown"></span>)</p>' +
+            '<input id="ws-note" type="text" maxlength="1000" placeholder="Decision note (optional)">' +
+            '<div class="row" style="margin-top:8px">' +
+            '<button class="btn btn-primary" type="button" id="ws-grant">Approve plan</button>' +
+            '<button class="btn" type="button" id="ws-reject">Reject</button></div>';
+          wsStartCountdown(latest.expires_at);
+        }
+        if (latest.decision_note) ah += '<p class="muted small">Note: ' + escapeHtml(latest.decision_note) + "</p>";
+        if (approvals.length > 1) {
+          ah += '<p class="muted small">History: ' + approvals.map(function (a) {
+            return "approval " + a.status + " (" + a.requested_at + ")";
+          }).join("; ") + "</p>";
+        }
+        planNode.innerHTML += ah;
+        var grant = el("ws-grant"), reject = el("ws-reject");
+        if (grant) grant.addEventListener("click", function () { wsDecide("grant"); });
+        if (reject) reject.addEventListener("click", function () { wsDecide("reject"); });
+        if (task.status === "approved") {
+          planNode.innerHTML += '<div class="row" style="margin-top:10px">' +
+            '<button class="btn btn-primary" type="button" id="ws-execute">Execute approved actions</button></div>';
+          el("ws-execute").addEventListener("click", function () {
+            wsTaskMsg("Executing…", "ok");
+            wsApi("/v1/tasks/" + taskId + "/execute", { method: "POST" }).then(function () {
+              wsTaskMsg("Execution finished.", "ok"); wsRenderTask();
+            }).catch(function (e) { wsTaskMsg(detailOf(e, "Execution failed."), "err"); wsRenderTask(); });
+          });
+        }
+      });
+    }).catch(function () { /* plan not ready yet; polling retries */ });
+  }
+
+  function wsStartCountdown(expiresAt) {
+    var target = new Date(expiresAt).getTime();
+    function tick() {
+      var node = el("ws-countdown");
+      if (!node) return;
+      var left = Math.max(0, Math.round((target - Date.now()) / 1000));
+      node.textContent = Math.floor(left / 60) + "m " + (left % 60) + "s left";
+      if (left > 0) setTimeout(tick, 1000);
+    }
+    tick();
+  }
+
+  function wsDecide(kind) {
+    if (!wsState.approvalId) return;
+    var note = el("ws-note") ? el("ws-note").value : "";
+    wsApi("/v1/approvals/" + wsState.approvalId + "/" + kind, {
+      method: "POST",
+      body: JSON.stringify({ note: note || null })
+    }).then(function () {
+      wsTaskMsg(kind === "grant" ? "Plan approved." : "Plan rejected.", "ok");
+      wsRenderTask();
+    }).catch(function (e) { wsTaskMsg(detailOf(e, "Decision failed."), "err"); wsRenderTask(); });
+  }
+
+  function wsRenderResults(taskId) {
+    wsApi("/v1/tasks/" + taskId + "/results").then(function (r) {
+      var node = el("ws-results");
+      if (!node) return;
+      var html = "<h4>Results</h4>";
+      if (r.approval) {
+        html += '<p class="muted small">Relied on approval: ' + escapeHtml(r.approval.status) +
+          ", granted by " + escapeHtml(r.approval.decided_by || "—") + ", consumed at " +
+          escapeHtml(r.approval.consumed_at || "—") + "</p>";
+      }
+      (r.executions || []).forEach(function (e) {
+        html += '<div class="action-line">' + levelBadge(e.permission) + " " +
+          escapeHtml(e.tool) + " → " + escapeHtml(e.status) +
+          (e.result_summary ? '<span class="why"> · ' + escapeHtml(e.result_summary) + "</span>" : "") +
+          (e.error ? "<span> · " + escapeHtml(e.error) + "</span>" : "") + "</div>";
+      });
+      (r.test_runs || []).forEach(function (t) {
+        html += '<div style="margin:8px 0"><strong class="mono" style="font-size:13px">' + escapeHtml(t.command) + "</strong> → " +
+          escapeHtml(t.status) + (t.exit_code !== null && t.exit_code !== undefined ? " (exit " + t.exit_code + ")" : "") +
+          '<div class="muted small">Sandbox: ' + escapeHtml(t.sandbox_provider || "—") +
+          " · " + escapeHtml(t.isolation_report || "") + "</div>" +
+          (t.log_tail ? '<pre class="block" style="max-height:180px">' + escapeHtml(t.log_tail) + "</pre>" : "") + "</div>";
+      });
+      var applied = (r.changes || []).filter(function (c) { return c.status === "applied" || c.status === "reverted"; });
+      if (applied.length) {
+        html += "<h4>Applied changes (workspace)</h4>";
+        applied.forEach(function (c) {
+          html += '<div style="margin:8px 0"><strong class="mono" style="font-size:13px">' + escapeHtml(c.file_path) + "</strong> " +
+            statusBadge(c.status) + '<div class="diff">' + renderDiff(c.applied_diff || c.diff) + "</div></div>";
+        });
+      }
+      if (r.workspace) {
+        html += '<p class="muted small">Workspace: ' + escapeHtml(r.workspace.status) + "</p>";
+      }
+      if (r.recovery) {
+        html += '<div class="card" style="margin-top:10px">' +
+          "<strong>Verification failed after applying changes.</strong> " +
+          '<span class="muted">Recovery: ' +
+          (r.recovery.taken ? "taken — " + escapeHtml(r.recovery.taken) : "not taken yet") + "</span>";
+        if (r.recovery.fix_replan_available) {
+          html += '<div class="row" style="margin-top:8px">' +
+            '<button class="btn" type="button" id="ws-fix-replan">Request one fix plan</button>' +
+            '<span class="muted small">or restore the checkpoint below (each restore needs its own approval).</span></div>';
+        }
+        html += "</div>";
+      }
+      node.innerHTML = html;
+      var fix = el("ws-fix-replan");
+      if (fix) fix.addEventListener("click", function () {
+        wsApi("/v1/tasks/" + taskId + "/replan", { method: "POST" }).then(function () {
+          wsTaskMsg("Fix plan requested — planning with the failure evidence.", "ok");
+          wsOpenTask(taskId);
+        }).catch(function (e) { wsTaskMsg(detailOf(e, "Fix re-plan failed."), "err"); });
+      });
+    }).catch(function () { /* results surface is best-effort */ });
+  }
+
+  function wsRenderCheckpoints(taskId, task) {
+    var node = el("ws-checkpoints");
+    if (!node) return;
+    wsApi("/v1/tasks/" + taskId + "/checkpoints").then(function (body) {
+      var list = body.data || [];
+      if (!list.length) { node.innerHTML = ""; return; }
+      var html = "<h4>Engineering checkpoints</h4>";
+      list.forEach(function (cp) {
+        html += '<div class="mono" style="font-size:12.5px;margin:6px 0">' +
+          escapeHtml(cp.id.slice(0, 8)) + " · " + escapeHtml(cp.status) +
+          " · " + (cp.files || []).length + " files · manifest " +
+          escapeHtml((cp.manifest_hash || "").slice(0, 12)) + "… · " + escapeHtml(cp.created_at);
+        if (cp.status === "active" && (task.status === "completed" || task.status === "failed")) {
+          html += ' <button class="btn small" type="button" data-ws-restore="' + cp.id + '">Request restore</button>';
+        }
+        html += "</div>";
+      });
+      html += '<p class="muted small">A restore authors a one-action plan and asks for your approval — it never runs silently, and it rolls back only the change set the checkpoint protects.</p>';
+      node.innerHTML = html;
+      Array.prototype.forEach.call(node.querySelectorAll("[data-ws-restore]"), function (btn) {
+        btn.addEventListener("click", function () {
+          var cpId = btn.getAttribute("data-ws-restore");
+          wsApi("/v1/tasks/" + taskId + "/checkpoints/" + cpId + "/restore-request", { method: "POST" }).then(function () {
+            wsTaskMsg("Restore plan created — review it and approve above.", "ok");
+            wsOpenTask(taskId);
+          }).catch(function (e) { wsTaskMsg(detailOf(e, "Restore request failed."), "err"); });
+        });
+      });
+    }).catch(function () { /* checkpoints surface is best-effort */ });
+  }
+
+  // ------------------------------------------------------------------
+  // Event timeline — the persisted audit/event log for the open task.
+  // Polls with after_seq so already-rendered events are not refetched.
+  // ------------------------------------------------------------------
+  function wsRenderEvent(ev) {
+    var payload = "";
+    if (ev.payload && Object.keys(ev.payload).length) {
+      try {
+        payload = JSON.stringify(ev.payload);
+        if (payload.length > 220) payload = payload.slice(0, 220) + "…";
+      } catch (e) { payload = ""; }
+    }
+    var when = "";
+    try { when = new Date(ev.created_at).toLocaleTimeString("en-GB"); } catch (e) { when = ev.created_at || ""; }
+    return '<span class="seq">#' + ev.seq + '</span>' +
+      '<span class="etype">' + escapeHtml(ev.event_type) + "</span>" +
+      (ev.tool_execution_id ? '<span class="badge b-dev">tool execution</span>' : "") +
+      '<span class="epayload">' + escapeHtml(payload) + "</span>" +
+      '<span class="etime">' + escapeHtml(when) + "</span>";
+  }
+
+  function wsLoadEvents() {
+    if (!wsState.taskId) return Promise.resolve();
+    var id = wsState.taskId;
+    return wsApi("/v1/tasks/" + id + "/events?limit=200&after_seq=" + wsState.lastSeq).then(function (body) {
+      var list = el("ws-events-list");
+      if (!list || wsState.taskId !== id) return;
+      var events = body.data || [];
+      if (!events.length && wsState.lastSeq === 0) {
+        list.innerHTML = '<li><span class="muted small">No events recorded yet.</span></li>';
+        return;
+      }
+      if (wsState.lastSeq === 0) list.innerHTML = "";
+      events.forEach(function (ev) {
+        if (ev.seq <= wsState.lastSeq) return;
+        wsState.lastSeq = Math.max(wsState.lastSeq, ev.seq);
+        var li = document.createElement("li");
+        li.innerHTML = wsRenderEvent(ev);
+        list.appendChild(li);
+      });
+    }).catch(function () { /* timeline is best-effort; task view still stands */ });
+  }
+
+  // ------------------------------------------------------------------
+  wsLoadAccount();
+  wsLoadModels();
+  wsLoadProjects().then(wsLoadTasks);
+</script>
+
+</body>
+</html>
