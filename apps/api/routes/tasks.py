@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field
 
 from apps.api.core import customer_repos, quota
 from apps.api.core.config import settings
-from apps.api.core.routing import EXTERNAL_NAME, build_router, planning_pin
+from apps.api.core.routing import EXTERNAL_NAME, LOCAL_NAME, build_router, planning_pin
 from apps.api.core.sandbox import provider_from_settings
 from apps.api.core.task_store import (
     ApprovalRecord,
@@ -190,22 +190,84 @@ def _test_run_view(record: TestRunRecord) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+# Planning is the platform's most failure-exposed model call: a long
+# prompt, a long structured completion, and (today) a pinned free-tier
+# reasoning model whose provider latency routinely exceeds the
+# backend timeout — a single pinned call failing took ALL planning
+# down with ``planner_error`` while other registered models were
+# healthy (diagnosed live 2026-12-09: a 512-token completion from the
+# pinned model took ~45s against a 30s backend timeout, and the
+# router's explicit-pin semantics allow no fallback). Planning
+# therefore walks a candidate chain: the registry pin first (the
+# operative default keeps its primacy, Rev 3.0 §9 traceability is
+# preserved on whichever model actually serves), then the fast
+# Gemini models, then every other registered external backend. A
+# candidate that errors OR returns an empty completion (a reasoning
+# model that burned its budget without emitting text) falls through
+# to the next; planning fails only when every candidate fails.
+_PLANNING_FALLBACK_PREFERENCE = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
+
+
+def _planning_candidates(router: Any, pin: str) -> list[str]:
+    names = list(router.names)
+    ordered: list[str] = []
+    if pin in names:
+        ordered.append(pin)
+    for preferred in _PLANNING_FALLBACK_PREFERENCE:
+        if preferred in names and preferred not in ordered:
+            ordered.append(preferred)
+    for name in names:
+        if name not in ordered and name != LOCAL_NAME:
+            ordered.append(name)
+    return ordered or [pin]
+
+
 def _model_complete(app: Any, prompt: str) -> GenerationResult:
-    """One model call through the gateway (MT1 contract, MT3 pin).
+    """One planning completion through the gateway (MT1 contract, MT3 pin).
 
     Returns the structured result so the planning job can persist the
     serving provider/model onto the plan (traceability, Rev 3.0 §9).
+    The pin is tried first; on failure the planning candidate chain
+    (see above) degrades gracefully across the other registered
+    external backends instead of failing the whole platform's
+    planning on one provider's latency.
     """
     store = getattr(app.state, "task_store", None)
     model_router = build_router(app, settings, store=store)
-    return model_router.generate_request(
-        GenerationRequest.from_prompt(
-            prompt,
-            max_new_tokens=settings.agent_max_new_tokens,
-            temperature=0.2,
-            top_k=None,
-        ),
-        model=planning_pin(app, model_router),
+    pin = planning_pin(app, model_router)
+    request = GenerationRequest.from_prompt(
+        prompt,
+        max_new_tokens=settings.agent_max_new_tokens,
+        temperature=0.2,
+        top_k=None,
+    )
+    failures: dict[str, str] = {}
+    last_result: GenerationResult | None = None
+    for name in _planning_candidates(model_router, pin):
+        try:
+            result = model_router.generate_request(request, model=name)
+        except Exception as exc:  # noqa: BLE001 - one bad candidate must not sink planning
+            failures[name] = str(exc)
+            log.warning("planning_candidate_failed", model=name, error=str(exc))
+            continue
+        if result.completion and result.completion.strip():
+            if failures:
+                result.fallback_used = True
+                result.failed_backends = tuple(failures)
+            return result
+        failures[name] = "empty completion"
+        last_result = result
+        log.warning("planning_candidate_empty", model=name)
+    if last_result is not None:
+        # Every candidate answered but none produced text: hand the
+        # planner the (empty) result so it fails exactly as it would
+        # have before the chain existed — no behaviour invented.
+        return last_result
+    from packages.model_router import NoBackendAvailableError
+
+    raise NoBackendAvailableError(
+        "all planning candidates failed: " + "; ".join(f"{k}: {v}" for k, v in failures.items()),
+        failures,
     )
 
 

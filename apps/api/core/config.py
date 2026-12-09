@@ -430,7 +430,11 @@ class Settings(BaseSettings):
     external_llm_base_url: str | None = None
     external_llm_model: str | None = None
     external_llm_api_key: str | None = None
-    external_llm_timeout: float = 30.0
+    # 90s (raised from 30s on 2026-12-09): free-tier reasoning models
+    # routinely take >30s on planner-sized completions; a 30s budget
+    # made every planning call a timeout. Deployments may still
+    # override via EXTERNAL_LLM_TIMEOUT.
+    external_llm_timeout: float = 90.0
     external_fallback: bool = False
 
     # --- Direct provider adapters (MMIS-003) ---
