@@ -77,10 +77,10 @@ intelligence, AetherMind owns the workflow, permissions and
 verification. Today, generation runs through OpenRouter using the free
 model nvidia/nemotron-3-ultra-550b-a55b (free tier, rate-limited).
 OpenAI, Anthropic Claude, Google Gemini and xAI Grok are the approved
-provider targets, integrated through independent adapters: a Gemini
-adapter (Google AI Studio free tier) is being activated now; direct
-OpenAI, Anthropic and xAI adapters are planned and are added one at a
-time with the owner's API keys. Adaptive routing — picking the best
+provider targets, integrated through independent adapters: Gemini
+(Google AI Studio free tier) and Groq free-tier adapters are built
+and being activated now; direct OpenAI, Anthropic and xAI adapters
+are planned and are added one at a time with the owner's API keys. Adaptive routing — picking the best
 eligible model per task based on capability, cost, latency and
 privacy — is in development. AetherMind's own small custom model is a
 separate research track and is not what powers the product today.
