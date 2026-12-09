@@ -768,7 +768,13 @@ class DatabaseBackend:
         engine = create_async_engine(self._url, pool_pre_ping=True)
         async with engine.begin() as conn:
             await conn.execute(text("SELECT 1"))
-            await conn.run_sync(_metadata.create_all)
+            if _ddl_mode() == "ensure":
+                # Importing the task store registers the Phase 1 tables
+                # on the shared metadata so create_all covers them too
+                # (additive only — create_all never alters or drops).
+                from apps.api.core import task_store as _task_store  # noqa: F401
+
+                await conn.run_sync(_metadata.create_all)
             await conn.run_sync(_ensure_repo_source_column)
         return engine
 
@@ -1749,6 +1755,16 @@ class UserStoreFacade:
     def close(self) -> None:
         with _suppress():
             self.backend.close()
+
+
+def _ddl_mode() -> str:
+    """The configured persistence DDL mode (Technical Spec V3 §4)."""
+    try:
+        from apps.api.core.config import settings as _settings
+
+        return _settings.persistence_ddl_mode
+    except Exception:  # noqa: BLE001 - config must never break boot
+        return "ensure"
 
 
 def build_store(settings: Settings) -> StoreFacade:

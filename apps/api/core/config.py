@@ -119,6 +119,14 @@ class Settings(BaseSettings):
     rate_limit_requests: int = Field(default=100, ge=1)
     rate_limit_window_seconds: int = Field(default=60, ge=1)
 
+    # --- Persistence DDL (Phase 1, Technical Spec V3 §4) ---
+    # "ensure" (default): the legacy create_all path keeps the schema
+    # present, Phase 1 tables included. "migrations": DDL is owned by
+    # Alembic; the app creates nothing. Flipping production to
+    # "migrations" is an operator step that follows the documented
+    # stamp (docs/deployment.md) — never an automatic boot action.
+    persistence_ddl_mode: Literal["ensure", "migrations"] = "ensure"
+
     # --- Monthly quota enforcement (final stage) ---
     # Per-API-key monthly counters for searches and generations, enforced in
     # code against the settled pricing tiers (docs/market-sale.md §2). See

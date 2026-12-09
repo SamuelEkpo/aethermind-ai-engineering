@@ -84,3 +84,31 @@ Optional: external model vars above; `DEVICE=cpu` unless on GPU.
 
 Nothing has been pushed or published. Deployment is blocked only on this
 platform choice (and, for A/B, the account/host details above).
+
+## Phase 1 migrations (Alembic) — stamp-don't-run on production
+
+Technical Spec V3 §4. The chain is `0001_baseline_existing_schema`
+(the twelve pre-Phase-1 tables, frozen DDL), `0002_phase1_object_model`,
+`0003_audit_events`, `0004_seed_model_catalogue`.
+
+- **Fresh databases** (tests, new environments): `alembic upgrade head`
+  builds the full schema. Verified by
+  `tests/unit/test_alembic_migrations.py`.
+- **The existing production database** was created by the legacy
+  `create_all` path, so its pre-existing tables already exist: **stamp,
+  do not upgrade through 0001**:
+
+  1. `alembic stamp 0001` (marks the baseline as applied without
+     running its DDL).
+  2. `alembic upgrade head` (applies 0002–0004: the Phase 1 tables,
+     audit events, and the model catalogue seed).
+  3. Only after the stamp is verified, flip `PERSISTENCE_DDL_MODE` to
+     `migrations` on the API service and redeploy.
+
+  Until that flip, the default `ensure` mode keeps `create_all`
+  behaviour for the pre-existing tables and additionally ensures the
+  Phase 1 tables exist (additive only; nothing is dropped or altered).
+  This stamp/flip sequence is an operator action at a time Samuel
+  chooses — it is **not** part of the Phase 1 code change.
+- `alembic downgrade` is supported for every revision; downgrading
+  0002/0003 drops Phase 1 tables and their data with them.
