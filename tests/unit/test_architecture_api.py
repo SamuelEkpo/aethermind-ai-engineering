@@ -288,6 +288,59 @@ def test_planner_prompt_carries_architecture(api_client: TestClient) -> None:
     assert '"pkg"' in prompt
 
 
+def test_scan_job_completed_despite_post_scan_failure(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (item 10): the snapshot bundle commits before the
+    audit event is recorded. A failure in that post-scan step used
+    to flip the job to ``failed`` with a NULL snapshot_id even
+    though the snapshot was already served. The job must stay
+    ``completed`` WITH its snapshot_id."""
+    from packages.agent_engine import architecture_service
+
+    def _boom(*_args: Any, **_kwargs: Any) -> None:
+        raise RuntimeError("audit store unavailable")
+
+    monkeypatch.setattr(architecture_service.audit_writer, "record_event", _boom)
+    key = _user_key(api_client, "postscan@example.com")
+    project_id, _link_id = _setup_project(api_client, key)
+    job = _scan(api_client, key, project_id)
+    assert job["status"] == "completed", job
+    assert job["snapshot_id"]
+    assert not job["error"]
+    view = api_client.get(
+        f"/v1/projects/{project_id}/architecture", headers=_h(key)
+    ).json()
+    assert view["snapshot"]["id"] == job["snapshot_id"]
+
+
+def test_scan_job_failure_records_real_error(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (item 10): a forced scan failure leaves a failed
+    job whose error is never empty — even when the exception itself
+    stringifies to ``""``."""
+    from packages.agent_engine import architecture_service
+
+    def _fail(*_args: Any, **_kwargs: Any) -> None:
+        raise Exception()  # noqa: BLE001 - deliberately message-less
+
+    monkeypatch.setattr(architecture_service, "scan_repository", _fail)
+    key = _user_key(api_client, "failscan@example.com")
+    project_id, _link_id = _setup_project(api_client, key)
+    posted = api_client.post(
+        f"/v1/projects/{project_id}/architecture/scan", json={}, headers=_h(key)
+    )
+    assert posted.status_code == 202, posted.text
+    job = api_client.get(
+        f"/v1/projects/{project_id}/architecture/jobs/{posted.json()['id']}",
+        headers=_h(key),
+    ).json()
+    assert job["status"] == "failed", job
+    assert job["error"], job
+    assert job["snapshot_id"] is None
+
+
 def test_cross_tenant_404s(api_client: TestClient) -> None:
     key = _user_key(api_client, "owner@example.com")
     other = _user_key(api_client, "intruder@example.com")

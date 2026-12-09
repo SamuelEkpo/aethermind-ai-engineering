@@ -188,6 +188,24 @@ def test_user_key_full_lifecycle(client: TestClient) -> None:
     assert again.status_code == 404
 
 
+def test_models_catalogue_accepts_session_jwt(client: TestClient) -> None:
+    """Regression (2026-12-09 login loop): GET /v1/models must accept
+    a valid session JWT — the workspace loads it with the JWT on page
+    load, and the old API-key-only 401 there wiped the browser
+    session and bounced the user to login. An invalid JWT still
+    401s, and the JWT exemption is scoped to that one read: other
+    data endpoints stay API-key-only."""
+    body = _register(client, "models-jwt@example.com")
+    token = body["access_token"]
+    ok = client.get("/v1/models", headers=_bearer(token))
+    assert ok.status_code == 200, ok.text
+    assert "models" in ok.json()
+    bad = client.get("/v1/models", headers=_bearer(token + "tampered"))
+    assert bad.status_code == 401, bad.text
+    scoped = client.get("/v1/projects", headers=_bearer(token))
+    assert scoped.status_code == 401, scoped.text
+
+
 def test_env_keys_still_work_unchanged(client: TestClient) -> None:
     # Samuel's env-configured key path is untouched by the accounts feature.
     assert client.get("/v1/usage", headers={"X-API-Key": USER_KEY_ENV}).status_code == 200

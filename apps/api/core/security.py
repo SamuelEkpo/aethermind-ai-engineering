@@ -18,6 +18,9 @@ Design (see docs/production-readiness.md §1–§2):
   env-configured keys; the middleware consults the user store only when
   no env hash matches, and records the key owner's tier on the request
   so quota enforcement prices the key by its account's tier.
+- One dual-credential read: ``GET /v1/models`` (the model catalogue)
+  also accepts a valid session JWT — it is a read-only catalogue the
+  workspace loads on page load, and a valid JWT must never 401 there.
 - Public routes: everything outside ``/v1`` — ``/health`` (liveness),
   ``/health/ready`` (readiness; deliberately public so load balancers and
   uptime monitors can poll it — it exposes only coarse dependency status,
@@ -75,6 +78,19 @@ def _is_auth_path(path: str) -> bool:
     return path == "/v1/auth" or path.startswith("/v1/auth/")
 
 
+def _is_models_catalogue_path(path: str, method: str) -> bool:
+    """GET /v1/models — the model catalogue/status read.
+
+    The workspace's model strip loads this with the session JWT on
+    page load. It is a read-only catalogue (no user data), so a valid
+    JWT is accepted as well as an API key: a valid JWT must never
+    401 here (that 401 is what wiped sessions and caused the
+    login redirect loop fixed 2026-12-09). Deliberately one exact
+    path + method, like the assistant exemption below.
+    """
+    return path == "/v1/models" and method.upper() == "GET"
+
+
 def _is_assistant_path(path: str) -> bool:
     """The public landing-page assistant (POST /v1/assistant/ask only).
 
@@ -119,6 +135,15 @@ class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
             response.headers[AUTH_DISABLED_HEADER] = "disabled"
             return response
 
+        # Model catalogue: a valid session JWT is an accepted
+        # credential too (see _is_models_catalogue_path). An invalid
+        # or absent JWT falls through to the API-key check below.
+        if _is_models_catalogue_path(request.url.path, request.method):
+            user = self._match_session_jwt(request)
+            if user is not None:
+                request.state.user_id = user
+                return await call_next(request)
+
         presented = request.headers.get(API_KEY_HEADER)
         if not presented:
             return _unauthorized("Missing API key. Provide your key in the X-API-Key header.")
@@ -147,6 +172,21 @@ class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
 
         log.warning("api_key_rejected", path=request.url.path)
         return _unauthorized("Invalid API key.")
+
+    @staticmethod
+    def _match_session_jwt(request: Request) -> str | None:
+        """Validate the Bearer session JWT; returns the user id or None.
+
+        Uses the same validation as the /v1/auth/* surface (signature,
+        expiry, active user, session-invalidation cutoff). Any failure
+        reads as "no JWT", never as an allow or a 500.
+        """
+        try:
+            from apps.api.core.auth import get_current_user
+
+            return get_current_user(request).id
+        except Exception:  # noqa: BLE001 - invalid/absent JWT falls through
+            return None
 
     @staticmethod
     def _match_user_key(request: Request, presented_hash: str) -> tuple[str, str, str] | None:

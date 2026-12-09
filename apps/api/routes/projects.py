@@ -436,6 +436,23 @@ async def _run_scan_job(
         )
     except Exception as exc:  # noqa: BLE001 - run_scan marks the job itself
         log.warning("architecture_scan_job_crashed", job_id=job_id, error=repr(exc))
+        # run_scan finalises its own job row for every failure inside
+        # the scan; a crash reaching here happened outside that
+        # handling (e.g. the initial status update). If the job is
+        # still non-terminal, close it out as failed with a real,
+        # non-empty error instead of leaving it queued/running.
+        try:
+            job = store.get_architecture_job(owner_user_id, job_id)
+            if job is not None and job.status not in ("completed", "failed"):
+                store.update_architecture_job(
+                    job_id,
+                    {
+                        "status": "failed",
+                        "error": (str(exc).strip() or repr(exc))[:500],
+                    },
+                )
+        except Exception:  # noqa: BLE001 - never mask the original crash
+            log.warning("architecture_scan_crash_unrecorded", job_id=job_id)
 
 
 def _schedule_scan(

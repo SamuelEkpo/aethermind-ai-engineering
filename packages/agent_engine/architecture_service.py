@@ -149,6 +149,14 @@ def planner_architecture_summary(snapshot: ArchitectureSnapshotRecord) -> str:
     return json.dumps(compact, sort_keys=True)
 
 
+def _error_text(exc: BaseException) -> str:
+    """A failure message that is never empty: some exceptions
+    (timeouts, driver errors) stringify to ``""``, which is how the
+    2026-12-09 sweep found failed jobs carrying an empty error."""
+    text = str(exc).strip() or repr(exc).strip() or type(exc).__name__
+    return text[:500]
+
+
 def run_scan(
     store: TaskStore,
     *,
@@ -160,8 +168,18 @@ def run_scan(
 ) -> ArchitectureSnapshotRecord | None:
     """Execute one scan job end to end. Returns the snapshot, or
     None after marking the job failed (the error is on the job row
-    and in the log — never a fabricated snapshot)."""
+    and in the log — never a fabricated snapshot).
+
+    Bookkeeping contract: the snapshot bundle commits in its own
+    transaction, so the job is marked ``completed`` (with
+    ``snapshot_id``) immediately after the bundle lands — BEFORE any
+    post-scan step. Audit recording and the Project DNA refresh are
+    best-effort follow-ups: a failure in either is logged but can
+    never flip a scan whose snapshot is already served to
+    ``failed`` (the pre-fix lifecycle did exactly that, and the
+    failure update also dropped ``snapshot_id``)."""
     store.update_architecture_job(job_id, {"status": "running", "error": None})
+    snapshot: ArchitectureSnapshotRecord | None = None
     try:
         previous_snapshot = store.get_latest_architecture_snapshot(
             owner_user_id, project.id, link.id
@@ -231,6 +249,39 @@ def run_scan(
         snapshot = store.create_architecture_snapshot_bundle(
             snapshot=snapshot_values, symbols=symbol_rows, edges=edge_rows
         )
+        # The snapshot is committed and servable from this point:
+        # finalise the job FIRST, with the snapshot id, so no later
+        # step can misreport this scan as failed.
+        store.update_architecture_job(
+            job_id,
+            {"status": "completed", "snapshot_id": snapshot.id, "error": None},
+        )
+    except Exception as exc:  # noqa: BLE001 - the job row carries the failure
+        log.warning(
+            "architecture_scan_failed",
+            project_id=project.id,
+            job_id=job_id,
+            error=repr(exc),
+        )
+        failure: dict[str, Any] = {"status": "failed", "error": _error_text(exc)}
+        if snapshot is not None:
+            # The snapshot bundle landed before the failure (e.g. the
+            # completion update itself failed): record which snapshot
+            # the scan produced rather than leaving NULL.
+            failure["snapshot_id"] = snapshot.id
+        try:
+            store.update_architecture_job(job_id, failure)
+        except Exception:  # noqa: BLE001 - never mask the real scan error
+            log.warning(
+                "architecture_scan_failure_unrecorded",
+                project_id=project.id,
+                job_id=job_id,
+                error=repr(exc),
+            )
+        return None
+    # Post-completion steps are best-effort: neither may touch the
+    # job's terminal state now that the snapshot is served.
+    try:
         audit_writer.record_event(
             store,
             owner_user_id=owner_user_id,
@@ -249,34 +300,35 @@ def run_scan(
                 "edge_count": snapshot.edge_count,
             },
         )
-        store.update_architecture_job(
-            job_id, {"status": "completed", "snapshot_id": snapshot.id}
+    except Exception as exc:  # noqa: BLE001 - audit loss must not fail a scan
+        log.warning(
+            "architecture_scan_audit_failed",
+            project_id=project.id,
+            job_id=job_id,
+            error=repr(exc),
         )
+    try:
         # Project DNA's architecture section reads the graph from the
         # latest snapshot; refresh is best-effort by DNA's own design.
         dna_module.refresh_project_dna(
             store, owner_user_id=owner_user_id, project_id=project.id, repo=repo
         )
-        log.info(
-            "architecture_scan_completed",
-            project_id=project.id,
-            snapshot_id=snapshot.id,
-            version=snapshot.version,
-            files_reparsed=outcome.files_reparsed,
-            files_carried=outcome.files_carried,
-        )
-        return snapshot
-    except Exception as exc:  # noqa: BLE001 - the job row carries the failure
+    except Exception as exc:  # noqa: BLE001 - DNA loss must not fail a scan
         log.warning(
-            "architecture_scan_failed",
+            "architecture_scan_dna_failed",
             project_id=project.id,
             job_id=job_id,
             error=repr(exc),
         )
-        store.update_architecture_job(
-            job_id, {"status": "failed", "error": str(exc)[:500]}
-        )
-        return None
+    log.info(
+        "architecture_scan_completed",
+        project_id=project.id,
+        snapshot_id=snapshot.id,
+        version=snapshot.version,
+        files_reparsed=outcome.files_reparsed,
+        files_carried=outcome.files_carried,
+    )
+    return snapshot
 
 
 __all__ = ["planner_architecture_summary", "run_scan"]

@@ -528,7 +528,7 @@
 
 <footer>
   <div class="wrap">© 2026 AetherMind — built by Samuel Ekpo. ·
-    <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> ·
+    <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refund.html">Refund Policy</a> ·
     <a href="status.html">Status</a> · <a href="changelog.html">Changelog</a> ·
     <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20support">Support</a></div>
 </footer>
@@ -569,7 +569,11 @@
     options = options || {};
     options.headers = options.headers || {};
     return fetch(API + path, options).then(function (res) {
-      if (res.status === 401 && options.jwt) {
+      // Only a 401 from the auth surface itself means the session is
+      // dead. A 401 from a data endpoint (e.g. an API-key-only route
+      // reached with the JWT) is an ordinary error — it must never
+      // wipe the session or bounce to login (2026-12-09 loop fix).
+      if (res.status === 401 && options.jwt && path.indexOf("/v1/auth/") === 0) {
         clearSession();
         location.replace("login.html");
         throw new Error("session expired");
