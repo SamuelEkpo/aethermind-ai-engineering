@@ -8,24 +8,24 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0b0d10; --panel:#111419; --panel2:#0b0e12;
-    --line:#262c35; --line2:#2b323d;
-    --text:#f2f0e9; --muted:#9aa0a8; --faint:#6d747e;
-    --teal:#0e7c6f; --teal-dark:#0a665c; --teal-bright:#2dd4bf; --teal-soft:#5eead4;
-    --amber:#e8a317;
-    --err:#f87171; --err-dim:rgba(248,113,113,.12);
+    --bg:#050816; --panel:rgba(13,18,38,.84); --panel2:rgba(3,7,24,.55);
+    --line:rgba(148,163,184,.24); --line2:rgba(148,163,184,.42);
+    --text:#f4f7ff; --muted:#aeb9d4; --faint:#74809c;
+    --teal:#38bdf8; --teal-dark:#6d28d9; --teal-bright:#38bdf8; --teal-soft:#7dd3fc;
+    --amber:#fbbf24;
+    --err:#fb7185; --err-dim:rgba(251,113,133,.12);
     --ok:#34d399; --ok-dim:rgba(52,211,153,.12);
-    --font-display:"Bricolage Grotesque", system-ui, sans-serif;
-    --font-body:"Manrope", system-ui, sans-serif;
+    --font-display:"Inter", system-ui, sans-serif;
+    --font-body:"Inter", system-ui, sans-serif;
     --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --radius:14px;
+    --radius:16px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{background:var(--bg);color:var(--text);
+  body{background:radial-gradient(circle at 12% -10%,rgba(124,58,237,.52),transparent 34%),radial-gradient(circle at 88% 0%,rgba(14,165,233,.42),transparent 34%),radial-gradient(circle at 55% 110%,rgba(236,72,153,.22),transparent 38%),#050816;background-attachment:fixed;color:var(--text);
     font-family:var(--font-body);
     line-height:1.6;-webkit-font-smoothing:antialiased}
   a{color:var(--teal-soft)}
@@ -33,42 +33,42 @@
   .split{display:flex;min-height:100vh}
 
   /* ---------- left visual panel (AI figure, Corvo-style) ---------- */
-  .visual{position:relative;flex:1.15;overflow:hidden;isolation:isolate;background:#0b0d10}
+  .visual{position:relative;flex:1.15;overflow:hidden;isolation:isolate;background:#050816}
   .visual-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
     object-position:64% center;z-index:0}
   .visual::before{content:"";position:absolute;inset:0;z-index:1;
-    background:linear-gradient(200deg, rgba(7,8,10,.10) 30%, rgba(7,8,10,.55) 62%, rgba(7,8,10,.94) 100%)}
+    background:linear-gradient(200deg, rgba(3,5,26,.10) 30%, rgba(3,5,26,.55) 62%, rgba(3,5,26,.94) 100%)}
   .glow{position:absolute;border-radius:50%;filter:blur(70px);z-index:1;opacity:.35}
-  .glow.a{width:420px;height:420px;left:-120px;top:16%;background:#0e7c6f;
+  .glow.a{width:420px;height:420px;left:-120px;top:16%;background:#7c3aed;
     animation:drift 16s ease-in-out infinite alternate}
-  .glow.b{width:340px;height:340px;right:-80px;bottom:22%;background:#e8a317;opacity:.18;
+  .glow.b{width:340px;height:340px;right:-80px;bottom:22%;background:#0ea5e9;opacity:.3;
     animation:drift 20s ease-in-out infinite alternate-reverse}
   @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(56px,-34px) scale(1.12)}}
   .waves{display:none}
   .visual-inner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
     justify-content:space-between;padding:34px 42px 44px}
-  .brand{font-weight:800;font-size:1.25rem;letter-spacing:.02em;color:#fff;
+  .brand{font-weight:800;font-size:1.25rem;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#93c5fd,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;
     text-decoration:none;font-family:var(--font-display)}
   .brand span{color:var(--teal-bright)} .brand .dot{color:var(--amber)}
   .visual-copy{max-width:520px;animation:rise .7s cubic-bezier(.22,1,.36,1) both}
   .live-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);
     font-size:.66rem;font-weight:600;letter-spacing:.15em;color:var(--teal-soft);
-    border:1px solid rgba(94,234,212,.45);background:rgba(9,24,22,.6);
+    border:1px solid rgba(56,189,248,.45);background:rgba(3,7,24,.6);
     padding:6px 11px;border-radius:999px;margin-bottom:16px}
   .live-badge i{width:7px;height:7px;border-radius:50%;background:var(--teal-bright);
     animation:pulse 2s infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(45,212,191,.45)}50%{box-shadow:0 0 0 6px rgba(45,212,191,0)}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,.45)}50%{box-shadow:0 0 0 6px rgba(56,189,248,0)}}
   .visual-copy h2{font-family:var(--font-display);font-size:clamp(2rem,3.6vw,3.1rem);
     line-height:1.1;letter-spacing:-.01em;color:#fff;margin-bottom:14px}
   .visual-copy h2 .t{color:var(--teal-bright)} .visual-copy h2 .a{color:var(--amber)}
-  .visual-copy p{color:#d6d3c8;font-size:1.02rem;font-weight:500;max-width:440px}
+  .visual-copy p{color:#c3cbdf;font-size:1.02rem;font-weight:500;max-width:440px}
   .visual-points{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
   .visual-points li{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;
-    font-weight:600;color:#ece9df}
+    font-weight:600;color:#e6ebf7}
   .visual-points svg{width:18px;height:18px;flex:none;margin-top:2px}
 
   /* ---------- right form panel ---------- */
-  .formside{flex:1;display:flex;flex-direction:column;background:var(--panel)}
+  .formside{flex:1;display:flex;flex-direction:column;background:var(--panel);backdrop-filter:blur(18px)}
   .formwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:44px 28px}
   .formcol{width:100%;max-width:430px;animation:rise .6s cubic-bezier(.22,1,.36,1) both}
   @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
@@ -77,19 +77,19 @@
   .tabs button{flex:1;padding:10px;border-radius:9px;border:none;
     background:transparent;color:var(--muted);font-weight:800;font-size:.95rem;cursor:pointer;
     font-family:var(--font-body);transition:background .25s,color .25s}
-  .tabs button.on{background:var(--teal);color:#fff}
+  .tabs button.on{background:linear-gradient(90deg,#0284c7,#7c3aed);color:#fff}
   h1{font-family:var(--font-display);font-size:2rem;letter-spacing:-.01em;margin-bottom:6px;color:#fff}
   .sub{color:var(--muted);font-size:.97rem;font-weight:500;margin-bottom:24px}
-  label{display:block;font-size:.86rem;font-weight:700;color:#d8d5cb;margin:16px 0 7px;letter-spacing:.02em}
+  label{display:block;font-size:.86rem;font-weight:700;color:#dbe2f2;margin:16px 0 7px;letter-spacing:.02em}
   .field{position:relative}
   input[type=email],input[type=password],input[type=text]{width:100%;padding:13px 15px;
     border-radius:12px;border:1.5px solid var(--line2);background:var(--panel2);color:#fff;
     font-size:1rem;font-family:var(--font-body);transition:border-color .2s,box-shadow .2s}
-  input::placeholder{color:#6d747e}
-  input:focus{outline:none;border-color:var(--teal-bright);box-shadow:0 0 0 4px rgba(45,212,191,.16)}
+  input::placeholder{color:#74809c}
+  input:focus{outline:none;border-color:var(--teal-bright);box-shadow:0 0 0 4px rgba(56,189,248,.18)}
   .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;
     background:transparent;cursor:pointer;font-size:1.05rem;line-height:1;padding:6px;
-    color:#8b929c}
+    color:#8b98b8}
   .rowline{display:flex;align-items:center;justify-content:space-between;margin-top:14px;
     font-size:.9rem}
   .remember{display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer;
@@ -98,10 +98,10 @@
   .forgot{color:var(--teal-soft);text-decoration:none;font-weight:700}
   .forgot:hover{text-decoration:underline}
   .btn{width:100%;margin-top:24px;padding:14px 24px;border-radius:12px;font-weight:800;
-    font-size:1.02rem;border:none;background:var(--teal);color:#fff;cursor:pointer;
+    font-size:1.02rem;border:none;background:linear-gradient(90deg,#0284c7,#7c3aed);color:#fff;cursor:pointer;
     font-family:var(--font-body);transition:background .2s,transform .15s;
-    box-shadow:0 12px 28px rgba(14,124,111,.35)}
-  .btn:hover{background:var(--teal-dark)}
+    box-shadow:0 12px 28px rgba(56,189,248,.32)}
+  .btn:hover{background:linear-gradient(90deg,#0369a1,#6d28d9)}
   .btn:active{transform:scale(.985)}
   .btn[disabled]{opacity:.55;cursor:wait}
   .social{display:none;margin-top:22px}
@@ -112,8 +112,8 @@
   #social-buttons{display:flex;gap:12px;flex-wrap:wrap}
   .sbtn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:9px;
     padding:12px 16px;border-radius:12px;font-weight:800;text-decoration:none;color:var(--text);
-    background:#171c23;border:1.5px solid var(--line2);transition:border-color .2s,background .2s}
-  .sbtn:hover{border-color:var(--teal-bright);background:#1b212a}
+    background:rgba(255,255,255,.055);border:1.5px solid var(--line2);transition:border-color .2s,background .2s}
+  .sbtn:hover{border-color:var(--teal-bright);background:rgba(255,255,255,.1)}
   .sbtn svg{width:19px;height:19px;flex:none}
   .msg{display:none;border-radius:10px;padding:12px 14px;font-size:.92rem;margin-top:18px}
   .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
@@ -155,9 +155,9 @@
         <p>Code intelligence for your own repositories — search, generation
            and a coding agent that proposes review-ready patches, behind one API.</p>
         <ul class="visual-points">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Semantic search across every file you connect</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Patches built &amp; tested in an isolated sandbox</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#e8a317" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Pull requests only — never a push to your main branch</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Semantic search across every file you connect</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Patches built &amp; tested in an isolated sandbox</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Pull requests only — never a push to your main branch</li>
         </ul>
       </div>
     </div>

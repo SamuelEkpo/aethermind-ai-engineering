@@ -6,25 +6,28 @@
 <title>Privacy Policy — AetherMind</title>
 <meta name="description" content="How AetherMind collects, uses and protects your data — including exactly what happens to your code.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
-    --line:#232a30; --line2:#2d363e;
-    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
-    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
-    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
-    --radius:12px;
+    --bg:#050816; --bg2:rgba(3,7,24,.6); --panel:rgba(13,18,38,.78); --panel2:rgba(255,255,255,.055);
+    --line:rgba(148,163,184,.24); --line2:rgba(148,163,184,.42);
+    --text:#f4f7ff; --muted:#aeb9d4; --faint:#74809c;
+    --emerald:#38bdf8; --emerald2:#7dd3fc; --emerald-dim:rgba(56,189,248,.13);
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:16px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  body{background:radial-gradient(circle at 12% -10%,rgba(124,58,237,.52),transparent 34%),radial-gradient(circle at 88% 0%,rgba(14,165,233,.42),transparent 34%),radial-gradient(circle at 55% 110%,rgba(236,72,153,.22),transparent 38%),#050816;background-attachment:fixed;color:var(--text);
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     line-height:1.65;-webkit-font-smoothing:antialiased}
   a{color:var(--emerald2)}
   .wrap{max-width:860px;margin:0 auto;padding:0 20px}
-  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
+  header{position:sticky;top:0;background:rgba(5,8,22,.82);backdrop-filter:blur(14px);
     border-bottom:1px solid var(--line);z-index:10}
   .nav{max-width:1120px;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:16px;flex-wrap:wrap;margin:0 auto}
-  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:-.02em;text-decoration:none;font-family:"Inter",system-ui,sans-serif;background:linear-gradient(90deg,#fff,#93c5fd,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
   .brand span{color:var(--emerald2)} .brand .dot{color:var(--emerald)}
   .nav nav{display:flex;gap:18px;flex-wrap:wrap}
   .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}

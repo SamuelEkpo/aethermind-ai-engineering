@@ -6,28 +6,34 @@
 <title>Dashboard — AetherMind</title>
 <meta name="description" content="Your AetherMind account: API keys, repositories and monthly usage.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0a0c0e; --bg2:#0e1114; --panel:#12161a; --panel2:#171c21;
-    --line:#232a30; --line2:#2d363e;
-    --text:#e8ecef; --muted:#9aa7b1; --faint:#6b7885;
-    --emerald:#10b981; --emerald2:#34d399; --emerald-dim:rgba(16,185,129,.12);
-    --warn:#fbbf24; --warn-dim:rgba(251,191,36,.12);
-    --err:#f87171; --err-dim:rgba(248,113,113,.12);
-    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
-    --radius:12px;
+    --bg:#050816; --bg2:rgba(3,7,24,.6); --panel:rgba(13,18,38,.78); --panel2:rgba(255,255,255,.055);
+    --line:rgba(148,163,184,.24); --line2:rgba(148,163,184,.42);
+    --text:#f4f7ff; --muted:#aeb9d4; --faint:#74809c;
+    --emerald:#38bdf8; --emerald2:#7dd3fc; --emerald-dim:rgba(56,189,248,.13);
+    --green:#34d399; --green-dim:rgba(52,211,153,.12);
+    --warn:#fbbf24; --warn-dim:rgba(251,191,36,.13);
+    --err:#fb7185; --err-dim:rgba(251,113,133,.12);
+    --surface2:rgba(3,7,24,.62);
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --radius:16px;
+    --shadow:0 18px 50px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  body{background:radial-gradient(circle at 12% -10%,rgba(124,58,237,.52),transparent 34%),radial-gradient(circle at 88% 0%,rgba(14,165,233,.42),transparent 34%),radial-gradient(circle at 55% 110%,rgba(236,72,153,.22),transparent 38%),#050816;background-attachment:fixed;color:var(--text);
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     line-height:1.6;-webkit-font-smoothing:antialiased}
   a{color:var(--emerald2)}
   .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
   .mono{font-family:var(--mono)}
-  header{position:sticky;top:0;background:rgba(10,12,14,.94);backdrop-filter:blur(8px);
+  header{position:sticky;top:0;background:rgba(5,8,22,.82);backdrop-filter:blur(14px);
     border-bottom:1px solid var(--line);z-index:10}
   .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px;flex-wrap:wrap}
-  .brand{font-weight:800;font-size:1.22rem;letter-spacing:.2px;color:var(--text);text-decoration:none;font-family:var(--mono)}
+  .brand{font-weight:800;font-size:1.22rem;letter-spacing:-.02em;text-decoration:none;font-family:"Inter",system-ui,sans-serif;background:linear-gradient(90deg,#fff,#93c5fd,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
   .brand span{color:var(--emerald2)}
   .brand .dot{color:var(--emerald)}
   .nav nav{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
@@ -46,7 +52,7 @@
   .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
   .stat span{color:var(--faint);font-size:.78rem;text-transform:uppercase;letter-spacing:.5px}
   .stat b{display:block;font-size:1.5rem;font-family:var(--mono);margin-top:4px}
-  .stat .bar{height:8px;border-radius:99px;background:#20262b;overflow:hidden;margin-top:10px}
+  .stat .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
   .stat .bar i{display:block;height:100%;background:var(--emerald)}
   .stat small{color:var(--muted)}
   table{width:100%;border-collapse:collapse;background:var(--panel);
@@ -58,7 +64,7 @@
   .btn{display:inline-block;padding:10px 20px;border-radius:9px;text-decoration:none;
     font-weight:600;font-size:.94rem;border:1px solid var(--line2);color:var(--text);
     background:var(--panel2);cursor:pointer}
-  .btn.primary{background:var(--emerald);border-color:var(--emerald);color:#04150d}
+  .btn.primary{background:linear-gradient(90deg,#0284c7,#7c3aed);border-color:transparent;color:#fff;box-shadow:0 8px 24px rgba(56,189,248,.25)}
   .btn.small{padding:6px 14px;font-size:.86rem}
   .btn.danger{border-color:var(--err);color:var(--err);background:transparent}
   .btn:hover{filter:brightness(1.13)}
@@ -80,10 +86,10 @@
   textarea,select{width:100%;padding:11px 14px;border-radius:9px;border:1px solid var(--line2);
     background:var(--bg2);color:var(--text);font-size:.98rem;font-family:inherit}
   textarea:focus,select:focus{outline:2px solid var(--emerald);outline-offset:1px;border-color:var(--emerald)}
-  .diff{background:#0a0f0d;border:1px solid var(--line);border-radius:9px;padding:12px 14px;
+  .diff{background:rgba(2,6,23,.78);border:1px solid var(--line);border-radius:9px;padding:12px 14px;
     overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.5;white-space:pre;margin:8px 0}
-  .diff .add{color:#34d399;background:rgba(16,185,129,.08);display:block}
-  .diff .del{color:#f87171;background:rgba(248,113,113,.08);display:block}
+  .diff .add{color:#34d399;background:rgba(52,211,153,.1);display:block}
+  .diff .del{color:#fb7185;background:rgba(251,113,133,.1);display:block}
   .diff .hunk{color:#7dd3fc;display:block}
   .diff .meta{color:var(--faint);display:block}
   .diff .ctx{display:block;color:var(--muted)}
@@ -91,26 +97,33 @@
     padding:0 8px;font-size:.72rem;font-family:var(--mono)}
   .badge-pub{border:1px solid var(--line2);color:var(--muted);border-radius:99px;
     padding:0 8px;font-size:.72rem;font-family:var(--mono)}
-  .buildlog{background:#0a0f0d;border:1px solid var(--line);border-radius:9px;padding:12px 14px;
+  .buildlog{background:rgba(2,6,23,.78);border:1px solid var(--line);border-radius:9px;padding:12px 14px;
     overflow:auto;max-height:260px;font-family:var(--mono);font-size:.78rem;white-space:pre-wrap;
     color:var(--muted);margin-top:8px}
   #gpay-button{min-height:48px;margin-top:10px}
   .msg{display:none;border-radius:9px;padding:12px 14px;font-size:.92rem;margin-top:16px}
   .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
-  .msg.ok{display:block;background:var(--emerald-dim);border:1px solid var(--emerald);color:#a7f3d0}
-  pre.snippet{background:#0a0f0d;border:1px solid var(--line);border-radius:9px;
+  .msg.ok{display:block;background:var(--green-dim);border:1px solid var(--green);color:#a7f3d0}
+  pre.snippet{background:rgba(2,6,23,.78);border:1px solid var(--line);border-radius:9px;
     padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;
     color:var(--emerald2);margin:10px 0;white-space:pre}
   .danger-zone{border:1px solid var(--err);border-radius:var(--radius);padding:24px}
   .empty{color:var(--muted);background:var(--panel);border:1px dashed var(--line2);
     border-radius:var(--radius);padding:22px}
-  .newkey{display:none;background:#0d1117;border:1px solid var(--emerald);border-radius:var(--radius);
+  .newkey{display:none;background:rgba(3,7,24,.62);border:1px solid var(--emerald);border-radius:var(--radius);
     padding:18px;margin-top:18px;font-family:var(--mono);font-size:.9rem;word-break:break-all}
   .newkey.show{display:block}
   .newkey b{color:var(--warn)}
   .revoked{color:var(--faint);text-decoration:line-through}
-  .status-live{color:var(--emerald2);font-weight:600}
+  .status-live{color:var(--green);font-weight:600}
   footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+
+  /* ---------- Aurora glass panels + Phase 1 plan/approval ---------- */
+  .card,.stat,.danger-zone,.empty{backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+  table{backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+  #pt-plan{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:16px;
+    background:linear-gradient(145deg,rgba(124,58,237,.08),rgba(255,255,255,.04));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 </style>
 </head>
 <body>

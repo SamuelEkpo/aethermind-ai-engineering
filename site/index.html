@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
+<meta name="color-scheme" content="dark" />
 <meta name="description" content="AetherMind is a hybrid AI software engineering platform: code intelligence and repository search over your own code, a coding agent that plans, patches, sandbox-tests and opens PRs, behind one API. Live now.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AetherMind">
@@ -17,47 +17,33 @@
 <title>AetherMind — AI Software Engineering &amp; Programming Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root{
-    --bg:#f4f2ec;
-    --bg-2:#ece9e0;
-    --surface:#ffffff;
-    --surface-2:#f8f6f0;
-    --ink:#14161a;
-    --ink-2:#3d4149;
-    --muted:#6b7078;
-    --line:#ddd8cb;
-    --teal:#0e7c6f;
-    --teal-bright:#14b8a6;
-    --amber:#b7791f;
-    --amber-bright:#e8a317;
-    --hero-bg:#0b0d10;
+    --bg:#050816;
+    --bg-2:rgba(13,18,38,.55);
+    --surface:rgba(13,18,38,.78);
+    --surface-2:rgba(255,255,255,.055);
+    --ink:#f4f7ff;
+    --ink-2:#c3cbdf;
+    --muted:#aeb9d4;
+    --line:rgba(148,163,184,.24);
+    --teal:#38bdf8;
+    --teal-bright:#7dd3fc;
+    --amber:#fbbf24;
+    --amber-bright:#fde68a;
+    --hero-bg:#050816;
     --radius:18px;
-    --font-display:"Bricolage Grotesque", system-ui, sans-serif;
-    --font-body:"Manrope", system-ui, sans-serif;
+    --font-display:"Inter", system-ui, sans-serif;
+    --font-body:"Inter", system-ui, sans-serif;
     --font-mono:"JetBrains Mono", ui-monospace, monospace;
+    --shadow:0 18px 50px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06);
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0e1013;
-      --bg-2:#12151a;
-      --surface:#171a1f;
-      --surface-2:#1c2026;
-      --ink:#f2f0e9;
-      --ink-2:#c9ccd1;
-      --muted:#9aa0a8;
-      --line:#2a2e35;
-      --teal:#2dd4bf;
-      --teal-bright:#2dd4bf;
-      --amber:#e8a317;
-      --amber-bright:#e8a317;
-    }
-  }
+  /* Aurora is a dark theme in both colour-scheme modes. */
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{animation:none!important; transition:none!important} }
-  body{margin:0; font-family:var(--font-body); background:var(--bg); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased}
+  body{margin:0; font-family:var(--font-body); background:radial-gradient(circle at 12% -10%,rgba(124,58,237,.52),transparent 34%),radial-gradient(circle at 88% 0%,rgba(14,165,233,.42),transparent 34%),radial-gradient(circle at 55% 110%,rgba(236,72,153,.22),transparent 38%),#050816; background-attachment:fixed; color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased}
   img{max-width:100%; display:block}
   a{color:inherit}
   button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]){min-height:2.75rem}
@@ -68,8 +54,8 @@
   /* ---------- top bar ---------- */
   .topbar{position:sticky; top:0; z-index:50; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--line)}
   .topbar-in{display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:60px}
-  .brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:800; font-size:1.15rem; letter-spacing:.02em; text-decoration:none}
-  .brand-mark{width:34px; height:34px; border-radius:9px; background:#0b0d10; display:grid; place-items:center; flex:none}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:800; font-size:1.15rem; letter-spacing:-.02em; text-decoration:none; background:linear-gradient(90deg,#fff,#93c5fd,#c4b5fd); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .brand-mark{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#7c3aed,#06b6d4); box-shadow:0 0 24px rgba(124,58,237,.5); display:grid; place-items:center; flex:none}
   .brand-mark svg{width:20px; height:20px}
   .brand small{font-family:var(--font-mono); font-weight:600; font-size:.62rem; letter-spacing:.14em; color:var(--teal); border:1.5px solid var(--teal); border-radius:999px; padding:3px 8px; margin-left:4px}
   .topnav{display:flex; gap:4px}
@@ -84,30 +70,30 @@
   }
 
   /* ---------- hero ---------- */
-  .hero{background:var(--hero-bg); color:#f4f2ec; position:relative; overflow:hidden}
+  .hero{background:var(--hero-bg); color:#f4f7ff; position:relative; overflow:hidden}
   .hero-bg{position:absolute; inset:0}
   .hero-bg img{width:100%; height:100%; object-fit:cover; object-position:72% center; opacity:.95}
-  .hero-shade{position:absolute; inset:0; background:linear-gradient(90deg, rgba(7,8,10,.97) 0%, rgba(7,8,10,.88) 38%, rgba(7,8,10,.35) 68%, rgba(7,8,10,.12) 100%)}
+  .hero-shade{position:absolute; inset:0; background:linear-gradient(90deg, rgba(3,5,26,.97) 0%, rgba(3,5,26,.88) 38%, rgba(3,5,26,.35) 68%, rgba(3,5,26,.12) 100%)}
   @media (max-width:760px){
     .hero-bg img{object-position:78% center; opacity:.55}
-    .hero-shade{background:linear-gradient(180deg, rgba(7,8,10,.82) 0%, rgba(7,8,10,.93) 60%, rgba(7,8,10,.97) 100%)}
+    .hero-shade{background:linear-gradient(180deg, rgba(3,5,26,.82) 0%, rgba(3,5,26,.93) 60%, rgba(3,5,26,.97) 100%)}
   }
   .hero-in{position:relative; padding:72px 0 64px; max-width:640px}
-  .hero-eyebrow{display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:.72rem; font-weight:600; letter-spacing:.16em; color:#5eead4; border:1px solid rgba(94,234,212,.4); background:rgba(13,30,28,.55); padding:7px 12px; border-radius:999px}
-  .hero-eyebrow .dot{width:7px; height:7px; border-radius:50%; background:#2dd4bf; flex:none}
+  .hero-eyebrow{display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:.72rem; font-weight:600; letter-spacing:.16em; color:#7dd3fc; border:1px solid rgba(56,189,248,.4); background:rgba(3,7,24,.55); padding:7px 12px; border-radius:999px}
+  .hero-eyebrow .dot{width:7px; height:7px; border-radius:50%; background:#38bdf8; flex:none}
   .hero h1{font-size:clamp(2.6rem, 6.5vw, 4.4rem); font-weight:800; margin:22px 0 18px; color:#fff}
-  .hero h1 .t{color:#2dd4bf}
-  .hero h1 .a{color:#e8a317}
-  .hero-sub{font-size:1.13rem; color:#d6d3c8; max-width:34rem; font-weight:500}
+  .hero h1 .t{color:#7dd3fc}
+  .hero h1 .a{color:#c4b5fd}
+  .hero-sub{font-size:1.13rem; color:#c3cbdf; max-width:34rem; font-weight:500}
   .hero-cta{display:flex; flex-wrap:wrap; gap:12px; margin-top:30px}
   .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; font-weight:800; font-size:.98rem; padding:13px 22px; border-radius:12px; min-height:48px; border:1px solid transparent; cursor:pointer; font-family:var(--font-body)}
-  .btn-teal{background:#0e7c6f; color:#fff}
-  .btn-teal:hover{background:#0a665c}
+  .btn-teal{background:linear-gradient(90deg,#0284c7,#7c3aed); color:#fff; box-shadow:0 8px 24px rgba(56,189,248,.25)}
+  .btn-teal:hover{background:linear-gradient(90deg,#0369a1,#6d28d9)}
   .btn-ghost{background:rgba(255,255,255,.06); color:#fff; border-color:rgba(255,255,255,.28)}
   .btn-ghost:hover{background:rgba(255,255,255,.13)}
-  .hero-meta{display:flex; flex-wrap:wrap; gap:10px 26px; margin-top:36px; font-size:.88rem; color:#b9b6ab; font-weight:600}
+  .hero-meta{display:flex; flex-wrap:wrap; gap:10px 26px; margin-top:36px; font-size:.88rem; color:#aeb9d4; font-weight:600}
   .hero-meta b{color:#fff; font-family:var(--font-mono); font-weight:600}
-  .hero-note{margin-top:14px; font-size:.85rem; color:#8f8c81}
+  .hero-note{margin-top:14px; font-size:.85rem; color:#8b98b8}
 
   /* ---------- sections ---------- */
   section{padding:72px 0}
@@ -126,30 +112,30 @@
   .chip.active{border-color:var(--teal); background:color-mix(in srgb, var(--teal) 8%, var(--surface))}
   .chip .arr{color:var(--teal); font-weight:800; flex:none}
   .demo-hint{font-size:.88rem; color:var(--muted); font-weight:600; margin-top:6px}
-  .phone{background:#0b0d10; border-radius:26px; padding:14px; box-shadow:0 24px 60px rgba(10,12,14,.28)}
-  .chat{background:#12151a; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; min-height:430px}
-  .chat-head{display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid #23272e; background:#171a1f}
-  .chat-head .avatar{width:38px; height:38px; border-radius:50%; background:#0e7c6f; display:grid; place-items:center; flex:none}
+  .phone{background:#070b21; border-radius:26px; padding:14px; box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .chat{background:#0d1226; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; min-height:430px}
+  .chat-head{display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid #232c4a; background:#131a36}
+  .chat-head .avatar{width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#7c3aed,#06b6d4); display:grid; place-items:center; flex:none}
   .chat-head .avatar svg{width:21px; height:21px}
   .chat-head .who{line-height:1.25}
   .chat-head .who b{color:#fff; font-size:.95rem; display:block}
-  .chat-head .who span{color:#2dd4bf; font-size:.76rem; font-weight:700}
-  .chat-head .preview-tag{margin-left:auto; font-family:var(--font-mono); font-size:.62rem; letter-spacing:.12em; color:#e8a317; border:1px solid rgba(232,163,23,.5); padding:4px 8px; border-radius:999px; font-weight:600}
+  .chat-head .who span{color:#38bdf8; font-size:.76rem; font-weight:700}
+  .chat-head .preview-tag{margin-left:auto; font-family:var(--font-mono); font-size:.62rem; letter-spacing:.12em; color:#fbbf24; border:1px solid rgba(251,191,36,.5); padding:4px 8px; border-radius:999px; font-weight:600}
   .chat-body{flex:1; padding:18px 16px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; max-height:460px}
   .msg{max-width:86%; padding:11px 14px; border-radius:16px; font-size:.93rem; line-height:1.55; white-space:pre-wrap; word-break:break-word}
-  .msg.user{align-self:flex-end; background:#0e7c6f; color:#fff; border-bottom-right-radius:5px}
-  .msg.aether{align-self:flex-start; background:#1e2229; color:#ece9df; border-bottom-left-radius:5px}
-  .msg.aether b{color:#5eead4}
-  .typing{align-self:flex-start; background:#1e2229; border-radius:16px; border-bottom-left-radius:5px; padding:13px 16px; display:none; gap:5px}
+  .msg.user{align-self:flex-end; background:linear-gradient(90deg,#0284c7,#7c3aed); color:#fff; border-bottom-right-radius:5px}
+  .msg.aether{align-self:flex-start; background:#1a2242; color:#e6ebf7; border-bottom-left-radius:5px}
+  .msg.aether b{color:#7dd3fc}
+  .typing{align-self:flex-start; background:#1a2242; border-radius:16px; border-bottom-left-radius:5px; padding:13px 16px; display:none; gap:5px}
   .typing.on{display:flex}
-  .typing i{width:7px; height:7px; border-radius:50%; background:#5eead4; animation:blink 1.1s infinite}
+  .typing i{width:7px; height:7px; border-radius:50%; background:#7dd3fc; animation:blink 1.1s infinite}
   .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
   @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
-  .chat-form{display:flex; gap:8px; padding:12px; border-top:1px solid #23272e; background:#171a1f}
-  .chat-form input{flex:1; background:#0e1114; border:1px solid #2b3038; color:#fff; border-radius:12px; padding:10px 14px; font-family:var(--font-body); font-size:.95rem; min-width:0}
-  .chat-form input::placeholder{color:#7d838d}
-  .chat-form button{background:#0e7c6f; color:#fff; border:none; border-radius:12px; padding:10px 18px; font-weight:800; font-family:var(--font-body); cursor:pointer; min-height:48px}
-  .chat-form button:hover{background:#0a665c}
+  .chat-form{display:flex; gap:8px; padding:12px; border-top:1px solid #232c4a; background:#131a36}
+  .chat-form input{flex:1; background:#070b21; border:1px solid #2c3654; color:#fff; border-radius:12px; padding:10px 14px; font-family:var(--font-body); font-size:.95rem; min-width:0}
+  .chat-form input::placeholder{color:#74809c}
+  .chat-form button{background:linear-gradient(90deg,#0284c7,#7c3aed); color:#fff; border:none; border-radius:12px; padding:10px 18px; font-weight:800; font-family:var(--font-body); cursor:pointer; min-height:48px}
+  .chat-form button:hover{background:linear-gradient(90deg,#0369a1,#6d28d9)}
 
   /* features */
   .feat-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
@@ -167,11 +153,11 @@
   .who-sec{background:var(--bg-2); border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
   .who-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px}
   @media (max-width:760px){ .who-grid{grid-template-columns:1fr} }
-  .who-card{border-radius:22px; padding:30px; color:#f4f2ec}
-  .who-card.dark{background:#101216}
-  .who-card.tealbg{background:#0b3f39}
+  .who-card{border-radius:22px; padding:30px; color:#f4f7ff}
+  .who-card.dark{background:#0d1226}
+  .who-card.tealbg{background:linear-gradient(145deg,rgba(124,58,237,.45),rgba(14,165,233,.30))}
   .who-card h3{font-size:1.5rem; font-weight:800; margin-bottom:10px; color:#fff}
-  .who-card>p{color:#cfccc2; font-weight:500; margin-bottom:20px}
+  .who-card>p{color:#dbe2f2; font-weight:500; margin-bottom:20px}
   .who-card ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px}
   .who-card li{display:flex; gap:11px; font-weight:600; font-size:.97rem; align-items:flex-start}
   .who-card li svg{width:20px; height:20px; flex:none; margin-top:2px}
@@ -185,23 +171,23 @@
   .step p{color:var(--ink-2); font-weight:500; font-size:.97rem}
 
   /* status */
-  .status-sec{background:#0b0d10; color:#f4f2ec}
-  .status-sec .sec-head p{color:#b9b6ab}
+  .status-sec{background:rgba(3,5,26,.55); color:#f4f7ff}
+  .status-sec .sec-head p{color:#aeb9d4}
   .status-sec h2{color:#fff}
   .status-grid{display:grid; grid-template-columns:1.2fr 1fr; gap:36px; align-items:start}
   @media (max-width:820px){ .status-grid{grid-template-columns:1fr} }
   .status-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
-  .status-list li{display:flex; gap:14px; padding:16px 0; border-bottom:1px solid #23272e}
+  .status-list li{display:flex; gap:14px; padding:16px 0; border-bottom:1px solid #232c4a}
   .status-list li:last-child{border-bottom:none}
   .st-ic{width:30px; height:30px; border-radius:50%; display:grid; place-items:center; flex:none; margin-top:2px}
-  .st-done{background:rgba(45,212,191,.15)}
-  .st-next{background:rgba(232,163,23,.15)}
+  .st-done{background:rgba(52,211,153,.15)}
+  .st-next{background:rgba(251,191,36,.15)}
   .st-ic svg{width:16px; height:16px}
   .status-list b{display:block; font-size:1rem; color:#fff}
-  .status-list span{color:#a5a29a; font-size:.92rem; font-weight:500}
-  .status-side{background:#14171c; border:1px solid #23272e; border-radius:20px; padding:26px}
+  .status-list span{color:#9aa7c4; font-size:.92rem; font-weight:500}
+  .status-side{background:rgba(13,18,38,.78); backdrop-filter:blur(18px); border:1px solid #232c4a; border-radius:20px; padding:26px}
   .status-side h3{color:#fff; font-size:1.15rem; margin-bottom:12px}
-  .status-side p{color:#b9b6ab; font-size:.95rem; font-weight:500; margin-bottom:14px}
+  .status-side p{color:#aeb9d4; font-size:.95rem; font-weight:500; margin-bottom:14px}
   .status-side .btn{width:100%}
 
   footer{padding:36px 0 44px; border-top:1px solid var(--line)}
@@ -209,23 +195,23 @@
   .foot a{color:var(--muted); text-decoration:none} .foot a:hover{color:var(--teal)}
 
   /* ---------- sign-in trigger in top bar ---------- */
-  .nav-signin{margin-left:8px; background:#0e7c6f; color:#fff!important; border-radius:999px!important; padding:10px 18px!important}
-  .nav-signin:hover{background:#0a665c!important; color:#fff!important}
-  .nav-signin.signed{background:#14161a!important; color:#5eead4!important; border:1px solid #2dd4bf}
-  @media (prefers-color-scheme: dark){ .nav-signin.signed{background:#1c2026!important} }
+  .nav-signin{margin-left:8px; background:linear-gradient(90deg,#0284c7,#7c3aed); color:#fff!important; box-shadow:0 8px 24px rgba(56,189,248,.25); border-radius:999px!important; padding:10px 18px!important}
+  .nav-signin:hover{background:linear-gradient(90deg,#0369a1,#6d28d9)!important; color:#fff!important}
+  .nav-signin.signed{background:rgba(13,18,38,.85)!important; color:#7dd3fc!important; border:1px solid #38bdf8}
+  .nav-signin.signed{box-shadow:none}
 
   /* ---------- pricing ---------- */
   .price-sec{border-bottom:1px solid var(--line)}
   .price-toggle{display:inline-flex; flex-wrap:wrap; gap:4px; background:var(--surface); border:1.5px solid var(--line); border-radius:999px; padding:5px; margin-bottom:30px}
   .price-toggle button{background:transparent; border:none; border-radius:999px; padding:10px 18px; font-family:var(--font-body); font-weight:800; font-size:.93rem; color:var(--ink-2); cursor:pointer; min-height:46px; display:inline-flex; align-items:center; gap:8px; transition:background .25s, color .25s}
   .price-toggle button .tag{font-family:var(--font-mono); font-size:.6rem; font-weight:600; letter-spacing:.08em; background:color-mix(in srgb, var(--amber) 18%, var(--surface)); color:var(--amber); border-radius:999px; padding:3px 7px}
-  .price-toggle button.on{background:#0e7c6f; color:#fff}
-  .price-toggle button.on .tag{background:rgba(232,163,23,.25); color:#ffd97a}
+  .price-toggle button.on{background:linear-gradient(90deg,#0284c7,#7c3aed); color:#fff}
+  .price-toggle button.on .tag{background:rgba(251,191,36,.25); color:#fde68a}
   .price-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:880px}
   @media (max-width:760px){ .price-grid{grid-template-columns:1fr} }
   .price-card{background:var(--surface); border:1.5px solid var(--line); border-radius:22px; padding:30px; position:relative; display:flex; flex-direction:column}
-  .price-card.pro{border-color:var(--teal); box-shadow:0 18px 44px rgba(14,124,111,.14)}
-  .price-pop{position:absolute; top:-13px; right:22px; background:#e8a317; color:#14161a; font-family:var(--font-mono); font-size:.64rem; font-weight:600; letter-spacing:.12em; padding:5px 11px; border-radius:999px}
+  .price-card.pro{border-color:var(--teal); box-shadow:0 18px 44px rgba(124,58,237,.30),0 0 34px rgba(56,189,248,.12)}
+  .price-pop{position:absolute; top:-13px; right:22px; background:#fbbf24; color:#171106; font-family:var(--font-mono); font-size:.64rem; font-weight:600; letter-spacing:.12em; padding:5px 11px; border-radius:999px}
   .price-card h3{font-size:1.3rem; font-weight:800; margin-bottom:6px}
   .price-card .for{color:var(--muted); font-weight:600; font-size:.93rem; margin-bottom:20px}
   .price-main{display:flex; align-items:baseline; gap:7px; margin-bottom:4px}
@@ -238,44 +224,47 @@
   .price-card li{display:flex; gap:10px; font-weight:600; font-size:.95rem; color:var(--ink-2); align-items:flex-start}
   .price-card li svg{width:19px; height:19px; flex:none; margin-top:2px}
   .price-card .btn{margin-top:auto; width:100%}
-  .price-card .btn-dark{background:#14161a; color:#fff}
-  .price-card .btn-dark:hover{background:#262b33}
+  .price-card .btn-dark{background:rgba(255,255,255,.07); color:#fff}
+  .price-card .btn-dark:hover{background:rgba(255,255,255,.13)}
   .price-fine{margin-top:18px; color:var(--muted); font-size:.87rem; font-weight:600; max-width:880px}
 
   /* ---------- Aether assistant (floating chat) ---------- */
   @keyframes fabIn{from{opacity:0; transform:translateY(18px) scale(.9)}to{opacity:1; transform:translateY(0) scale(1)}}
-  @keyframes fabPulse{0%{box-shadow:0 12px 32px rgba(10,12,14,.35), 0 0 0 0 rgba(45,212,191,.5)}70%{box-shadow:0 12px 32px rgba(10,12,14,.35), 0 0 0 14px rgba(45,212,191,0)}100%{box-shadow:0 12px 32px rgba(10,12,14,.35), 0 0 0 0 rgba(45,212,191,0)}}
+  @keyframes fabPulse{0%{box-shadow:0 12px 32px rgba(10,12,14,.35), 0 0 0 0 rgba(56,189,248,.5)}70%{box-shadow:0 12px 32px rgba(10,12,14,.35), 0 0 0 14px rgba(56,189,248,0)}100%{box-shadow:0 12px 32px rgba(10,12,14,.35), 0 0 0 0 rgba(56,189,248,0)}}
   @keyframes panelIn{from{opacity:0; transform:translateY(18px) scale(.95)}to{opacity:1; transform:translateY(0) scale(1)}}
-  .assist-fab{position:fixed; right:20px; bottom:20px; z-index:90; display:inline-flex; align-items:center; gap:10px; background:#0b0d10; color:#fff; border:1px solid #2b323d; border-radius:999px; padding:8px 18px 8px 8px; cursor:pointer; font-family:var(--font-body); font-weight:800; font-size:.94rem; min-height:56px; animation:fabIn .55s cubic-bezier(.22,1,.36,1) .4s both, fabPulse 2.4s ease 1.2s 2}
-  .assist-fab:hover{border-color:#2dd4bf}
-  .assist-fab .fab-av{width:40px; height:40px; border-radius:50%; background:#0e7c6f; display:grid; place-items:center; flex:none; position:relative}
+  .assist-fab{position:fixed; right:20px; bottom:20px; z-index:90; display:inline-flex; align-items:center; gap:10px; background:rgba(13,18,38,.92); color:#fff; border:1px solid #2c3654; border-radius:999px; padding:8px 18px 8px 8px; cursor:pointer; font-family:var(--font-body); font-weight:800; font-size:.94rem; min-height:56px; animation:fabIn .55s cubic-bezier(.22,1,.36,1) .4s both, fabPulse 2.4s ease 1.2s 2}
+  .assist-fab:hover{border-color:#38bdf8}
+  .assist-fab .fab-av{width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#7c3aed,#06b6d4); display:grid; place-items:center; flex:none; position:relative}
   .assist-fab .fab-av svg{width:22px; height:22px}
-  .assist-fab .fab-badge{position:absolute; top:-4px; right:-4px; width:19px; height:19px; border-radius:50%; background:#e8a317; color:#14161a; font-size:.68rem; font-weight:800; display:grid; place-items:center; border:2px solid #0b0d10}
+  .assist-fab .fab-badge{position:absolute; top:-4px; right:-4px; width:19px; height:19px; border-radius:50%; background:#fbbf24; color:#171106; font-size:.68rem; font-weight:800; display:grid; place-items:center; border:2px solid #050816}
   .assist-fab .fab-badge.off{display:none}
-  .assist-fab .fab-sub{display:block; font-size:.7rem; font-weight:700; color:#2dd4bf; line-height:1.1; text-align:left}
+  .assist-fab .fab-sub{display:block; font-size:.7rem; font-weight:700; color:#38bdf8; line-height:1.1; text-align:left}
   .assist-fab .fab-name{line-height:1.15; text-align:left}
-  .assist-panel{position:fixed; right:20px; bottom:88px; z-index:95; width:min(394px, calc(100vw - 24px)); height:min(580px, calc(100dvh - 116px)); background:#101216; border:1px solid #2b323d; border-radius:22px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 30px 70px rgba(5,6,8,.5); opacity:0; visibility:hidden; transform:translateY(18px) scale(.95); transform-origin:bottom right; transition:opacity .3s ease, transform .35s cubic-bezier(.22,1,.36,1), visibility .3s}
+  .assist-panel{position:fixed; right:20px; bottom:88px; z-index:95; width:min(394px, calc(100vw - 24px)); height:min(580px, calc(100dvh - 116px)); background:rgba(10,14,32,.94); backdrop-filter:blur(18px); border:1px solid #2c3654; border-radius:22px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 30px 70px rgba(5,6,8,.5); opacity:0; visibility:hidden; transform:translateY(18px) scale(.95); transform-origin:bottom right; transition:opacity .3s ease, transform .35s cubic-bezier(.22,1,.36,1), visibility .3s}
   .assist-panel.open{opacity:1; visibility:visible; transform:translateY(0) scale(1)}
-  .assist-head{display:flex; align-items:center; gap:11px; padding:14px 14px 12px 16px; background:#171a1f; border-bottom:1px solid #23272e}
-  .assist-head .avatar{width:40px; height:40px; border-radius:50%; background:#0e7c6f; display:grid; place-items:center; flex:none}
+  .assist-head{display:flex; align-items:center; gap:11px; padding:14px 14px 12px 16px; background:#131a36; border-bottom:1px solid #232c4a}
+  .assist-head .avatar{width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#7c3aed,#06b6d4); display:grid; place-items:center; flex:none}
   .assist-head .avatar svg{width:22px; height:22px}
   .assist-head .who{line-height:1.25; min-width:0}
   .assist-head .who b{color:#fff; font-size:.96rem; display:block}
-  .assist-head .who span{color:#2dd4bf; font-size:.75rem; font-weight:700}
-  .assist-head .assist-tag{margin-left:auto; font-family:var(--font-mono); font-size:.6rem; letter-spacing:.12em; color:#e8a317; border:1px solid rgba(232,163,23,.5); padding:4px 8px; border-radius:999px; font-weight:600; flex:none}
-  .assist-close{background:#0e1114; border:1px solid #2b3038; color:#c9ccd1; width:38px; height:38px; min-height:38px; border-radius:10px; font-size:1.05rem; cursor:pointer; flex:none; line-height:1}
-  .assist-close:hover{color:#fff; border-color:#2dd4bf}
-  .assist-quick{display:flex; flex-wrap:wrap; gap:7px; padding:12px 14px 4px; background:#12151a}
-  .assist-quick button{background:#1a1e25; border:1.5px solid #2b323d; color:#d8d5cb; border-radius:999px; padding:8px 12px; font-family:var(--font-body); font-size:.8rem; font-weight:700; cursor:pointer; min-height:40px; transition:border-color .2s, color .2s}
-  .assist-quick button:hover{border-color:#2dd4bf; color:#5eead4}
-  .assist-body{flex:1; padding:14px; display:flex; flex-direction:column; gap:11px; overflow-y:auto; background:#12151a}
+  .assist-head .who span{color:#38bdf8; font-size:.75rem; font-weight:700}
+  .assist-head .assist-tag{margin-left:auto; font-family:var(--font-mono); font-size:.6rem; letter-spacing:.12em; color:#fbbf24; border:1px solid rgba(251,191,36,.5); padding:4px 8px; border-radius:999px; font-weight:600; flex:none}
+  .assist-close{background:#070b21; border:1px solid #2c3654; color:#c3cbdf; width:38px; height:38px; min-height:38px; border-radius:10px; font-size:1.05rem; cursor:pointer; flex:none; line-height:1}
+  .assist-close:hover{color:#fff; border-color:#38bdf8}
+  .assist-quick{display:flex; flex-wrap:wrap; gap:7px; padding:12px 14px 4px; background:#0d1226}
+  .assist-quick button{background:#1a2242; border:1.5px solid #2c3654; color:#dbe2f2; border-radius:999px; padding:8px 12px; font-family:var(--font-body); font-size:.8rem; font-weight:700; cursor:pointer; min-height:40px; transition:border-color .2s, color .2s}
+  .assist-quick button:hover{border-color:#38bdf8; color:#7dd3fc}
+  .assist-body{flex:1; padding:14px; display:flex; flex-direction:column; gap:11px; overflow-y:auto; background:#0d1226}
   .assist-body .msg{font-size:.91rem}
-  .assist-note{padding:9px 14px; background:#171a1f; border-top:1px solid #23272e; color:#8f959e; font-size:.74rem; font-weight:600; line-height:1.45}
-  .assist-note b{color:#e8a317}
+  .assist-note{padding:9px 14px; background:#131a36; border-top:1px solid #232c4a; color:#8b98b8; font-size:.74rem; font-weight:600; line-height:1.45}
+  .assist-note b{color:#fbbf24}
   @media (max-width:560px){
     .assist-fab{right:14px; bottom:14px}
     .assist-panel{right:12px; bottom:82px}
   }
+
+  /* ---------- Aurora glass ---------- */
+  .feat,.price-card,.chip{backdrop-filter:blur(18px);box-shadow:var(--shadow)}
 </style>
 </head>
 <body>
@@ -285,7 +274,7 @@
   <div class="wrap topbar-in">
     <a class="brand" href="#top" aria-label="AetherMind home">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.2" r="2.1" fill="#2dd4bf"/><circle cx="5.4" cy="12" r="1.8" fill="#2dd4bf"/><circle cx="18.6" cy="12" r="1.8" fill="#e8a317"/><circle cx="9" cy="18.8" r="1.8" fill="#e8a317"/><circle cx="15" cy="18.8" r="1.8" fill="#2dd4bf"/><path d="M10.6 6.8 6.8 10.4M13.4 6.8l3.8 3.6M7.2 12.6l1 4.4M16.8 12.6l-1 4.4M10.8 18.8h2.4" stroke="#2dd4bf" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></svg>
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.2" r="2.1" fill="#38bdf8"/><circle cx="5.4" cy="12" r="1.8" fill="#38bdf8"/><circle cx="18.6" cy="12" r="1.8" fill="#fbbf24"/><circle cx="9" cy="18.8" r="1.8" fill="#fbbf24"/><circle cx="15" cy="18.8" r="1.8" fill="#38bdf8"/><path d="M10.6 6.8 6.8 10.4M13.4 6.8l3.8 3.6M7.2 12.6l1 4.4M16.8 12.6l-1 4.4M10.8 18.8h2.4" stroke="#38bdf8" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></svg>
       </span>
       AETHERMIND <small>LIVE</small>
     </a>
@@ -345,7 +334,7 @@
       <div class="phone">
         <div class="chat">
           <div class="chat-head">
-            <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.2" r="2.1" fill="#fff"/><circle cx="5.4" cy="12" r="1.8" fill="#fff"/><circle cx="18.6" cy="12" r="1.8" fill="#e8a317"/><circle cx="9" cy="18.8" r="1.8" fill="#e8a317"/><circle cx="15" cy="18.8" r="1.8" fill="#fff"/><path d="M10.6 6.8 6.8 10.4M13.4 6.8l3.8 3.6M7.2 12.6l1 4.4M16.8 12.6l-1 4.4M10.8 18.8h2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></svg></span>
+            <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.2" r="2.1" fill="#fff"/><circle cx="5.4" cy="12" r="1.8" fill="#fff"/><circle cx="18.6" cy="12" r="1.8" fill="#fbbf24"/><circle cx="9" cy="18.8" r="1.8" fill="#fbbf24"/><circle cx="15" cy="18.8" r="1.8" fill="#fff"/><path d="M10.6 6.8 6.8 10.4M13.4 6.8l3.8 3.6M7.2 12.6l1 4.4M16.8 12.6l-1 4.4M10.8 18.8h2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></svg></span>
             <span class="who"><b>AetherMind Agent</b><span>● Ready to help</span></span>
             <span class="preview-tag">DEMO</span>
           </div>
@@ -373,32 +362,32 @@
     </div>
     <div class="feat-grid">
       <article class="feat">
-        <span class="ic ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#0e7c6f" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
+        <span class="ic ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
         <h3>Semantic code search</h3>
         <p>Ask in plain language — "where do we retry failed payments?" — and get ranked, line-anchored results across every file, not keyword matches.</p>
       </article>
       <article class="feat">
-        <span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+        <span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
         <h3>Repository indexing</h3>
         <p>Your repos are parsed into a searchable index that persists across restarts — connect once, and answers stay grounded in your actual code.</p>
       </article>
       <article class="feat">
-        <span class="ic ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#0e7c6f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/></svg></span>
+        <span class="ic ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/></svg></span>
         <h3>A coding agent that ships</h3>
         <p>The agent plans the work, searches your codebase, writes a patch with explanations, and reviews its own changes before you ever see them.</p>
       </article>
       <article class="feat">
-        <span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span>
+        <span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span>
         <h3>Sandboxed builds &amp; tests</h3>
         <p>Every patch is built and tested on an isolated copy — isolated processes, no access to production secrets — so agent code never runs loose on your system.</p>
       </article>
       <article class="feat">
-        <span class="ic ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#0e7c6f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-5 3.5-8 5"/></svg></span>
+        <span class="ic ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-5 3.5-8 5"/></svg></span>
         <h3>PR write-back, opt-in only</h3>
         <p>When you allow it, the agent commits to a new branch and opens a pull request with the plan and test results. It never pushes to your default branch and never merges.</p>
       </article>
       <article class="feat">
-        <span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="M15 5l3 3"/></svg></span>
+        <span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="M15 5l3 3"/></svg></span>
         <h3>Accounts, keys &amp; quotas</h3>
         <p>Sign in with email, Google, or GitHub. Your API keys, usage, and repos live in your own dashboard, with monthly quotas enforced per plan.</p>
       </article>
@@ -419,18 +408,18 @@
         <h3>Solo developers</h3>
         <p>You know the codebase is in your head — until it isn't. AetherMind is the second engineer who never forgets where anything lives.</p>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Find any function, flow, or config in seconds</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Bug fixes drafted, tested, and explained</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Starter plan at $14/mo when you're ready to scale</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Find any function, flow, or config in seconds</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Bug fixes drafted, tested, and explained</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Starter plan at $14/mo when you're ready to scale</li>
         </ul>
       </article>
       <article class="who-card tealbg">
         <h3>Engineering teams</h3>
         <p>New joiners, legacy code, review bottlenecks — the agent takes the first pass so your reviewers start from a tested patch, not a blank page.</p>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#e8a317" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Codebase answers with file-and-line citations</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#e8a317" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>PRs that arrive with a plan and a passing build</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#e8a317" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Per-key usage and quotas across the team</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Codebase answers with file-and-line citations</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>PRs that arrive with a plan and a passing build</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Per-key usage and quotas across the team</li>
         </ul>
       </article>
     </div>
@@ -463,11 +452,11 @@
         </div>
         <p class="price-note" data-weekly="Billed weekly — dip a toe in, week by week." data-monthly="Billed monthly — cancel anytime." data-yearly="2 months free — $140/year instead of $168 billed monthly." data-lifetime="One-time payment — no renewals, ever.">Billed monthly — cancel anytime.</p>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#0e7c6f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Semantic code search with file-and-line citations</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#0e7c6f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Coding agent — plan, patch, and self-review</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#0e7c6f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sandboxed builds &amp; tests on every patch</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#0e7c6f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>PR write-back, opt-in only</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#0e7c6f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Monthly quota sized for one developer, tracked in your dashboard</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Semantic code search with file-and-line citations</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Coding agent — plan, patch, and self-review</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sandboxed builds &amp; tests on every patch</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>PR write-back, opt-in only</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Monthly quota sized for one developer, tracked in your dashboard</li>
         </ul>
         <a class="btn btn-dark" href="login.html?plan=starter#register">Start with Starter</a>
       </article>
@@ -482,11 +471,11 @@
         </div>
         <p class="price-note" data-weekly="Billed weekly — scale the team up week by week." data-monthly="Billed monthly — cancel anytime." data-yearly="2 months free — $450/year instead of $540 billed monthly." data-lifetime="One-time payment — no renewals, ever.">Billed monthly — cancel anytime.</p>
         <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Everything in Starter</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Higher monthly quotas for heavier agent use</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>More repositories and API keys</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Per-key usage and quotas across the whole team</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="#b7791f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>PRs that arrive with a plan and a passing build, for every reviewer</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Everything in Starter</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Higher monthly quotas for heavier agent use</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>More repositories and API keys</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Per-key usage and quotas across the whole team</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>PRs that arrive with a plan and a passing build, for every reviewer</li>
         </ul>
         <a class="btn btn-teal" href="login.html?plan=pro#register">Go Pro</a>
       </article>
@@ -524,19 +513,19 @@
         </div>
         <ul class="status-list">
           <li>
-            <span class="st-ic st-done"><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="st-ic st-done"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
             <div><b>Platform live &amp; tested</b><span>The API and customer site are deployed and verified end-to-end — search, generation, accounts, and quotas, with 400+ tests in the suite.</span></div>
           </li>
           <li>
-            <span class="st-ic st-done"><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="st-ic st-done"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
             <div><b>Coding agent with sandboxed builds</b><span>The agent plans, patches, self-reviews, and test-builds in isolation — and can open a PR from a new branch when you opt in.</span></div>
           </li>
           <li>
-            <span class="st-ic st-done"><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="st-ic st-done"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
             <div><b>Accounts &amp; sign-in live</b><span>Email/password plus Google and GitHub sign-in, two-factor authentication, and self-service API keys tied to your plan.</span></div>
           </li>
           <li>
-            <span class="st-ic st-done"><svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="st-ic st-done"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
             <div><b>Paid checkout — monthly live</b><span>Paddle is configured: monthly Starter ($14/mo) and Pro ($45/mo) checkout opens from your dashboard after sign-in. Weekly, yearly and lifetime billing are being added next.</span></div>
           </li>
         </ul>
@@ -562,7 +551,7 @@
 <!-- ============ AETHER ASSISTANT — floating help chat ============ -->
 <button class="assist-fab" id="assistFab" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="assistPanel">
   <span class="fab-av" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.2" r="2.1" fill="#fff"/><circle cx="5.4" cy="12" r="1.8" fill="#fff"/><circle cx="18.6" cy="12" r="1.8" fill="#e8a317"/><circle cx="9" cy="18.8" r="1.8" fill="#e8a317"/><circle cx="15" cy="18.8" r="1.8" fill="#fff"/><path d="M10.6 6.8 6.8 10.4M13.4 6.8l3.8 3.6M7.2 12.6l1 4.4M16.8 12.6l-1 4.4M10.8 18.8h2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></svg>
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.2" r="2.1" fill="#fff"/><circle cx="5.4" cy="12" r="1.8" fill="#fff"/><circle cx="18.6" cy="12" r="1.8" fill="#fbbf24"/><circle cx="9" cy="18.8" r="1.8" fill="#fbbf24"/><circle cx="15" cy="18.8" r="1.8" fill="#fff"/><path d="M10.6 6.8 6.8 10.4M13.4 6.8l3.8 3.6M7.2 12.6l1 4.4M16.8 12.6l-1 4.4M10.8 18.8h2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></svg>
     <span class="fab-badge" id="assistBadge">1</span>
   </span>
   <span class="fab-name">Ask Aether<span class="fab-sub">● Assistant — online</span></span>
@@ -570,7 +559,7 @@
 
 <div class="assist-panel" id="assistPanel" role="dialog" aria-label="Aether, the AetherMind assistant">
   <div class="assist-head">
-    <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.2" r="2.1" fill="#fff"/><circle cx="5.4" cy="12" r="1.8" fill="#fff"/><circle cx="18.6" cy="12" r="1.8" fill="#e8a317"/><circle cx="9" cy="18.8" r="1.8" fill="#e8a317"/><circle cx="15" cy="18.8" r="1.8" fill="#fff"/><path d="M10.6 6.8 6.8 10.4M13.4 6.8l3.8 3.6M7.2 12.6l1 4.4M16.8 12.6l-1 4.4M10.8 18.8h2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></svg></span>
+    <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.2" r="2.1" fill="#fff"/><circle cx="5.4" cy="12" r="1.8" fill="#fff"/><circle cx="18.6" cy="12" r="1.8" fill="#fbbf24"/><circle cx="9" cy="18.8" r="1.8" fill="#fbbf24"/><circle cx="15" cy="18.8" r="1.8" fill="#fff"/><path d="M10.6 6.8 6.8 10.4M13.4 6.8l3.8 3.6M7.2 12.6l1 4.4M16.8 12.6l-1 4.4M10.8 18.8h2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></svg></span>
     <span class="who"><b>Aether — Assistant</b><span>● Ask me anything about AetherMind</span></span>
     <span class="assist-tag">GUIDE</span>
     <button class="assist-close" id="assistClose" type="button" aria-label="Close assistant">✕</button>
