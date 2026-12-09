@@ -70,6 +70,14 @@ CAPABILITIES AVAILABLE TODAY (verified live)
 - Verification: approved build/test commands run against the real tree
   in a sandbox; on failure there is exactly one bounded fix re-plan,
   or a rollback to the checkpoint.
+- Visual Testing Intelligence: per project, capture a screenshot of a
+  target URL in a headless browser (desktop/laptop/tablet/mobile
+  viewports), designate a capture as the baseline, and diff later
+  captures against it pixel by pixel — a run passes or fails on the
+  differing-pixel ratio against a configurable threshold, with a
+  highlight image showing what changed. Targets are SSRF-guarded
+  (public addresses only). Runs can be attached to tasks as
+  verification evidence.
 - The original agent run (plan -> propose patch -> self-review ->
   sandboxed build) still exists; opening a pull request is opt-in
   only, always on a fresh branch — it never pushes to your default
@@ -96,7 +104,6 @@ IN DEVELOPMENT (exists in part, not finished)
 - Adaptive model routing and per-provider direct adapters
 
 PLANNED — NOT AVAILABLE, do not present as available
-- Visual Testing Intelligence (browser/screenshot testing)
 - Specialist Agents (coordinated specialist roles)
 - Engineering Lab, SDK & Plugin Ecosystem, Voice Engineering,
   team collaboration features
