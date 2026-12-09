@@ -257,6 +257,42 @@
     </section>
 
     <section>
+      <h2>Projects &amp; Tasks <span style="color:var(--faint);font-size:.85rem">— plan, approve, verify</span></h2>
+      <div class="card">
+        <p style="color:var(--muted)">The controlled workflow: AetherMind inspects a project
+          repository, generates a plan, and <strong>requests your approval</strong> before anything
+          runs. Nothing at P2/P3 executes without a granted, unexpired approval bound to the exact
+          plan you reviewed.</p>
+        <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+          <input id="pt-project-name" type="text" maxlength="200" placeholder="New project name" style="flex:1;min-width:200px">
+          <button class="btn" id="pt-project-create" type="button">Create project</button>
+          <button class="btn" id="pt-refresh" type="button">Refresh</button>
+        </div>
+        <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+          <select id="pt-project" style="flex:1;min-width:200px"></select>
+          <input id="pt-git-url" type="text" maxlength="2048" placeholder="Git URL to ingest &amp; link" style="flex:2;min-width:240px">
+          <button class="btn" id="pt-ingest" type="button">Ingest &amp; link</button>
+        </div>
+        <div id="pt-repos" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+          <select id="pt-repo" style="flex:1;min-width:200px"></select>
+          <button class="btn" id="pt-session" type="button">New session</button>
+          <span id="pt-session-label" style="color:var(--muted)"></span>
+        </div>
+        <div class="row" style="margin-top:10px;gap:8px">
+          <textarea id="pt-task-desc" rows="3" maxlength="4000" placeholder="Describe the change you want planned…" style="flex:1"></textarea>
+        </div>
+        <div class="row" style="margin-top:10px;gap:8px">
+          <button class="btn primary" id="pt-task-create" type="button">Create task &amp; generate plan</button>
+          <small style="color:var(--muted)">Planning runs in the background — this view polls for the plan.</small>
+        </div>
+        <div class="msg" id="pt-msg" role="alert"></div>
+        <div id="pt-tasks" style="margin-top:12px"></div>
+        <div id="pt-detail" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <section>
       <h2>Quickstart</h2>
       <div class="card">
         <p style="color:var(--muted)">Three calls take you from a key to working code intelligence.
@@ -1340,12 +1376,335 @@
     history.replaceState(null, "", location.pathname);
   }
 
+  // ------------------------------------------------------------------
+  // Projects & Tasks (Phase 1): projects → linked repositories →
+  // session → task → plan review → approve/reject → execute → results.
+  // Polling only, per the Phase 1 spec.
+  // ------------------------------------------------------------------
+  var ptState = { projectId: null, sessionId: null, taskId: null, approvalId: null, pollTimer: null };
+
+  function ptApi(path, options) {
+    options = options || {};
+    if (options.body) {
+      options.headers = options.headers || {};
+      options.headers["Content-Type"] = "application/json";
+    }
+    return jwtApi(path, options).then(function (r) {
+      if (!r.ok) throw r;
+      return r.data;
+    });
+  }
+
+  function ptMsg(text, kind) { showMsg("pt-msg", text, kind); }
+
+  function ptLevelBadge(level) {
+    var hot = (level === "P2" || level === "P3");
+    return '<span class="mono" style="padding:1px 7px;border-radius:8px;' +
+      (hot ? "background:#5a1d1d;color:#ffb4a2" : "background:#1d3a5a;color:#a2c8ff") +
+      '">' + escapeHtml(level) + "</span>";
+  }
+
+  function ptLoadProjects() {
+    return ptApi("/v1/projects").then(function (body) {
+      var sel = el("pt-project");
+      sel.innerHTML = "";
+      (body.data || []).forEach(function (p) {
+        var opt = document.createElement("option");
+        opt.value = p.id; opt.textContent = p.name;
+        sel.appendChild(opt);
+      });
+      if (body.data && body.data.length) {
+        ptState.projectId = sel.value;
+        return ptLoadRepos();
+      }
+      ptState.projectId = null;
+      el("pt-repos").innerHTML = "";
+      el("pt-repo").innerHTML = "";
+      return null;
+    }).catch(function (e) { ptMsg(detailOf(e, "Could not load projects."), "err"); });
+  }
+
+  function ptLoadRepos() {
+    if (!ptState.projectId) return Promise.resolve();
+    return ptApi("/v1/projects/" + ptState.projectId + "/repositories").then(function (body) {
+      var sel = el("pt-repo");
+      sel.innerHTML = "";
+      var html = "";
+      (body.data || []).forEach(function (link) {
+        var opt = document.createElement("option");
+        opt.value = link.id; opt.textContent = link.repo_id + " (" + link.provider + ")";
+        sel.appendChild(opt);
+        html += '<div class="mono" style="font-size:.85rem;color:var(--muted)">' +
+          escapeHtml(link.git_url || link.repo_id) + "</div>";
+      });
+      el("pt-repos").innerHTML = html || '<span style="color:var(--muted)">No repositories linked yet.</span>';
+    });
+  }
+
+  function ptRenderTasks(tasks) {
+    var html = "";
+    (tasks || []).forEach(function (t) {
+      html += '<div class="card" style="margin-top:8px;padding:10px">' +
+        '<div class="row" style="justify-content:space-between;gap:8px">' +
+        "<strong>" + escapeHtml(t.description.slice(0, 90)) + "</strong>" +
+        '<span class="mono">' + escapeHtml(t.status) + "</span></div>" +
+        '<button class="btn" type="button" data-pt-open="' + t.id + '">Open</button></div>';
+    });
+    el("pt-tasks").innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pt-open]"), function (btn) {
+      btn.addEventListener("click", function () { ptOpenTask(btn.getAttribute("data-pt-open")); });
+    });
+  }
+
+  function ptLoadTasks() {
+    if (!ptState.projectId) return Promise.resolve();
+    return ptApi("/v1/tasks?project_id=" + ptState.projectId).then(function (body) {
+      ptRenderTasks(body.data || []);
+    }).catch(function () { /* polling surface: stay quiet */ });
+  }
+
+  function ptStopPoll() {
+    if (ptState.pollTimer) { clearInterval(ptState.pollTimer); ptState.pollTimer = null; }
+  }
+
+  function ptOpenTask(taskId) {
+    ptState.taskId = taskId;
+    ptStopPoll();
+    ptRenderTask();
+    ptState.pollTimer = setInterval(ptRenderTask, 4000);
+  }
+
+  function ptRenderTask() {
+    if (!ptState.taskId) return Promise.resolve();
+    var id = ptState.taskId;
+    return ptApi("/v1/tasks/" + id).then(function (task) {
+      if (task.status !== "inspecting" && task.status !== "planning" && task.status !== "created") ptStopPoll();
+      var html = '<div class="card" style="padding:12px"><h3 style="margin-top:0">Task</h3>' +
+        "<p><strong>Status:</strong> " + escapeHtml(task.status) +
+        (task.failure_reason ? ' <span style="color:var(--muted)">(' + escapeHtml(task.failure_reason) + ")</span>" : "") +
+        "</p><p style=\"color:var(--muted)\">" + escapeHtml(task.description) + "</p>";
+      if (task.status === "awaiting_approval" || task.status === "approved" || task.status === "completed" ||
+          task.status === "rejected" || task.status === "expired" || task.status === "executing" || task.status === "verifying") {
+        html += '<div id="pt-plan"></div>';
+      }
+      if (task.status === "expired" || (task.status === "failed" && task.failure_reason === "planner_error") || task.status === "awaiting_approval") {
+        html += '<button class="btn" type="button" id="pt-replan">Re-plan</button> ';
+      }
+      if (["created", "inspecting", "planning", "awaiting_approval", "approved"].indexOf(task.status) >= 0) {
+        html += '<button class="btn" type="button" id="pt-cancel">Cancel task</button>';
+      }
+      html += '<div id="pt-results"></div></div>';
+      el("pt-detail").innerHTML = html;
+      var replan = el("pt-replan");
+      if (replan) replan.addEventListener("click", function () {
+        ptApi("/v1/tasks/" + id + "/replan", { method: "POST" }).then(function () {
+          ptMsg("Re-planning…", "ok"); ptOpenTask(id);
+        }).catch(function (e) { ptMsg(detailOf(e, "Re-plan failed."), "err"); });
+      });
+      var cancel = el("pt-cancel");
+      if (cancel) cancel.addEventListener("click", function () {
+        ptApi("/v1/tasks/" + id + "/cancel", { method: "POST" }).then(function () {
+          ptStopPoll(); ptRenderTask(); ptLoadTasks();
+        }).catch(function (e) { ptMsg(detailOf(e, "Cancel failed."), "err"); });
+      });
+      if (el("pt-plan")) ptRenderPlan(id, task);
+      if (task.status === "completed") ptRenderResults(id);
+      ptLoadTasks();
+    }).catch(function (e) { ptMsg(detailOf(e, "Could not load the task."), "err"); });
+  }
+
+  function ptRenderPlan(taskId, task) {
+    ptApi("/v1/tasks/" + taskId + "/plan").then(function (plan) {
+      var html = "<h4>Plan v" + plan.version + " — " + escapeHtml(plan.status) + "</h4>" +
+        "<p>" + escapeHtml(plan.summary || "") + "</p>";
+      if (plan.inspection) {
+        html += '<p style="color:var(--muted)">Inspection: ' + plan.inspection.file_count + " files, " +
+          plan.inspection.chunk_count + " chunks, " + plan.inspection.total_bytes + " bytes" +
+          (plan.inspection.languages && plan.inspection.languages.length ? " · " + escapeHtml(plan.inspection.languages.join(", ")) : "") + "</p>";
+      }
+      html += "<ol>";
+      (plan.steps || []).forEach(function (s) {
+        html += "<li><strong>" + escapeHtml(s.title) + "</strong> " + escapeHtml(s.detail || "") + "</li>";
+      });
+      html += "</ol><h4>Actions</h4>";
+      (plan.actions || []).forEach(function (a) {
+        html += '<div class="mono" style="font-size:.85rem;margin:4px 0">' + ptLevelBadge(a.permission) +
+          " " + escapeHtml(a.tool) +
+          (a.arguments && a.arguments.command ? " — <code>" + escapeHtml(a.arguments.command) + "</code>" : "") +
+          (a.rationale ? '<span style="color:var(--muted)"> · ' + escapeHtml(a.rationale) + "</span>" : "") + "</div>";
+      });
+      el("pt-plan").innerHTML = html;
+      return ptApi("/v1/tasks/" + taskId + "/changes").then(function (body) {
+        var changes = body.data || [];
+        if (!changes.length) return;
+        var ch = "<h4>Proposed changes</h4>";
+        changes.forEach(function (c) {
+          ch += '<div style="margin:8px 0"><strong class="mono">' + escapeHtml(c.file_path) + "</strong> " +
+            '<span class="mono">' + escapeHtml(c.status) + '</span><pre style="overflow:auto;background:var(--surface2, #111);padding:8px">' +
+            escapeHtml(c.diff) + "</pre></div>";
+        });
+        el("pt-plan").innerHTML += ch;
+      }).then(function () {
+        return ptApi("/v1/tasks/" + taskId + "/approvals");
+      }).then(function (body) {
+        var approvals = body.data || [];
+        if (!approvals.length) return;
+        var latest = approvals[0];
+        ptState.approvalId = latest.id;
+        var ah = "<h4>Approval — " + escapeHtml(latest.status) + "</h4>";
+        if (latest.status === "pending") {
+          ah += '<p style="color:var(--muted)">Expires at ' + escapeHtml(latest.expires_at) +
+            ' (<span id="pt-countdown"></span>)</p>' +
+            '<input id="pt-note" type="text" maxlength="1000" placeholder="Decision note (optional)" style="width:100%">' +
+            '<div class="row" style="margin-top:8px;gap:8px">' +
+            '<button class="btn primary" type="button" id="pt-grant">Approve plan</button>' +
+            '<button class="btn" type="button" id="pt-reject">Reject</button></div>';
+          ptStartCountdown(latest.expires_at);
+        }
+        if (latest.decision_note) ah += '<p style="color:var(--muted)">Note: ' + escapeHtml(latest.decision_note) + "</p>";
+        if (approvals.length > 1) {
+          ah += '<p style="color:var(--muted)">History: ' + approvals.map(function (a) {
+            return "v-bound approval " + a.status + " (" + a.requested_at + ")";
+          }).join("; ") + "</p>";
+        }
+        el("pt-plan").innerHTML += ah;
+        var grant = el("pt-grant"), reject = el("pt-reject");
+        if (grant) grant.addEventListener("click", function () { ptDecide("grant"); });
+        if (reject) reject.addEventListener("click", function () { ptDecide("reject"); });
+        if (task.status === "approved") {
+          el("pt-plan").innerHTML += '<div class="row" style="margin-top:10px">' +
+            '<button class="btn primary" type="button" id="pt-execute">Execute approved actions</button></div>';
+          el("pt-execute").addEventListener("click", function () {
+            ptMsg("Executing…", "ok");
+            ptApi("/v1/tasks/" + taskId + "/execute", { method: "POST" }).then(function () {
+              ptMsg("Execution finished.", "ok"); ptRenderTask();
+            }).catch(function (e) { ptMsg(detailOf(e, "Execution failed."), "err"); ptRenderTask(); });
+          });
+        }
+      });
+    }).catch(function () { /* plan not ready yet; polling retries */ });
+  }
+
+  function ptStartCountdown(expiresAt) {
+    var target = new Date(expiresAt).getTime();
+    function tick() {
+      var node = el("pt-countdown");
+      if (!node) return;
+      var left = Math.max(0, Math.round((target - Date.now()) / 1000));
+      node.textContent = Math.floor(left / 60) + "m " + (left % 60) + "s left";
+      if (left > 0) setTimeout(tick, 1000);
+    }
+    tick();
+  }
+
+  function ptDecide(kind) {
+    if (!ptState.approvalId) return;
+    var note = el("pt-note") ? el("pt-note").value : "";
+    ptApi("/v1/approvals/" + ptState.approvalId + "/" + kind, {
+      method: "POST",
+      body: JSON.stringify({ note: note || null })
+    }).then(function () {
+      ptMsg(kind === "grant" ? "Plan approved." : "Plan rejected.", "ok");
+      ptRenderTask();
+    }).catch(function (e) { ptMsg(detailOf(e, "Decision failed."), "err"); ptRenderTask(); });
+  }
+
+  function ptRenderResults(taskId) {
+    ptApi("/v1/tasks/" + taskId + "/results").then(function (r) {
+      var html = "<h4>Results</h4>";
+      if (r.approval) {
+        html += '<p style="color:var(--muted)">Relied on approval: ' + escapeHtml(r.approval.status) +
+          ", granted by " + escapeHtml(r.approval.decided_by || "—") + ", consumed at " +
+          escapeHtml(r.approval.consumed_at || "—") + "</p>";
+      }
+      (r.executions || []).forEach(function (e) {
+        html += '<div class="mono" style="font-size:.85rem;margin:4px 0">' + ptLevelBadge(e.permission) + " " +
+          escapeHtml(e.tool) + " → " + escapeHtml(e.status) +
+          (e.result_summary ? '<span style="color:var(--muted)"> · ' + escapeHtml(e.result_summary) + "</span>" : "") +
+          (e.error ? '<span> · ' + escapeHtml(e.error) + "</span>" : "") + "</div>";
+      });
+      (r.test_runs || []).forEach(function (t) {
+        html += '<div style="margin:8px 0"><strong class="mono">' + escapeHtml(t.command) + "</strong> → " +
+          escapeHtml(t.status) + (t.exit_code !== null && t.exit_code !== undefined ? " (exit " + t.exit_code + ")" : "") +
+          '<div style="color:var(--muted);font-size:.85rem">Sandbox: ' + escapeHtml(t.sandbox_provider || "—") +
+          " · " + escapeHtml(t.isolation_report || "") + "</div>" +
+          (t.log_tail ? '<pre style="overflow:auto;max-height:180px;background:var(--surface2, #111);padding:8px">' + escapeHtml(t.log_tail) + "</pre>" : "") + "</div>";
+      });
+      el("pt-results").innerHTML = html;
+    }).catch(function () { /* results surface is best-effort */ });
+  }
+
+  el("pt-project-create").addEventListener("click", function () {
+    var name = el("pt-project-name").value.trim();
+    if (!name) { ptMsg("Give the project a name first.", "err"); return; }
+    ptApi("/v1/projects", { method: "POST", body: JSON.stringify({ name: name }) }).then(function () {
+      el("pt-project-name").value = "";
+      ptMsg("Project created.", "ok");
+      ptLoadProjects();
+    }).catch(function (e) { ptMsg(detailOf(e, "Could not create the project."), "err"); });
+  });
+
+  el("pt-project").addEventListener("change", function () {
+    ptState.projectId = el("pt-project").value;
+    ptState.sessionId = null;
+    el("pt-session-label").textContent = "";
+    ptLoadRepos(); ptLoadTasks();
+  });
+
+  el("pt-ingest").addEventListener("click", function () {
+    if (!ptState.projectId) { ptMsg("Create or pick a project first.", "err"); return; }
+    var url = el("pt-git-url").value.trim();
+    if (!url) { ptMsg("Paste a git URL first.", "err"); return; }
+    ptMsg("Ingesting…", "ok");
+    ptApi("/v1/projects/" + ptState.projectId + "/repositories/ingest", {
+      method: "POST", body: JSON.stringify({ git_url: url })
+    }).then(function (link) {
+      el("pt-git-url").value = "";
+      ptMsg("Ingested & linked: " + link.files_indexed + " files, " + link.chunks + " chunks.", "ok");
+      ptLoadRepos();
+    }).catch(function (e) { ptMsg(detailOf(e, "Ingest failed."), "err"); });
+  });
+
+  el("pt-session").addEventListener("click", function () {
+    if (!ptState.projectId) { ptMsg("Create or pick a project first.", "err"); return; }
+    ptApi("/v1/sessions", { method: "POST", body: JSON.stringify({ project_id: ptState.projectId }) }).then(function (s) {
+      ptState.sessionId = s.id;
+      el("pt-session-label").textContent = "Session " + s.id.slice(0, 8) + " open";
+    }).catch(function (e) { ptMsg(detailOf(e, "Could not open a session."), "err"); });
+  });
+
+  el("pt-task-create").addEventListener("click", function () {
+    var desc = el("pt-task-desc").value.trim();
+    if (!desc) { ptMsg("Describe the task first.", "err"); return; }
+    var linkId = el("pt-repo").value;
+    if (!linkId) { ptMsg("Link a repository first.", "err"); return; }
+    function create(sessionId) {
+      ptApi("/v1/tasks", {
+        method: "POST",
+        body: JSON.stringify({ session_id: sessionId, repository_id: linkId, description: desc })
+      }).then(function (task) {
+        el("pt-task-desc").value = "";
+        ptMsg("Task created — planning in the background.", "ok");
+        ptOpenTask(task.id);
+      }).catch(function (e) { ptMsg(detailOf(e, "Could not create the task."), "err"); });
+    }
+    if (ptState.sessionId) { create(ptState.sessionId); return; }
+    ptApi("/v1/sessions", { method: "POST", body: JSON.stringify({ project_id: ptState.projectId }) }).then(function (s) {
+      ptState.sessionId = s.id;
+      el("pt-session-label").textContent = "Session " + s.id.slice(0, 8) + " open";
+      create(s.id);
+    }).catch(function (e) { ptMsg(detailOf(e, "Could not open a session."), "err"); });
+  });
+
+  el("pt-refresh").addEventListener("click", function () { ptLoadProjects().then(ptLoadTasks); });
+
   loadAccount();
   loadUsage();
   loadRepos();
   loadGithub();
   loadBilling();
   load2fa();
+  ptLoadProjects().then(ptLoadTasks);
 </script>
 
 </body>

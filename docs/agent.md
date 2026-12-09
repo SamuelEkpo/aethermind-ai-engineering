@@ -256,3 +256,25 @@ Errors: `401` no/invalid key · `404` repo not found for this key ·
 `429` monthly generation quota exhausted (body carries the quota
 detail) · `503` agent disabled or no external provider configured ·
 `502` the provider failed during planning.
+
+---
+
+## 7. Legacy status (Phase 1, Technical Spec V3 §7/S7)
+
+`POST /v1/agent/run` is the **legacy** agent surface. It is preserved
+unchanged — same request/response contracts, same fused
+plan-and-execute behaviour — while the new lifecycle lands beside it:
+
+- The Phase 1 lifecycle (projects → sessions → tasks → persisted,
+  versioned plans → action-bound approvals → broker-gated execution)
+  lives under `/v1/projects`, `/v1/sessions`, `/v1/tasks` and
+  `/v1/approvals`, with the engine in `packages/agent_engine/`.
+- Known legacy deviations from the Spec V2 controlled-autonomy model
+  persist here deliberately during Phase 1 (risk R3): the build step
+  runs by default (`build: true`) without a human approval, and
+  push-back consent is the pre-run `push_to_github` boolean rather
+  than an action-bound approval. In the new lifecycle both are
+  approval-gated (P2/P3) and the boolean does not exist.
+- New work should use the task lifecycle; the legacy endpoint remains
+  for existing integrations and is covered by regression tests that
+  lock its current behaviour in.
