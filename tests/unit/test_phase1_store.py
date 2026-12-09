@@ -270,6 +270,20 @@ def test_fail_stale_tasks(store: TaskStore) -> None:
     assert failed.status == "failed" and failed.failure_reason == "interrupted_by_restart"
 
 
+def test_failure_reason_cleared_when_task_recovers(store: TaskStore) -> None:
+    _base(store)
+    task = store.get_task(OWNER, "task-1")
+    store.transition_task(task, to_status="planning")  # type: ignore[arg-type]
+    current = store.get_task(OWNER, "task-1")
+    store.transition_task(current, to_status="failed", failure_reason="planner_error")  # type: ignore[arg-type]
+    failed = store.get_task(OWNER, "task-1")
+    assert failed is not None and failed.failure_reason == "planner_error"
+    store.transition_task(failed, to_status="inspecting")
+    recovered = store.get_task(OWNER, "task-1")
+    assert recovered is not None
+    assert recovered.status == "inspecting" and recovered.failure_reason is None
+
+
 def test_illegal_transition_rejected(store: TaskStore) -> None:
     _base(store)
     task = store.get_task(OWNER, "task-1")

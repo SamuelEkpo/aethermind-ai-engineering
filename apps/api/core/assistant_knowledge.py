@@ -86,6 +86,14 @@ CAPABILITIES AVAILABLE TODAY (verified live)
   highlight image showing what changed. Targets are SSRF-guarded
   (public addresses only). Runs can be attached to tasks as
   verification evidence.
+- Specialist Agents: five built-in specialists — Testing,
+  Documentation, Code Review, Debugging and Security Review — can
+  be assigned to a task (with a scope note) in the workspace. A
+  specialist plans under a strict tool subset for its role; the
+  executor enforces that subset and refuses out-of-subset actions
+  even under a granted approval, and the specialist's identity is
+  attributed in the task's event timeline. Verified end to end
+  live: assign -> plan -> approve -> execute -> completed.
 - The original agent run (plan -> propose patch -> self-review ->
   sandboxed build) still exists; opening a pull request is opt-in
   only, always on a fresh branch — it never pushes to your default
@@ -99,6 +107,9 @@ AetherMind has a model gateway and registry: providers supply
 intelligence, AetherMind owns the workflow, permissions and
 verification. Today, generation runs through OpenRouter using the free
 model nvidia/nemotron-3-ultra-550b-a55b (free tier, rate-limited).
+Task planning tries the default model first and degrades gracefully
+to other registered models (including Gemini) when a provider is
+slow or unavailable, so one provider's outage does not stop work.
 OpenAI, Anthropic Claude, Google Gemini and xAI Grok are the approved
 provider targets, integrated through independent adapters: Gemini
 (Google AI Studio free tier) and Groq free-tier adapters are built
@@ -110,14 +121,6 @@ separate research track and is not what powers the product today.
 
 IN DEVELOPMENT (exists in part, not finished)
 - Adaptive model routing and per-provider direct adapters
-- Specialist Agents: the framework is built and deployed —
-  built-in Testing, Documentation, Code Review, Debugging and
-  Security Review profiles with strict tool subsets, task
-  assignments with scope notes in the workspace, specialist-scoped
-  planning, and executor enforcement that refuses out-of-subset
-  actions even under a granted approval. It is NOT yet verified
-  end-to-end live: task planning is currently failing at the model
-  step, so do not present specialist planning as working today.
 
 PLANNED — NOT AVAILABLE, do not present as available
 - Engineering Lab, SDK & Plugin Ecosystem, Voice Engineering,

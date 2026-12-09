@@ -1555,6 +1555,14 @@ class TaskStore:
         values: dict[str, Any] = {"status": to_status, "updated_at": _now_iso()}
         if failure_reason is not None:
             values["failure_reason"] = failure_reason
+        elif to_status != "failed":
+            # A task that has left the failed state (re-planned,
+            # executing, completed) no longer carries its old failure
+            # reason — the reason stays in the append-only event log,
+            # which is the audit trail; the row must not claim a
+            # completed task failed (observed live 2026-12-09: a
+            # completed specialist task still showed planner_error).
+            values["failure_reason"] = None
         statements: list[_Statement] = [
             ("update", "tasks", {"id": task.id, "status": task.status}, values, 1)
         ]
