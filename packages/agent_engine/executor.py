@@ -156,10 +156,57 @@ async def execute_task(
     task_not_approved / approval_expired) before anything runs.
     """
     plan, approval = store.consume_for_execution(task)
-    actions = plan.plan_data().get("actions", [])
+    plan_data = plan.plan_data()
+    actions = plan_data.get("actions", [])
     executable = [a for a in actions if a.get("permission") in ("P2", "P3")]
+    # Specialist subset enforcement (T12): when this plan was
+    # produced under a specialist assignment, its persisted metadata
+    # carries the allowed tool set, and any executable action outside
+    # it is REFUSED here — the same layer that enforces approvals —
+    # even though the approval above was granted for the parent task.
+    # The refusal is a blocked tool execution plus a
+    # specialist.tool_refused event: visible, never silent.
+    specialist_meta = plan_data.get("specialist")
+    if not isinstance(specialist_meta, dict):
+        specialist_meta = None
+    refused_results: list[dict[str, Any]] = []
+    if specialist_meta is not None:
+        allowed = {str(t) for t in specialist_meta.get("allowed_tools") or []}
+        kept: list[dict[str, Any]] = []
+        for action in executable:
+            if action.get("tool") in allowed:
+                kept.append(action)
+                continue
+            reason = (
+                f"refused: tool {action.get('tool')} is outside the "
+                f"{specialist_meta.get('name', 'specialist')} tool subset "
+                f"for assignment {specialist_meta.get('assignment_id')}"
+            )
+            refused = _block_action(
+                store, task=task, plan=plan, approval=approval, action=action, reason=reason
+            )
+            refused_results.append(refused)
+            store.append_event(
+                owner_user_id=task.owner_user_id,
+                project_id=task.project_id,
+                session_id=task.session_id,
+                task_id=task.id,
+                plan_id=plan.id,
+                approval_id=approval.id,
+                event_type="specialist.tool_refused",
+                actor="executor",
+                payload={
+                    "specialist_name": specialist_meta.get("name"),
+                    "specialist_slug": specialist_meta.get("slug"),
+                    "assignment_id": specialist_meta.get("assignment_id"),
+                    "tool": action.get("tool"),
+                    "action_id": action.get("action_id"),
+                    "reason": reason,
+                },
+            )
+        executable = kept
     changes = store.list_file_changes(task.owner_user_id, task.id, plan_id=plan.id)
-    results: list[dict[str, Any]] = []
+    results: list[dict[str, Any]] = list(refused_results)
     try:
         restore_actions = [a for a in executable if a["tool"] == "restore-checkpoint"]
         if restore_actions:
@@ -203,20 +250,47 @@ async def execute_task(
             )
         raise ExecutorError(str(exc)) from exc
 
+    if specialist_meta is not None:
+        store.append_event(
+            owner_user_id=task.owner_user_id,
+            project_id=task.project_id,
+            session_id=task.session_id,
+            task_id=task.id,
+            plan_id=plan.id,
+            approval_id=approval.id,
+            event_type="specialist.execution_completed",
+            actor="executor",
+            payload={
+                "specialist_name": specialist_meta.get("name"),
+                "specialist_slug": specialist_meta.get("slug"),
+                "assignment_id": specialist_meta.get("assignment_id"),
+                "outcomes": {r["action_id"]: r["status"] for r in results},
+            },
+        )
+        assignment_id = specialist_meta.get("assignment_id")
+        if assignment_id:
+            store.update_agent_assignment(
+                task.owner_user_id, str(assignment_id), {"status": "completed"}
+            )
     current = store.get_task(task.owner_user_id, task.id)
     assert current is not None
     if current.status == "executing":
         current = store.transition_task(current, to_status="verifying")
     if current.status == "verifying":
+        completed_payload: dict[str, Any] = {
+            "plan_version": plan.version,
+            "actions_executed": len(results),
+            "outcomes": {r["action_id"]: r["status"] for r in results},
+        }
+        if specialist_meta is not None:
+            completed_payload["specialist_name"] = specialist_meta.get("name")
+            completed_payload["specialist_slug"] = specialist_meta.get("slug")
+            completed_payload["assignment_id"] = specialist_meta.get("assignment_id")
         store.transition_task(
             current,
             to_status="completed",
             event_type="task.completed",
-            payload={
-                "plan_version": plan.version,
-                "actions_executed": len(results),
-                "outcomes": {r["action_id"]: r["status"] for r in results},
-            },
+            payload=completed_payload,
         )
     return {"plan_id": plan.id, "plan_version": plan.version, "results": results}
 

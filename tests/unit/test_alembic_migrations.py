@@ -37,6 +37,8 @@ EXPECTED_TABLES = {
     "impact_reports",
     # 0011 Visual Testing Intelligence (Rev 2.0 Capability 6)
     "visual_test_runs",
+    # 0012 Specialist Agents (Rev 2.0 Capability 8)
+    "agent_definitions", "agent_assignments",
 }
 
 

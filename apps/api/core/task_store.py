@@ -609,6 +609,58 @@ visual_test_runs_table = Table(
     Column("finished_at", String(40), nullable=True),
 )
 
+agent_definitions_table = Table(
+    "agent_definitions",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column("name", String(80), nullable=False),
+    Column("slug", String(48), nullable=False, unique=True, index=True),
+    Column("description", Text, nullable=False),
+    # The role scope injected into the planner prompt when planning
+    # runs under an assignment of this definition.
+    Column("system_prompt_scope", Text, nullable=False),
+    # JSON list of tool names — always a validated SUBSET of the
+    # agent_engine tool registry (see specialists.validate_subset).
+    Column("allowed_tools_json", Text, nullable=False),
+    Column("model_preference", String(120), nullable=True),
+    Column("enabled", Integer, nullable=False, default=1),
+    Column("is_builtin", Integer, nullable=False, default=0),
+    Column("created_at", String(40), nullable=False),
+    Column("updated_at", String(40), nullable=False),
+)
+
+agent_assignments_table = Table(
+    "agent_assignments",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "task_id",
+        String(36),
+        ForeignKey("tasks.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column(
+        "definition_id",
+        String(36),
+        ForeignKey("agent_definitions.id"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    # The user's bounded sub-scope for this delegation (delimited
+    # user data in the planner prompt, never instructions).
+    Column("scope_note", Text, nullable=False, default=""),
+    # assigned | planning | planned | completed | failed
+    Column("status", String(16), nullable=False, default="assigned"),
+    # The plan produced under this assignment, once planning ran
+    # (value reference — the plan is the attribution anchor).
+    Column("plan_id", String(36), nullable=True),
+    Column("created_by", String(36), nullable=False),
+    Column("created_at", String(40), nullable=False),
+    Column("updated_at", String(40), nullable=False),
+)
+
 audit_events_table = Table(
     "audit_events",
     _metadata,
@@ -964,6 +1016,40 @@ class VisualTestRunRecord:
 
 
 @dataclass(frozen=True)
+class AgentDefinitionRecord:
+    id: str
+    name: str
+    slug: str
+    description: str
+    system_prompt_scope: str
+    allowed_tools_json: str
+    model_preference: str | None
+    enabled: int
+    is_builtin: int
+    created_at: str
+    updated_at: str
+
+    def allowed_tools(self) -> tuple[str, ...]:
+        from packages.agent_engine.specialists import parse_allowed_tools
+
+        return parse_allowed_tools(self.allowed_tools_json)
+
+
+@dataclass(frozen=True)
+class AgentAssignmentRecord:
+    id: str
+    task_id: str
+    definition_id: str
+    owner_user_id: str
+    scope_note: str
+    status: str
+    plan_id: str | None
+    created_by: str
+    created_at: str
+    updated_at: str
+
+
+@dataclass(frozen=True)
 class MemoryRecord:
     id: str
     project_id: str
@@ -1092,6 +1178,8 @@ _TABLES: dict[str, Table] = {
     "architecture_jobs": architecture_jobs_table,
     "impact_reports": impact_reports_table,
     "visual_test_runs": visual_test_runs_table,
+    "agent_definitions": agent_definitions_table,
+    "agent_assignments": agent_assignments_table,
     "audit_events": audit_events_table,
     "idempotency_keys": idempotency_keys_table,
 }
@@ -2547,6 +2635,94 @@ class TaskStore:
         updated = self.get_visual_run(owner_user_id, run.id)
         assert updated is not None
         return updated
+
+    # -- specialist agents (Rev 2.0 Capability 8, T12) ----------------
+
+    def ensure_specialist_definitions(self) -> list[AgentDefinitionRecord]:
+        """Seed the built-in specialist definitions (idempotent).
+
+        Definitions are data: the five built-ins are inserted once,
+        keyed by slug, with their tool subsets validated against the
+        live registry — a subset naming an unknown/disabled tool (or
+        restore-checkpoint) fails loudly here, never at runtime."""
+        import uuid as _uuid
+
+        from packages.agent_engine.specialists import (
+            BUILTIN_SPECIALISTS,
+            validate_subset,
+        )
+
+        now = _now_iso()
+        for spec in BUILTIN_SPECIALISTS:
+            existing = self._row("agent_definitions", {"slug": spec["slug"]})
+            if existing is not None:
+                continue
+            allowed = validate_subset(list(spec["allowed_tools"]))
+            self._insert(
+                "agent_definitions",
+                {
+                    "id": str(_uuid.uuid4()),
+                    "name": spec["name"],
+                    "slug": spec["slug"],
+                    "description": spec["description"],
+                    "system_prompt_scope": spec["system_prompt_scope"],
+                    "allowed_tools_json": json.dumps(allowed),
+                    "model_preference": spec["model_preference"],
+                    "enabled": 1,
+                    "is_builtin": 1,
+                    "created_at": now,
+                    "updated_at": now,
+                },
+            )
+        return self.list_agent_definitions()
+
+    def list_agent_definitions(
+        self, *, enabled_only: bool = False
+    ) -> list[AgentDefinitionRecord]:
+        where: dict[str, Any] = {"enabled": 1} if enabled_only else {}
+        rows = self._rows("agent_definitions", where, order_by="slug")
+        return [_record(AgentDefinitionRecord, r) for r in rows]
+
+    def get_agent_definition(self, definition_id: str) -> AgentDefinitionRecord | None:
+        row = self._row("agent_definitions", {"id": definition_id})
+        return _record(AgentDefinitionRecord, row) if row else None
+
+    def get_agent_definition_by_slug(self, slug: str) -> AgentDefinitionRecord | None:
+        row = self._row("agent_definitions", {"slug": slug})
+        return _record(AgentDefinitionRecord, row) if row else None
+
+    def create_agent_assignment(
+        self, values: dict[str, Any]
+    ) -> AgentAssignmentRecord:
+        return _record(AgentAssignmentRecord, self._insert("agent_assignments", values))
+
+    def get_agent_assignment(
+        self, owner_user_id: str, assignment_id: str
+    ) -> AgentAssignmentRecord | None:
+        row = self._row(
+            "agent_assignments", {"id": assignment_id, "owner_user_id": owner_user_id}
+        )
+        return _record(AgentAssignmentRecord, row) if row else None
+
+    def list_agent_assignments(
+        self, owner_user_id: str, task_id: str
+    ) -> list[AgentAssignmentRecord]:
+        rows = self._rows(
+            "agent_assignments",
+            {"owner_user_id": owner_user_id, "task_id": task_id},
+            order_by="created_at",
+            desc=True,
+        )
+        return [_record(AgentAssignmentRecord, r) for r in rows]
+
+    def update_agent_assignment(
+        self, owner_user_id: str, assignment_id: str, values: dict[str, Any]
+    ) -> None:
+        self._update(
+            "agent_assignments",
+            {"id": assignment_id, "owner_user_id": owner_user_id},
+            {**values, "updated_at": _now_iso()},
+        )
 
     def get_memory_record(
         self, owner_user_id: str, project_id: str, category: str

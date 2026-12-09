@@ -21,6 +21,7 @@ from packages.agent_engine import dna as dna_module
 from packages.agent_engine import executor as executor_module
 from packages.agent_engine import planner as planner_module
 from packages.agent_engine import workspace as workspace_module
+from packages.agent_engine.specialists import SpecialistProfile
 from packages.model_router import GenerationRequest, GenerationResult
 from pydantic import BaseModel, Field
 
@@ -57,6 +58,13 @@ class Decision(BaseModel):
     note: str | None = Field(default=None, max_length=1000)
 
 
+class AssignmentCreate(BaseModel):
+    # Identify the specialist by slug (preferred) or definition id.
+    slug: str | None = Field(default=None, max_length=48)
+    definition_id: str | None = Field(default=None, max_length=64)
+    scope_note: str = Field(default="", max_length=2000)
+
+
 # ---------------------------------------------------------------------------
 # Views
 # ---------------------------------------------------------------------------
@@ -88,6 +96,7 @@ def _plan_view(record: PlanRecord) -> dict[str, Any]:
         "summary": data.get("summary"),
         "steps": data.get("steps", []),
         "actions": data.get("actions", []),
+        "specialist": data.get("specialist"),
         "inspection": data.get("inspection"),
         "action_set_hash": record.action_set_hash,
         "model": record.model_id,
@@ -209,6 +218,7 @@ async def _run_planning_job(
     usage_store: Any,
     customer_id: str,
     failure_block: str | None = None,
+    specialist: SpecialistProfile | None = None,
 ) -> None:
     serving = planner_module.ServingIdentity()
 
@@ -238,6 +248,7 @@ async def _run_planning_job(
             chunks_per_step=settings.agent_chunks_per_step,
             failure_block=failure_block,
             serving=serving,
+            specialist=specialist,
         )
     except planner_module.PlannerError as exc:
         log.warning("task_planning_failed", task_id=task.id, error=str(exc))
@@ -252,6 +263,7 @@ def _schedule_planning(
     task: TaskRecord,
     repo: Any,
     failure_block: str | None = None,
+    specialist: SpecialistProfile | None = None,
 ) -> None:
     job = asyncio.get_running_loop().create_task(
         _run_planning_job(
@@ -262,6 +274,7 @@ def _schedule_planning(
             usage_store=quota.get_store(request),
             customer_id=customer_repos.customer_id_for_request(request),
             failure_block=failure_block,
+            specialist=specialist,
         )
     )
     jobs = getattr(request.app.state, "planning_jobs", None)
@@ -397,6 +410,181 @@ async def get_task_plan(request: Request, task_id: str) -> Any:
     if plan is None:
         return tc.error(404, "plan_not_found", "No plan exists for this task yet.")
     return _plan_view(plan)
+
+
+# ---------------------------------------------------------------------------
+# Specialist Agents (Rev 2.0 Capability 8, T12)
+#
+# A specialist is a role over this same engine: an assignment links a
+# definition (data: prompt scope + a tool subset of the registry) to
+# a task; planning under the assignment is scoped by the profile and
+# persisted with specialist metadata; execution goes through the
+# existing execute endpoint, where the executor refuses any action
+# outside the subset. No standing authority: the plan still needs
+# the normal action-set approval.
+# ---------------------------------------------------------------------------
+
+
+def _definition_view(record: Any) -> dict[str, Any]:
+    return {
+        "id": record.id,
+        "name": record.name,
+        "slug": record.slug,
+        "description": record.description,
+        "system_prompt_scope": record.system_prompt_scope,
+        "allowed_tools": list(record.allowed_tools()),
+        "model_preference": record.model_preference,
+        "enabled": bool(record.enabled),
+        "is_builtin": bool(record.is_builtin),
+    }
+
+
+def _assignment_view(store: Any, record: Any) -> dict[str, Any]:
+    definition = store.get_agent_definition(record.definition_id)
+    return {
+        "id": record.id,
+        "task_id": record.task_id,
+        "definition_id": record.definition_id,
+        "specialist_name": definition.name if definition else None,
+        "specialist_slug": definition.slug if definition else None,
+        "allowed_tools": list(definition.allowed_tools()) if definition else [],
+        "scope_note": record.scope_note,
+        "status": record.status,
+        "plan_id": record.plan_id,
+        "created_by": record.created_by,
+        "created_at": record.created_at,
+        "updated_at": record.updated_at,
+    }
+
+
+@router.get("/v1/agents")
+async def list_agents(request: Request) -> Any:
+    """List specialist definitions (seeded built-ins)."""
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    definitions = store.ensure_specialist_definitions()
+    return {"data": [_definition_view(d) for d in definitions if d.enabled]}
+
+
+@router.post("/v1/tasks/{task_id}/assignments", status_code=201)
+async def create_assignment(request: Request, task_id: str, body: AssignmentCreate) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    task = store.get_task(owner.id, task_id)
+    if task is None:
+        return tc.error(404, "task_not_found", "Task not found.")
+    store.ensure_specialist_definitions()
+    definition = None
+    if body.definition_id:
+        definition = store.get_agent_definition(body.definition_id)
+    elif body.slug:
+        definition = store.get_agent_definition_by_slug(body.slug.strip())
+    if definition is None or not definition.enabled:
+        return tc.error(404, "specialist_not_found", "Specialist definition not found.")
+    now = tc.now_iso()
+    record = store.create_agent_assignment(
+        {
+            "id": str(uuid.uuid4()),
+            "task_id": task.id,
+            "definition_id": definition.id,
+            "owner_user_id": owner.id,
+            "scope_note": body.scope_note.strip(),
+            "status": "assigned",
+            "plan_id": None,
+            "created_by": owner.id,
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
+    store.append_event(
+        owner_user_id=owner.id,
+        project_id=task.project_id,
+        session_id=task.session_id,
+        task_id=task.id,
+        event_type="specialist.assigned",
+        actor="user",
+        payload={
+            "specialist_name": definition.name,
+            "specialist_slug": definition.slug,
+            "assignment_id": record.id,
+            "scope_note": record.scope_note,
+            "allowed_tools": list(definition.allowed_tools()),
+        },
+    )
+    return JSONResponse(status_code=201, content=_assignment_view(store, record))
+
+
+@router.get("/v1/tasks/{task_id}/assignments")
+async def list_assignments(request: Request, task_id: str) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    task = store.get_task(owner.id, task_id)
+    if task is None:
+        return tc.error(404, "task_not_found", "Task not found.")
+    records = store.list_agent_assignments(owner.id, task_id)
+    return tc.envelope([_assignment_view(store, r) for r in records], len(records), len(records), 0)
+
+
+@router.post("/v1/tasks/{task_id}/assignments/{assignment_id}/plan", status_code=202)
+async def plan_assignment(request: Request, task_id: str, assignment_id: str) -> Any:
+    """Run planning under an assignment: the plan is scoped by the
+    specialist profile and persisted with specialist metadata, then
+    follows the normal approval → execute flow."""
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    task = store.get_task(owner.id, task_id)
+    if task is None:
+        return tc.error(404, "task_not_found", "Task not found.")
+    assignment = store.get_agent_assignment(owner.id, assignment_id)
+    if assignment is None or assignment.task_id != task.id:
+        return tc.error(404, "assignment_not_found", "Assignment not found for this task.")
+    definition = store.get_agent_definition(assignment.definition_id)
+    if definition is None or not definition.enabled:
+        return tc.error(404, "specialist_not_found", "Specialist definition not found.")
+    eligible = task.status in ("created", "awaiting_approval") or (
+        task.status == "failed" and task.failure_reason == "planner_error"
+    )
+    if not eligible:
+        return tc.error(
+            409,
+            "task_not_plannable",
+            f"A task in status {task.status} cannot be planned under an assignment.",
+        )
+    repo = _repo_for_task(request, store, owner.id, task)
+    if repo is None:
+        return tc.error(404, "repository_not_found", "Repository snapshot is not loaded.")
+    profile = SpecialistProfile(
+        assignment_id=assignment.id,
+        definition_id=definition.id,
+        slug=definition.slug,
+        name=definition.name,
+        system_prompt_scope=definition.system_prompt_scope,
+        allowed_tools=definition.allowed_tools(),
+        scope_note=assignment.scope_note,
+        model_preference=definition.model_preference,
+    )
+    store.update_agent_assignment(owner.id, assignment.id, {"status": "planning"})
+    _schedule_planning(request, store=store, task=task, repo=repo, specialist=profile)
+    updated = store.get_agent_assignment(owner.id, assignment.id)
+    return JSONResponse(
+        status_code=202, content=_assignment_view(store, updated or assignment)
+    )
 
 
 def _impact_view(record: Any) -> dict[str, Any]:

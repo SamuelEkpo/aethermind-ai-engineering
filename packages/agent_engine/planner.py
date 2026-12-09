@@ -37,6 +37,7 @@ from packages.agent_engine.schemas import (
     PlanStep,
     ProposedChange,
 )
+from packages.agent_engine.specialists import SpecialistProfile
 
 # Re-exported pure diff machinery (single source of truth stays in
 # apps/api/core/agent.py).
@@ -141,6 +142,7 @@ def _parse_generated(
     inspection: InspectionSummary,
     model_name: str,
     max_steps: int,
+    allowed_tools: tuple[str, ...] | None = None,
 ) -> tuple[GeneratedPlan, list[dict[str, Any]], dict[str, Any]]:
     """Validate raw model JSON into a GeneratedPlan + change rows.
 
@@ -168,10 +170,27 @@ def _parse_generated(
     step_ids = {s.id for s in steps}
     default_step = steps[0].id
 
+    # Specialist subset (T12): when planning runs under an
+    # assignment, anything outside the subset is dropped and
+    # recorded — never silently widened. Patches ARE propose-patch
+    # actions, so a subset without propose-patch gets no patches.
+    dropped: list[dict[str, Any]] = []
+    patches_allowed = allowed_tools is None or "propose-patch" in allowed_tools
+    raw_patches = data.get("patches") or []
+    if not patches_allowed and raw_patches:
+        dropped.append(
+            {
+                "tool": "propose-patch",
+                "reason": "outside specialist tool subset",
+                "count": len(raw_patches),
+            }
+        )
+        raw_patches = []
+
     # Patches first: change ids must exist before actions bind them.
     changes: list[ProposedChange] = []
     change_rows: list[dict[str, Any]] = []
-    for raw in data.get("patches") or []:
+    for raw in raw_patches:
         if not isinstance(raw, dict):
             raise PlannerError("patch entry was not an object")
         path = str(raw.get("path") or "")
@@ -241,6 +260,18 @@ def _parse_generated(
         arguments = raw.get("arguments") or {}
         if not isinstance(arguments, dict):
             raise PlannerError("action arguments were not an object")
+        if allowed_tools is not None and tool not in allowed_tools:
+            # Out-of-subset proposal under a specialist assignment:
+            # dropped and recorded, not a planning failure — the
+            # specialist simply has no such authority.
+            dropped.append(
+                {
+                    "tool": tool,
+                    "action_id": str(raw.get("action_id") or ""),
+                    "reason": "outside specialist tool subset",
+                }
+            )
+            continue
         if tool == "apply-patch":
             # Bound by the planner (author of record) BEFORE schema
             # validation: the model's own arguments are replaced with
@@ -287,7 +318,27 @@ def _parse_generated(
         seen.add(key)
         add(tool, arguments, str(raw.get("rationale") or ""), str(raw.get("step_id") or ""))
 
+    if allowed_tools is not None:
+        # The planner's own recorded actions are filtered by the same
+        # subset (every built-in includes them, but a definition is
+        # data — the filter, not the seed, is the guarantee).
+        kept: list[PlanAction] = []
+        for action in actions:
+            if action.tool in allowed_tools:
+                kept.append(action)
+            else:
+                dropped.append(
+                    {
+                        "tool": action.tool,
+                        "action_id": action.action_id,
+                        "reason": "outside specialist tool subset",
+                    }
+                )
+        actions = kept
+
     extras: dict[str, Any] = {}
+    if dropped:
+        extras["specialist_dropped"] = dropped
     if task.kind == "debug":
         run_actions = [a for a in actions if a.tool in ("run-build", "run-test")]
         if not run_actions:
@@ -329,6 +380,7 @@ async def run_planning(
     chunks_per_step: int = 6,
     failure_block: str | None = None,
     serving: ServingIdentity | None = None,
+    specialist: SpecialistProfile | None = None,
 ) -> PlanRecord:
     """Inspect, plan, persist and request approval for one task.
 
@@ -378,6 +430,11 @@ async def run_planning(
         )
         current = store.get_task(task.owner_user_id, task.id)
         assert current is not None
+        inspected_payload: dict[str, Any] = dict(inspection.to_dict())
+        if specialist is not None:
+            inspected_payload["specialist_name"] = specialist.name
+            inspected_payload["specialist_slug"] = specialist.slug
+            inspected_payload["assignment_id"] = specialist.assignment_id
         store.append_event(
             owner_user_id=task.owner_user_id,
             project_id=task.project_id,
@@ -385,7 +442,7 @@ async def run_planning(
             task_id=task.id,
             event_type="repository.inspected",
             actor="planner",
-            payload=redact_value(inspection.to_dict()),
+            payload=redact_value(inspected_payload),
         )
         store.transition_task(current, to_status="planning")
         # Project DNA (Phase 2): the project's persistent profile, when
@@ -411,6 +468,16 @@ async def run_planning(
                 architecture_block = ctx.wrap_architecture(
                     architecture_service.planner_architecture_summary(snapshot)
                 )
+        spec_block = (
+            ctx.specialist_block(
+                name=specialist.name,
+                system_prompt_scope=specialist.system_prompt_scope,
+                allowed_tools=specialist.allowed_tools,
+                scope_note=specialist.scope_note,
+            )
+            if specialist is not None
+            else None
+        )
         if task.kind == "debug":
             prompt = ctx.build_debug_prompt(
                 task_description=task.description,
@@ -419,6 +486,7 @@ async def run_planning(
                 max_steps=max_steps,
                 dna_block=dna_block,
                 architecture_block=architecture_block,
+                specialist_block=spec_block,
             )
         else:
             prompt = ctx.build_planner_prompt(
@@ -429,6 +497,7 @@ async def run_planning(
                 dna_block=dna_block,
                 failure_block=failure_block,
                 architecture_block=architecture_block,
+                specialist_block=spec_block,
             )
         reply = await complete(prompt)
         charge()
@@ -440,6 +509,7 @@ async def run_planning(
             inspection=inspection,
             model_name=model_name,
             max_steps=max_steps,
+            allowed_tools=specialist.allowed_tools if specialist is not None else None,
         )
     except Exception as exc:
         failed = store.get_task(task.owner_user_id, task.id)
@@ -450,6 +520,10 @@ async def run_planning(
                 failure_reason="planner_error",
                 event_type="task.failed",
                 payload={"reason": "planner_error"},
+            )
+        if specialist is not None:
+            store.update_agent_assignment(
+                task.owner_user_id, specialist.assignment_id, {"status": "failed"}
             )
         if isinstance(exc, PlannerError):
             raise
@@ -473,6 +547,12 @@ async def run_planning(
     }
     if extras.get("debug"):
         plan_data["debug"] = extras["debug"]
+    if specialist is not None:
+        # Persisted specialist metadata: the attribution anchor for
+        # the UI/timeline AND the executor's enforcement set.
+        specialist_data: dict[str, Any] = dict(specialist.metadata())
+        specialist_data["dropped_actions"] = extras.get("specialist_dropped", [])
+        plan_data["specialist"] = specialist_data
     plan_values = {
         "id": plan_id,
         "task_id": task.id,
@@ -542,6 +622,28 @@ async def run_planning(
         execution_values=execution_values,
         file_change_values=file_change_values,
     )
+    if specialist is not None:
+        store.update_agent_assignment(
+            task.owner_user_id,
+            specialist.assignment_id,
+            {"status": "planned", "plan_id": persisted.id},
+        )
+        store.append_event(
+            owner_user_id=task.owner_user_id,
+            project_id=task.project_id,
+            session_id=task.session_id,
+            task_id=task.id,
+            plan_id=persisted.id,
+            event_type="specialist.planned",
+            actor="planner",
+            payload={
+                "specialist_name": specialist.name,
+                "specialist_slug": specialist.slug,
+                "assignment_id": specialist.assignment_id,
+                "allowed_tools": list(specialist.allowed_tools),
+                "dropped_actions": extras.get("specialist_dropped", []),
+            },
+        )
     current = store.get_task(task.owner_user_id, task.id)
     assert current is not None
     approval_engine.request_approval(store, task=current, plan=persisted)

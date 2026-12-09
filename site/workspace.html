@@ -1148,7 +1148,7 @@
         html += '<button class="btn" type="button" id="ws-cancel">Cancel task</button>';
       }
       html += "</div>";
-      html += '<div id="ws-results"></div><div id="ws-checkpoints"></div>' +
+      html += '<div id="ws-results"></div><div id="ws-checkpoints"></div><div id="ws-specialists"></div>' +
         '<h4>Event timeline</h4><p class="muted small">Every recorded operation for this task — no invisible operations.</p>' +
         '<ul class="events" id="ws-events-list"></ul></div>';
       el("ws-detail").innerHTML = html;
@@ -1165,6 +1165,7 @@
         }).catch(function (e) { wsTaskMsg(detailOf(e, "Cancel failed."), "err"); });
       });
       if (el("ws-plan")) wsRenderPlan(id, task);
+      wsRenderSpecialists(id, task);
       if (task.status === "completed") wsRenderResults(id);
       if (task.status === "completed" || task.status === "failed") wsRenderCheckpoints(id, task);
       wsLoadEvents();
@@ -1178,6 +1179,12 @@
       if (!planNode) return;
       var html = "<h4>Plan v" + plan.version + " — " + escapeHtml(plan.status) + "</h4>" +
         "<p>" + escapeHtml(plan.summary || "") + "</p>";
+      if (plan.specialist) {
+        html += '<p class="muted small">Planned via <b>' + escapeHtml(plan.specialist.name || plan.specialist.slug || "specialist") + "</b>" +
+          (plan.specialist.scope_note ? " — scope: " + escapeHtml(plan.specialist.scope_note) : "") +
+          (plan.specialist.dropped_actions && plan.specialist.dropped_actions.length ?
+            " · " + plan.specialist.dropped_actions.length + " out-of-subset action(s) dropped at planning" : "") + "</p>";
+      }
       if (plan.inspection) {
         html += '<p class="muted small">Inspection: ' + plan.inspection.file_count + " files, " +
           plan.inspection.chunk_count + " chunks, " + plan.inspection.total_bytes + " bytes" +
@@ -1266,6 +1273,68 @@
       if (left > 0) setTimeout(tick, 1000);
     }
     tick();
+  }
+
+  // ------------------------------------------------------------------
+  // Specialists (T12) — assign a specialist profile to this task and
+  // plan under it. The specialist is a role over the same engine:
+  // its plan still needs the normal approval, and the executor
+  // refuses any action outside the specialist's tool subset.
+  // ------------------------------------------------------------------
+  function wsRenderSpecialists(taskId, task) {
+    var node = el("ws-specialists");
+    if (!node) return;
+    Promise.all([
+      wsApi("/v1/agents"),
+      wsApi("/v1/tasks/" + taskId + "/assignments")
+    ]).then(function (both) {
+      var defs = (both[0] && both[0].data) || [];
+      var assignments = (both[1] && both[1].data) || [];
+      var html = "<h4>Specialists</h4>" +
+        '<p class="muted small">Delegate a bounded scope of this task to a specialist profile. ' +
+        "Planning under an assignment is scoped to the specialist's tools; execution still needs " +
+        "your approval, and out-of-subset actions are refused and recorded.</p>";
+      html += '<div class="row" style="align-items:stretch">' +
+        '<select id="ws-spec-select" style="min-width:180px">' +
+        defs.map(function (d) {
+          return '<option value="' + escapeHtml(d.slug) + '">' + escapeHtml(d.name) + " — tools: " + escapeHtml((d.allowed_tools || []).join(", ")) + "</option>";
+        }).join("") + "</select>" +
+        '<input id="ws-spec-scope" class="grow" type="text" maxlength="2000" placeholder="Scope note — e.g. review only the auth module" style="min-width:160px">' +
+        '<button class="btn" type="button" id="ws-spec-assign">Assign specialist</button></div>' +
+        '<div id="ws-spec-msg" class="msg" role="alert"></div>';
+      if (assignments.length) {
+        assignments.forEach(function (a) {
+          html += '<div class="action-line" style="margin-top:6px"><b>' + escapeHtml(a.specialist_name || a.specialist_slug || "Specialist") + "</b>" +
+            " · " + escapeHtml(a.status) +
+            (a.scope_note ? ' · scope: <span class="why">' + escapeHtml(a.scope_note) + "</span>" : "") +
+            (a.plan_id ? ' · plan <span class="mono">' + escapeHtml(a.plan_id.slice(0, 8)) + "</span>" : "") +
+            (["assigned", "failed"].indexOf(a.status) >= 0 && ["created", "awaiting_approval", "failed"].indexOf(task.status) >= 0 ?
+              ' <button class="btn small" type="button" data-ws-spec-plan="' + a.id + '">Plan via specialist</button>' : "") +
+            "</div>";
+        });
+      } else {
+        html += '<p class="muted small" style="margin-top:6px">No specialists assigned to this task yet.</p>';
+      }
+      node.innerHTML = html;
+      var assignBtn = el("ws-spec-assign");
+      if (assignBtn) assignBtn.addEventListener("click", function () {
+        var slug = el("ws-spec-select").value;
+        var note = el("ws-spec-scope").value.trim();
+        wsApi("/v1/tasks/" + taskId + "/assignments", {
+          method: "POST",
+          body: JSON.stringify({ slug: slug, scope_note: note })
+        }).then(function () {
+          wsTaskMsg("Specialist assigned.", "ok"); wsRenderTask();
+        }).catch(function (e) { wsTaskMsg(detailOf(e, "Assignment failed."), "err"); });
+      });
+      node.querySelectorAll("[data-ws-spec-plan]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          wsApi("/v1/tasks/" + taskId + "/assignments/" + b.getAttribute("data-ws-spec-plan") + "/plan", { method: "POST" }).then(function () {
+            wsTaskMsg("Specialist planning in the background…", "ok"); wsOpenTask(taskId);
+          }).catch(function (e) { wsTaskMsg(detailOf(e, "Specialist planning failed."), "err"); });
+        });
+      });
+    }).catch(function () { /* specialists surface is best-effort */ });
   }
 
   function wsDecide(kind) {
@@ -1384,6 +1453,7 @@
     try { when = new Date(ev.created_at).toLocaleTimeString("en-GB"); } catch (e) { when = ev.created_at || ""; }
     return '<span class="seq">#' + ev.seq + '</span>' +
       '<span class="etype">' + escapeHtml(ev.event_type) + "</span>" +
+      (ev.payload && ev.payload.specialist_name ? '<span class="badge b-plan">via ' + escapeHtml(ev.payload.specialist_name) + "</span>" : "") +
       (ev.tool_execution_id ? '<span class="badge b-dev">tool execution</span>' : "") +
       '<span class="epayload">' + escapeHtml(payload) + "</span>" +
       '<span class="etime">' + escapeHtml(when) + "</span>";
