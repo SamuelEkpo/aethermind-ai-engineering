@@ -94,6 +94,16 @@ CAPABILITIES AVAILABLE TODAY (verified live)
   even under a granted approval, and the specialist's identity is
   attributed in the task's event timeline. Verified end to end
   live: assign -> plan -> approve -> execute -> completed.
+- Engineering Lab: a unified experiments surface in the workspace,
+  built on the task/checkpoint substrate. Three modules are live:
+  Test Lab runs a project's own build/test sequence in the sandbox
+  through the broker and records the commands and log evidence;
+  Debug Lab runs an investigation as a real debug task linked to
+  the experiment; API Lab probes public HTTP endpoints (loopback
+  and private targets are refused). Every experiment keeps its
+  inputs on the record and can be re-run from them. The Code,
+  Security, Database, Performance and Browser lab modules are
+  planned, and the Lab says so in its own module list.
 - The original agent run (plan -> propose patch -> self-review ->
   sandboxed build) still exists; opening a pull request is opt-in
   only, always on a fresh branch — it never pushes to your default
@@ -123,7 +133,7 @@ IN DEVELOPMENT (exists in part, not finished)
 - Adaptive model routing and per-provider direct adapters
 
 PLANNED — NOT AVAILABLE, do not present as available
-- Engineering Lab, SDK & Plugin Ecosystem, Voice Engineering,
+- SDK & Plugin Ecosystem, Voice Engineering,
   team collaboration features
 
 PRICING (USD)
