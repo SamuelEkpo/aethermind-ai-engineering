@@ -8,18 +8,26 @@ works through the same middleware/quota/repo-isolation path as
 env-configured keys. Every handler here is scoped to the authenticated
 user — a user can never list, revoke, or read usage for another user.
 
-Password reset is **admin-issued**: no email provider is configured, so
-there is deliberately no "email me a link" flow. An admin mints a
-one-time token via ``POST /v1/admin/password-reset-token`` and hands it
-to the customer out-of-band; the customer completes the reset at
-``POST /v1/auth/password-reset/confirm``. See docs/customer-accounts.md.
+Email verification + password recovery (v1 launch batch): when the
+email provider is configured (``BREVO_API_KEY`` + ``BREVO_SENDER``,
+see ``apps.api.core.email``), new registrations start unverified and
+must confirm their email before login (403 ``email_not_verified`` —
+deliberately not a 401, so the client never treats the gate as a dead
+session); pre-existing accounts are grandfathered verified by the
+schema default. Password recovery is self-service over the same
+transport (``POST /v1/auth/password-reset/request`` → emailed link →
+``POST /v1/auth/password-reset/confirm``); the admin-issued token
+flow (``POST /v1/admin/password-reset-token``) remains as the
+support fallback. With no provider configured, registration and
+login behave exactly as before and no email is ever claimed sent.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import secrets
 import shutil
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import structlog
@@ -27,6 +35,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from apps.api.core import auth, persistence, quota
+from apps.api.core import email as email_core
 from apps.api.core import totp as totp_core
 from apps.api.core.config import settings
 from apps.api.routes.billing import SubscriptionInfo, subscription_info_for
@@ -48,6 +57,7 @@ class UserResponse(BaseModel):
     email: str
     tier: str
     created_at: str
+    email_verified: bool = True
     # Trial lifecycle (audit M-1): set only for trial-tier accounts —
     # when the trial ends and whole days remaining. Paid tiers get null.
     trial_ends_at: str | None = None
@@ -69,6 +79,10 @@ class TokenResponse(BaseModel):
     user: UserResponse | None = None
     requires_totp: bool = False
     challenge_token: str | None = None
+    # True exactly when registration created an UNVERIFIED account
+    # (provider configured): no session is issued; the client must
+    # tell the user to verify their email before signing in.
+    email_verification_required: bool = False
 
 
 class ApiKeySummary(BaseModel):
@@ -126,6 +140,7 @@ def _user_response(user: persistence.UserRecord) -> UserResponse:
         email=user.email,
         tier=user.tier,
         created_at=user.created_at,
+        email_verified=user.email_verified,
         trial_ends_at=trial_ends_at,
         trial_days_remaining=trial_days_remaining,
     )
@@ -141,12 +156,78 @@ def _token_response(user: persistence.UserRecord) -> TokenResponse:
 
 # --- register / login / session ----------------------------------------------
 
+# Verification tokens live 24 hours; reset tokens reuse the existing
+# ``password_reset_token_expire_minutes`` setting (60 minutes).
+VERIFICATION_TOKEN_TTL_HOURS = 24
+
+
+def _issue_verification_email(request: Request, user: persistence.UserRecord) -> bool:
+    """Mint a fresh verification token (invalidating prior ones) and email it.
+
+    Returns the transport's honest sent flag. Only the token's SHA-256
+    hash is stored; the raw token travels only in the emailed link.
+    """
+    store = auth.get_user_store(request)
+    store.delete_verification_tokens_for_user(user.id)
+    raw_token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(UTC) + timedelta(hours=VERIFICATION_TOKEN_TTL_HOURS)
+    store.save_verification_token(auth.hash_api_key(raw_token), user.id, expires_at.isoformat())
+    link = f"{settings.site_public_base_url}/verify.html?token={raw_token}&email={user.email}"
+    result = email_core.send_email(
+        user.email,
+        "Verify your AetherMind email",
+        (
+            "<p>Welcome to AetherMind. Confirm this email address to activate "
+            f'your account: <a href="{link}">Verify my email</a></p>'
+            f"<p>The link expires in {VERIFICATION_TOKEN_TTL_HOURS} hours and "
+            "can be used once. If you did not create this account, ignore "
+            "this email.</p>"
+        ),
+        (
+            "Welcome to AetherMind. Confirm this email address to activate "
+            f"your account: {link}\nThe link expires in "
+            f"{VERIFICATION_TOKEN_TTL_HOURS} hours and can be used once. "
+            "If you did not create this account, ignore this email."
+        ),
+    )
+    log.info(
+        "verification_email_dispatched", user_id=user.id, sent=result.sent, reason=result.reason
+    )
+    return result.sent
+
+
+def _email_not_verified_error() -> HTTPException:
+    """The login gate: 403 (NOT 401) with a machine-readable code.
+
+    A 401 from /v1/auth/* is what the site treats as a dead session
+    and clears; the gate must never wipe a session, so it is a 403
+    carrying ``detail.code == "email_not_verified"``.
+    """
+    return HTTPException(
+        status_code=403,
+        detail={
+            "code": "email_not_verified",
+            "message": "Verify your email address before signing in. "
+            "Use the resend option if you need a fresh link.",
+        },
+    )
+
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
 def register(request: Request, body: Credentials) -> TokenResponse:
     email = auth.validate_email(body.email)
     auth.get_auth_limiter(request).check(request, email)
     auth.validate_password(body.password)
+    if email_core.provider_configured():
+        # Provider ON: the account starts unverified, gets no session,
+        # and must confirm the emailed link before it can log in.
+        user = auth.register_user(request, email, body.password, email_verified=False)
+        _issue_verification_email(request, user)
+        return TokenResponse(
+            expires_in_minutes=settings.access_token_expire_minutes,
+            user=_user_response(user),
+            email_verification_required=True,
+        )
     user = auth.register_user(request, email, body.password)
     return _token_response(user)
 
@@ -156,6 +237,8 @@ def login(request: Request, body: Credentials) -> TokenResponse:
     email = auth.validate_email(body.email)
     auth.get_auth_limiter(request).check(request, email)
     user = auth.authenticate_user(request, email, body.password)
+    if email_core.provider_configured() and not user.email_verified:
+        raise _email_not_verified_error()
     record = auth.get_user_store(request).get_totp(user.id)
     if record is not None and record.enabled:
         return TokenResponse(
@@ -203,6 +286,64 @@ def login_totp(request: Request, body: TotpLoginRequest) -> TokenResponse:
         return _token_response(user)
 
     raise HTTPException(status_code=401, detail="Invalid or expired code.")
+
+
+class VerifyEmailRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=320)
+    token: str = Field(..., min_length=16, max_length=512)
+
+
+class EmailOnlyRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=320)
+
+
+@router.post("/verify-email")
+def verify_email(request: Request, body: VerifyEmailRequest) -> dict[str, str]:
+    """Consume a verification token and mark the account verified.
+
+    One uniform failure for a bad, expired, used or mismatched token.
+    """
+    email = auth.validate_email(body.email)
+    auth.get_auth_limiter(request).check(request, email)
+    store = auth.get_user_store(request)
+    # Peek first: a token submitted with the wrong email must fail
+    # WITHOUT burning the real owner's token.
+    token_hash = auth.hash_api_key(body.token)
+    user_id = store.peek_verification_token(token_hash)
+    user = store.get_user_by_id(user_id) if user_id else None
+    if user is None or user.email != email or not user.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail="This verification link is invalid or has expired. Request a fresh one.",
+        )
+    if store.consume_verification_token(token_hash) is None:
+        raise HTTPException(
+            status_code=400,
+            detail="This verification link is invalid or has expired. Request a fresh one.",
+        )
+    store.set_email_verified(user.id)
+    log.info("email_verified", user_id=user.id)
+    return {"detail": "Email verified. You can sign in now."}
+
+
+@router.post("/verify-email/resend")
+def resend_verification(request: Request, body: EmailOnlyRequest) -> dict[str, str]:
+    """Resend a verification email — anti-enumeration-safe.
+
+    The response is identical whether the email is unknown, already
+    verified, or unverified; only an existing unverified account with
+    a configured provider triggers a (fresh-token) send.
+    """
+    email = auth.validate_email(body.email)
+    auth.get_auth_limiter(request).check(request, email)
+    store = auth.get_user_store(request)
+    user = store.get_user_by_email(email)
+    if user is not None and user.is_active and not user.email_verified:
+        _issue_verification_email(request, user)
+    return {
+        "detail": "If that account still needs verification, a fresh verification "
+        "email is on its way."
+    }
 
 
 @router.get("/me", response_model=UserResponse)
@@ -329,7 +470,67 @@ def account_usage(request: Request) -> AccountUsageResponse:
     )
 
 
-# --- password reset (admin-issued token) ---------------------------------------
+# --- password reset (emailed link; admin-issued token as fallback) -------------
+
+_GENERIC_RESET_RESPONSE = {
+    "detail": "If an account exists for that email, a password reset link "
+    "has been sent. The link expires shortly and can be used once."
+}
+
+
+@router.post("/password-reset/request")
+def password_reset_request(request: Request, body: EmailOnlyRequest) -> dict[str, str]:
+    """Start self-service recovery — anti-enumeration-safe.
+
+    The response shape is IDENTICAL whether or not the account
+    exists. For an existing account a fresh single-use token (prior
+    ones invalidated, hash-only storage, existing substrate) is
+    emailed via the Brevo transport; the dispatch outcome is logged
+    honestly (``sent=False, reason=no_provider`` when no provider is
+    configured — the response still never claims an email was sent
+    to this caller either way).
+    """
+    email = auth.validate_email(body.email)
+    auth.get_auth_limiter(request).check(request, email)
+    store = auth.get_user_store(request)
+    user = store.get_user_by_email(email)
+    if user is not None and user.is_active:
+        store.delete_reset_tokens_for_user(user.id)
+        raw_token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(UTC) + timedelta(
+            minutes=settings.password_reset_token_expire_minutes
+        )
+        store.save_reset_token(auth.hash_api_key(raw_token), user.id, expires_at.isoformat())
+        link = (
+            f"{settings.site_public_base_url}/reset-password.html"
+            f"?token={raw_token}&email={user.email}"
+        )
+        result = email_core.send_email(
+            user.email,
+            "Reset your AetherMind password",
+            (
+                "<p>We received a request to reset your AetherMind password: "
+                f'<a href="{link}">Choose a new password</a></p>'
+                "<p>The link expires in "
+                f"{settings.password_reset_token_expire_minutes} minutes and "
+                "can be used once. If you did not request this, ignore this "
+                "email — your password is unchanged.</p>"
+            ),
+            (
+                "We received a request to reset your AetherMind password: "
+                f"{link}\nThe link expires in "
+                f"{settings.password_reset_token_expire_minutes} minutes and "
+                "can be used once. If you did not request this, ignore this "
+                "email — your password is unchanged."
+            ),
+        )
+        log.info(
+            "password_reset_email_dispatched",
+            user_id=user.id,
+            sent=result.sent,
+            reason=result.reason,
+        )
+    return dict(_GENERIC_RESET_RESPONSE)
 
 
 @router.post("/password-reset/confirm")
@@ -345,6 +546,12 @@ def password_reset_confirm(request: Request, body: ResetConfirmRequest) -> dict[
     if user is None or user.email != email or not user.is_active:
         raise HTTPException(status_code=400, detail="This reset token is invalid or has expired.")
     store.update_user_password(user.id, auth.hash_password(body.new_password))
+    # Recovery kills every existing session (the codebase's cutoff
+    # mechanism): a reset is exactly the moment a possibly-compromised
+    # account must shed all prior tokens. User API keys are separate,
+    # individually revocable credentials and — consistent with
+    # change-password — are not touched here.
+    auth.invalidate_sessions(request, user.id)
     log.info("password_reset_completed", user_id=user.id)
     return {"detail": "Password updated. Sign in with your new password."}
 
@@ -369,6 +576,10 @@ def change_password(request: Request, body: ChangePasswordRequest) -> TokenRespo
     if not auth.verify_password(body.current_password, user.password_hash):
         raise HTTPException(status_code=401, detail="Current password is incorrect.")
     auth.validate_password(body.new_password)
+    if auth.verify_password(body.new_password, user.password_hash):
+        raise HTTPException(
+            status_code=400, detail="Your new password must be different from your current one."
+        )
     store = auth.get_user_store(request)
     store.update_user_password(user.id, auth.hash_password(body.new_password))
     auth.invalidate_sessions(request, user.id)

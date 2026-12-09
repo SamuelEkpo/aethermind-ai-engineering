@@ -382,6 +382,12 @@ def find_or_create_user(request: Request, provider: str, profile: Profile) -> Us
         if not existing.is_active:
             raise OAuthError("account")
         store.save_identity(provider, profile.subject, existing.id, email)
+        # The provider has verified this email (checked above), so an
+        # OAuth sign-in verifies the local account too — OAuth users
+        # are never held at the email-verification login gate.
+        if not existing.email_verified:
+            store.set_email_verified(existing.id)
+            existing = store.get_user_by_id(existing.id) or existing
         log.info("oauth_identity_linked", provider=provider, user_id=existing.id)
         return existing
 
@@ -395,6 +401,8 @@ def find_or_create_user(request: Request, provider: str, profile: Profile) -> Us
         tier="trial",
         created_at=datetime.now(UTC).isoformat(),
         is_active=True,
+        # The provider verified this email before we got here.
+        email_verified=True,
     )
     if not store.create_user(user):
         # Lost a race with a concurrent first sign-in for this email.

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Verify your email — AetherMind</title>
+<meta name="description" content="Confirm your email address to activate your AetherMind account.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#101B32;--blue:#2563EB}
+  [data-theme="dark"]{--bg:#080F1E;--surface:#101B32;--text:#F8FAFC;--muted:#A8B4C7;--border:#26354D;--accent:#60A5FA;--accent-solid:#2563EB;--ok:#32D583;--ok-bg:#0B2E22;--err:#F97066;--err-bg:#3A1512;--err-text:#FECDCA;--input-bg:#0B1526}
+  [data-theme="light"]{--bg:#F7F9FC;--surface:#FFFFFF;--text:#101828;--muted:#667085;--border:#E4E9F1;--accent:#2563EB;--accent-solid:#2563EB;--ok:#067647;--ok-bg:#ECFDF3;--err:#B42318;--err-bg:#FEF3F2;--err-text:#7A271A;--input-bg:#FFFFFF}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Inter",system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .wrap{max-width:480px;margin:0 auto;padding:64px 24px 48px}
+  .brand{font-family:"Space Grotesk","Inter",sans-serif;font-size:1.3rem;font-weight:600;color:var(--text);text-decoration:none}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:32px 28px;margin-top:28px}
+  h1{font-family:"Space Grotesk","Inter",sans-serif;font-size:1.7rem;margin-bottom:8px}
+  .sub{color:var(--muted);margin-bottom:20px}
+  label{display:block;font-size:.86rem;font-weight:600;margin:16px 0 7px}
+  input{width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:1rem;font-family:inherit}
+  .btn{width:100%;margin-top:22px;padding:13px 24px;border-radius:8px;font-weight:600;font-size:1rem;border:1px solid transparent;background:var(--accent-solid);color:#fff;cursor:pointer;font-family:inherit}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .btn.ghost{background:transparent;border-color:var(--border);color:var(--text)}
+  .msg{display:none;border-radius:8px;padding:12px 14px;font-size:.92rem;margin-top:18px}
+  .msg.err{display:block;background:var(--err-bg);border:1px solid var(--err);color:var(--err-text)}
+  .msg.ok{display:block;background:var(--ok-bg);border:1px solid var(--ok);color:var(--ok)}
+  .foot{margin-top:26px;color:var(--muted);font-size:.85rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="brand" href="index.html">AetherMind</a>
+  <div class="card">
+    <h1>Verify your email</h1>
+    <p class="sub" id="intro">Confirming your email activates your account. This page opened from your verification link — just press the button.</p>
+    <form id="verify-form" novalidate>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="token">Verification token</label>
+      <input id="token" type="text" autocomplete="one-time-code" required>
+      <button class="btn" id="submit" type="submit">Verify my email</button>
+    </form>
+    <div class="msg" id="msg" role="alert"></div>
+    <button class="btn ghost" id="resend" type="button" hidden>Resend verification email</button>
+    <p class="sub" style="margin-top:18px">Already verified? <a href="login.html">Sign in</a></p>
+  </div>
+  <p class="foot">© 2026 AetherMind — built by Samuel Ekpo. · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></p>
+</div>
+<script>
+  var API = "https://aethermind-api-5xm2.onrender.com";
+  var params = new URLSearchParams(location.search);
+  var emailEl = document.getElementById("email");
+  var tokenEl = document.getElementById("token");
+  var msg = document.getElementById("msg");
+  var resendBtn = document.getElementById("resend");
+  if (params.get("email")) emailEl.value = params.get("email");
+  if (params.get("token")) tokenEl.value = params.get("token");
+  function showMsg(text, kind) { msg.textContent = text; msg.className = "msg" + (kind ? " " + kind : ""); }
+  document.getElementById("verify-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var email = emailEl.value.trim(), token = tokenEl.value.trim();
+    if (!email || !token) { showMsg("Enter your email and the verification token.", "err"); return; }
+    var btn = document.getElementById("submit"); btn.disabled = true;
+    fetch(API + "/v1/auth/verify-email", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, token: token })
+    }).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    }).then(function (result) {
+      if (!result.ok) {
+        showMsg((result.data && result.data.detail) || "That link did not work.", "err");
+        resendBtn.hidden = false;
+        return;
+      }
+      showMsg("Email verified. You can sign in now — redirecting…", "ok");
+      setTimeout(function () { location.replace("login.html"); }, 1200);
+    }).catch(function () {
+      showMsg("Could not reach the AetherMind API. Check your connection and try again.", "err");
+    }).finally(function () { btn.disabled = false; });
+  });
+  resendBtn.addEventListener("click", function () {
+    var email = emailEl.value.trim();
+    if (!email) { showMsg("Enter your email first.", "err"); return; }
+    resendBtn.disabled = true;
+    fetch(API + "/v1/auth/verify-email/resend", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email })
+    }).then(function (res) { return res.json(); })
+      .then(function (data) { showMsg(data.detail || "Request sent.", "ok"); })
+      .catch(function () { showMsg("Could not reach the AetherMind API.", "err"); })
+      .finally(function () { resendBtn.disabled = false; });
+  });
+</script>
+</body>
+</html>

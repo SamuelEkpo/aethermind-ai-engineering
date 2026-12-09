@@ -220,6 +220,20 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("AETHERMIND_CORS_ALLOWED_ORIGINS", "CORS_ALLOWED_ORIGINS"),
     )
 
+    # --- Email (Brevo HTTPS API) ---
+    # Email verification + password recovery transport. The provider
+    # is "configured" iff BOTH values are present; with either missing
+    # the flows degrade to today's behaviour (no login gate, accounts
+    # effectively verified, reset requests answered generically with
+    # nothing sent). Render's free tier blocks SMTP, so delivery is
+    # the Brevo HTTPS API only (apps/api/core/email.py).
+    brevo_api_key: str = Field(default="", validation_alias=AliasChoices("BREVO_API_KEY"))
+    brevo_sender: str = Field(default="", validation_alias=AliasChoices("BREVO_SENDER"))
+
+    @property
+    def email_provider_configured(self) -> bool:
+        return bool(self.brevo_api_key.strip() and self.brevo_sender.strip())
+
     # --- Database ---
     database_url: str = "postgresql+asyncpg://aethermind:change-me@localhost:5432/aethermind"
 

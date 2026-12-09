@@ -291,8 +291,16 @@ def get_auth_limiter(request: Request) -> AuthRateLimiter:
 # ---------------------------------------------------------------------------
 
 
-def register_user(request: Request, email: str, password: str) -> UserRecord:
-    """Create a trial-tier user; generic 400 when the email is taken."""
+def register_user(
+    request: Request, email: str, password: str, *, email_verified: bool = True
+) -> UserRecord:
+    """Create a trial-tier user; generic 400 when the email is taken.
+
+    ``email_verified`` defaults to True (grandfathering: every path
+    that predates verification creates verified accounts). The
+    registration route passes False only when the email provider is
+    configured, so the new account must verify before login.
+    """
     store = get_user_store(request)
     user = UserRecord(
         id=str(uuid.uuid4()),
@@ -301,6 +309,7 @@ def register_user(request: Request, email: str, password: str) -> UserRecord:
         tier="trial",
         created_at=datetime.now(UTC).isoformat(),
         is_active=True,
+        email_verified=email_verified,
     )
     if not store.create_user(user):
         # Deliberately generic: the message must not confirm that this

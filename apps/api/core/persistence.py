@@ -114,6 +114,13 @@ users_table = Table(
     Column("tier", String(16), nullable=False, default="trial"),
     Column("created_at", String(40), nullable=False, default=""),
     Column("is_active", Integer, nullable=False, default=1),
+    # Email verification (v1 launch batch): DEFAULT 1 is the
+    # grandfathering mechanism — every row that existed before this
+    # column (and every row created without an explicit value) is
+    # verified. Only registrations made while the email provider is
+    # configured are inserted with 0. See _ensure_email_verified_column
+    # for the ensure-mode ALTER that carries the same default.
+    Column("email_verified", Integer, nullable=False, default=1),
 )
 
 user_api_keys_table = Table(
@@ -129,6 +136,20 @@ user_api_keys_table = Table(
 
 password_reset_tokens_table = Table(
     "password_reset_tokens",
+    _metadata,
+    Column("token_hash", String(64), primary_key=True),
+    Column("user_id", String(36), nullable=False),
+    Column("expires_at", String(40), nullable=False),
+    Column("used_at", String(40), nullable=True),
+    Column("created_at", String(40), nullable=False, default=""),
+)
+
+# Email-verification tokens: same shape and rules as
+# password_reset_tokens (SHA-256 hash only, single-use, expiry) — one
+# coherent token machinery, two purposes, two tables so a token of
+# one kind can never be spent as the other.
+email_verification_tokens_table = Table(
+    "email_verification_tokens",
     _metadata,
     Column("token_hash", String(64), primary_key=True),
     Column("user_id", String(36), nullable=False),
@@ -772,6 +793,27 @@ def _ensure_model_catalogue(sync_conn) -> None:  # type: ignore[no-untyped-def]
         )
 
 
+def _ensure_email_verified_column(sync_conn) -> None:  # type: ignore[no-untyped-def]
+    """Add ``users.email_verified`` (migration 0013) in ensure mode.
+
+    GRANDFATHERING: the ALTER's ``DEFAULT 1`` backfills every
+    pre-existing row as verified in the same statement, so no
+    existing account is ever gated by the new login check. Only
+    registrations created afterwards with an explicit 0 start
+    unverified. Idempotent: inspects first, alters only if missing.
+    """
+    from sqlalchemy import inspect as sa_inspect
+    from sqlalchemy import text
+
+    if "users" not in sa_inspect(sync_conn).get_table_names():
+        return
+    columns = {col["name"] for col in sa_inspect(sync_conn).get_columns("users")}
+    if "email_verified" not in columns:
+        sync_conn.execute(
+            text("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1")
+        )
+
+
 def _ensure_repo_source_column(sync_conn) -> None:  # type: ignore[no-untyped-def]
     """Add ``customer_repos.source`` to databases created before it existed.
 
@@ -801,6 +843,11 @@ class UserRecord:
     tier: str
     created_at: str
     is_active: bool
+    # Default True = grandfathering: every construction site that
+    # predates email verification (and every pre-existing account)
+    # is verified; only the provider-on registration path passes
+    # False explicitly.
+    email_verified: bool = True
 
 
 @dataclass(frozen=True)
@@ -833,6 +880,7 @@ class InMemoryBackend:
         self._users: dict[str, UserRecord] = {}
         self._user_keys: dict[str, UserKeyRecord] = {}
         self._reset_tokens: dict[str, dict[str, str | None]] = {}
+        self._verification_tokens: dict[str, dict[str, str | None]] = {}
         self._identities: dict[tuple[str, str], tuple[str, str, str]] = {}
         self._session_state: dict[str, str] = {}
         self._totp: dict[str, TotpRecord] = {}
@@ -888,14 +936,7 @@ class InMemoryBackend:
             user = self._users.get(user_id)
             if user is None:
                 return False
-            self._users[user_id] = UserRecord(
-                id=user.id,
-                email=user.email,
-                password_hash=password_hash,
-                tier=user.tier,
-                created_at=user.created_at,
-                is_active=user.is_active,
-            )
+            self._users[user_id] = replace(user, password_hash=password_hash)
             return True
 
     def update_user_tier(self, user_id: str, tier: str) -> bool:
@@ -903,14 +944,7 @@ class InMemoryBackend:
             user = self._users.get(user_id)
             if user is None:
                 return False
-            self._users[user_id] = UserRecord(
-                id=user.id,
-                email=user.email,
-                password_hash=user.password_hash,
-                tier=tier,
-                created_at=user.created_at,
-                is_active=user.is_active,
-            )
+            self._users[user_id] = replace(user, tier=tier)
             return True
 
     # -- GitHub connections + payments -----------------------------------
@@ -1032,6 +1066,61 @@ class InMemoryBackend:
                 return None
             row["used_at"] = _now_iso()
             return str(row["user_id"])
+
+    def delete_reset_tokens_for_user(self, user_id: str) -> None:
+        """Invalidate every outstanding reset token for the user."""
+        with self._lock:
+            self._reset_tokens = {
+                h: r for h, r in self._reset_tokens.items() if r["user_id"] != user_id
+            }
+            self._verification_tokens = {
+                h: r for h, r in self._verification_tokens.items() if r["user_id"] != user_id
+            }
+
+    def set_email_verified(self, user_id: str) -> bool:
+        with self._lock:
+            user = self._users.get(user_id)
+            if user is None:
+                return False
+            self._users[user_id] = replace(user, email_verified=True)
+            return True
+
+    def save_verification_token(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        with self._lock:
+            self._verification_tokens[token_hash] = {
+                "user_id": user_id,
+                "expires_at": expires_at,
+                "used_at": None,
+                "created_at": _now_iso(),
+            }
+
+    def consume_verification_token(self, token_hash: str) -> str | None:
+        """Mark a token used and return its user id; None if invalid/expired/used."""
+        with self._lock:
+            row = self._verification_tokens.get(token_hash)
+            if row is None or row["used_at"] is not None:
+                return None
+            if str(row["expires_at"]) <= _now_iso():
+                return None
+            row["used_at"] = _now_iso()
+            return str(row["user_id"])
+
+    def peek_verification_token(self, token_hash: str) -> str | None:
+        """The user id a live verification token names, WITHOUT consuming it."""
+        with self._lock:
+            row = self._verification_tokens.get(token_hash)
+            if row is None or row["used_at"] is not None:
+                return None
+            if str(row["expires_at"]) <= _now_iso():
+                return None
+            return str(row["user_id"])
+
+    def delete_verification_tokens_for_user(self, user_id: str) -> None:
+        """Invalidate every outstanding verification token for the user."""
+        with self._lock:
+            self._verification_tokens = {
+                h: r for h, r in self._verification_tokens.items() if r["user_id"] != user_id
+            }
 
     # -- social-login identities ------------------------------------------
 
@@ -1160,6 +1249,7 @@ class DatabaseBackend:
 
                 await conn.run_sync(_metadata.create_all)
             await conn.run_sync(_ensure_repo_source_column)
+            await conn.run_sync(_ensure_email_verified_column)
             await conn.run_sync(_ensure_model_registry_columns)
             await conn.run_sync(_ensure_phase2_columns)
             await conn.run_sync(_ensure_model_catalogue)
@@ -1298,6 +1388,7 @@ class DatabaseBackend:
                         tier=user.tier,
                         created_at=user.created_at,
                         is_active=1 if user.is_active else 0,
+                        email_verified=1 if user.email_verified else 0,
                     )
                 )
             return True
@@ -1319,6 +1410,9 @@ class DatabaseBackend:
             tier=row["tier"],
             created_at=row["created_at"],
             is_active=bool(row["is_active"]),
+            # Grandfathering: a row from before the column existed
+            # (ensure hook not yet run) reads as verified.
+            email_verified=bool(row["email_verified"]) if "email_verified" in row else True,
         )
 
     async def _update_user_password(self, user_id: str, password_hash: str) -> bool:
@@ -1674,11 +1768,103 @@ class DatabaseBackend:
     def revoke_user_key(self, user_id: str, key_id: str) -> bool:
         return bool(self._call(self._revoke_user_key(user_id, key_id)))
 
+    async def _delete_reset_tokens_for_user(self, user_id: str) -> None:
+        from sqlalchemy import delete as sa_delete
+
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                sa_delete(password_reset_tokens_table).where(
+                    password_reset_tokens_table.c.user_id == user_id
+                )
+            )
+
+    async def _set_email_verified(self, user_id: str) -> bool:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                update(users_table).where(users_table.c.id == user_id).values(email_verified=1)
+            )
+            return (result.rowcount or 0) > 0
+
+    async def _save_verification_token(
+        self, token_hash: str, user_id: str, expires_at: str
+    ) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                email_verification_tokens_table.insert().values(
+                    token_hash=token_hash,
+                    user_id=user_id,
+                    expires_at=expires_at,
+                    used_at=None,
+                    created_at=_now_iso(),
+                )
+            )
+
+    async def _consume_verification_token(self, token_hash: str) -> str | None:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                select(email_verification_tokens_table).where(
+                    email_verification_tokens_table.c.token_hash == token_hash
+                )
+            )
+            row = result.mappings().first()
+            if row is None or row["used_at"] is not None:
+                return None
+            if str(row["expires_at"]) <= _now_iso():
+                return None
+            await conn.execute(
+                update(email_verification_tokens_table)
+                .where(email_verification_tokens_table.c.token_hash == token_hash)
+                .values(used_at=_now_iso())
+            )
+            return str(row["user_id"])
+
+    async def _peek_verification_token(self, token_hash: str) -> str | None:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(email_verification_tokens_table).where(
+                    email_verification_tokens_table.c.token_hash == token_hash
+                )
+            )
+            row = result.mappings().first()
+        if row is None or row["used_at"] is not None:
+            return None
+        if str(row["expires_at"]) <= _now_iso():
+            return None
+        return str(row["user_id"])
+
+    async def _delete_verification_tokens_for_user(self, user_id: str) -> None:
+        from sqlalchemy import delete as sa_delete
+
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                sa_delete(email_verification_tokens_table).where(
+                    email_verification_tokens_table.c.user_id == user_id
+                )
+            )
+
     def save_reset_token(self, token_hash: str, user_id: str, expires_at: str) -> None:
         self._call(self._save_reset_token(token_hash, user_id, expires_at))
 
     def consume_reset_token(self, token_hash: str) -> str | None:
         return self._call(self._consume_reset_token(token_hash))
+
+    def delete_reset_tokens_for_user(self, user_id: str) -> None:
+        self._call(self._delete_reset_tokens_for_user(user_id))
+
+    def set_email_verified(self, user_id: str) -> bool:
+        return bool(self._call(self._set_email_verified(user_id)))
+
+    def save_verification_token(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        self._call(self._save_verification_token(token_hash, user_id, expires_at))
+
+    def consume_verification_token(self, token_hash: str) -> str | None:
+        return self._call(self._consume_verification_token(token_hash))
+
+    def peek_verification_token(self, token_hash: str) -> str | None:
+        return self._call(self._peek_verification_token(token_hash))
+
+    def delete_verification_tokens_for_user(self, user_id: str) -> None:
+        self._call(self._delete_verification_tokens_for_user(user_id))
 
     async def _get_identity_user_id(self, provider: str, subject: str) -> str | None:
         async with self._engine.connect() as conn:
@@ -1824,6 +2010,7 @@ class DatabaseBackend:
             for table, column in (
                 (user_api_keys_table, user_api_keys_table.c.user_id),
                 (password_reset_tokens_table, password_reset_tokens_table.c.user_id),
+                (email_verification_tokens_table, email_verification_tokens_table.c.user_id),
                 (oauth_identities_table, oauth_identities_table.c.user_id),
                 (user_session_state_table, user_session_state_table.c.user_id),
                 (user_totp_table, user_totp_table.c.user_id),
@@ -2108,6 +2295,24 @@ class UserStoreFacade:
 
     def consume_reset_token(self, token_hash: str) -> str | None:
         return self.backend.consume_reset_token(token_hash)
+
+    def delete_reset_tokens_for_user(self, user_id: str) -> None:
+        self.backend.delete_reset_tokens_for_user(user_id)
+
+    def set_email_verified(self, user_id: str) -> bool:
+        return self.backend.set_email_verified(user_id)
+
+    def save_verification_token(self, token_hash: str, user_id: str, expires_at: str) -> None:
+        self.backend.save_verification_token(token_hash, user_id, expires_at)
+
+    def consume_verification_token(self, token_hash: str) -> str | None:
+        return self.backend.consume_verification_token(token_hash)
+
+    def peek_verification_token(self, token_hash: str) -> str | None:
+        return self.backend.peek_verification_token(token_hash)
+
+    def delete_verification_tokens_for_user(self, user_id: str) -> None:
+        self.backend.delete_verification_tokens_for_user(user_id)
 
     def get_identity_user_id(self, provider: str, subject: str) -> str | None:
         return self.backend.get_identity_user_id(provider, subject)

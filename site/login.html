@@ -239,10 +239,14 @@
         <div class="msg" id="msg" role="alert"></div>
         <p class="fineprint" id="mode-note">New to AetherMind? Create an account — the free
           trial runs for 14 days, no card required.</p>
-        <p class="fineprint" id="forgot-note" hidden>Password resets are issued by our
-          support team — we do not send reset emails yet.
-          <a href="mailto:samueljackie157@gmail.com?subject=AetherMind%20password%20reset">Contact support</a>
-          and we will issue you a one-time reset token.</p>
+        <p class="fineprint" id="forgot-note" hidden>Enter your email above, then use
+          “Forgot password?” — we will email you a one-time reset link. If the address
+          has an account, the link is on its way; the link expires quickly and works once.</p>
+        <div id="verify-block" hidden>
+          <p class="fineprint">Your account is not verified yet. Use the link in your
+            verification email, or get a fresh one:</p>
+          <button class="btn" id="resend-verify" type="button" style="margin-top:10px">Resend verification email</button>
+        </div>
       </div>
     </div>
     <div class="mini-foot">© 2026 AetherMind — built by Samuel Ekpo. ·
@@ -323,12 +327,37 @@
     eye.title = show ? "Hide password" : "Show password";
   });
 
-  // Forgot password: reveal the honest support-reset note (no fake
-  // "check your email" flow — resets are support-issued today).
+  // Forgot password: request a reset link for the entered email.
+  // The API answers identically whether or not the account exists,
+  // and the message mirrors that — it never confirms an account.
   document.getElementById("forgot-link").addEventListener("click", function (event) {
     event.preventDefault();
     var noteEl = document.getElementById("forgot-note");
-    noteEl.hidden = !noteEl.hidden;
+    noteEl.hidden = false;
+    var email = document.getElementById("email").value.trim();
+    if (!email) { showMsg("Enter your email above first, then use Forgot password.", "err"); return; }
+    fetch(API + "/v1/auth/password-reset/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email })
+    }).then(function (res) { return res.json(); })
+      .then(function (data) { showMsg(data.detail || "Request sent.", "ok"); })
+      .catch(function () { showMsg("Could not reach the AetherMind API. Check your connection and try again.", "err"); });
+  });
+
+  // Resend verification (shown only after an email_not_verified gate).
+  document.getElementById("resend-verify").addEventListener("click", function () {
+    var email = document.getElementById("email").value.trim();
+    if (!email) { showMsg("Enter your email above first.", "err"); return; }
+    var btn = document.getElementById("resend-verify"); btn.disabled = true;
+    fetch(API + "/v1/auth/verify-email/resend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email })
+    }).then(function (res) { return res.json(); })
+      .then(function (data) { showMsg(data.detail || "Request sent.", "ok"); })
+      .catch(function () { showMsg("Could not reach the AetherMind API.", "err"); })
+      .finally(function () { btn.disabled = false; });
   });
 
   // Already signed in? Go straight to the dashboard. Remember-me
@@ -365,9 +394,25 @@
     }).then(function (result) {
       if (!result.ok) {
         var detail = (result.data && result.data.detail) || "Something went wrong. Please try again.";
-        if (typeof detail !== "string") detail = "Something went wrong. Please try again.";
+        // The verification gate arrives as a 403 with a structured
+        // detail ({code, message}) — never a session-clearing 401.
+        if (detail && typeof detail === "object") {
+          if (detail.code === "email_not_verified") {
+            document.getElementById("verify-block").hidden = false;
+            showMsg(detail.message || "Verify your email address before signing in.", "err");
+            return;
+          }
+          detail = "Something went wrong. Please try again.";
+        }
         if (result.status === 429) detail = "Too many attempts — please wait a few minutes and try again.";
         showMsg(detail, "err");
+        return;
+      }
+      if (result.data.email_verification_required) {
+        // Account created but unverified: NO session was issued.
+        // Say so plainly and point at the inbox + the resend action.
+        document.getElementById("verify-block").hidden = false;
+        showMsg("Account created — verify your email to activate it. We sent a verification link to " + email + "; it expires in 24 hours.", "ok");
         return;
       }
       if (result.data.requires_totp) {

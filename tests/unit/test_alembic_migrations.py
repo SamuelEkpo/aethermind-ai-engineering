@@ -39,6 +39,8 @@ EXPECTED_TABLES = {
     "visual_test_runs",
     # 0012 Specialist Agents (Rev 2.0 Capability 8)
     "agent_definitions", "agent_assignments",
+    # 0013 Email verification (v1 launch)
+    "email_verification_tokens",
 }
 
 
@@ -79,7 +81,7 @@ def test_upgrade_head_matches_metadata(tmp_path: Path, monkeypatch: pytest.Monke
             "users", "oauth_identities", "user_totp", "user_session_state",
             "password_reset_tokens", "user_api_keys", "api_usage", "customer_repos",
             "github_connections", "agent_push_log", "payment_transactions",
-            "user_subscriptions",
+            "user_subscriptions", "email_verification_tokens",
         }:
             db_columns = {row[1] for row in conn.execute(f"PRAGMA table_info({name})")}
             meta_columns = {c.name for c in task_store._TABLES[name].columns}
