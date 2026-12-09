@@ -8,9 +8,11 @@ import structlog
 from fastapi import FastAPI
 from packages.model_router import (
     GEMINI_FREE_TIER_MODELS,
+    GROQ_FREE_PLAN_MODELS,
     OPENROUTER_BASE_URL,
     BackendKind,
     GeminiBackend,
+    GroqBackend,
     LocalBackend,
     ModelRouter,
     OpenAICompatibleBackend,
@@ -60,11 +62,11 @@ def _register_registry_models(
     ``model_registry.is_eligible`` (status active AND enabled) are
     registered, so a disabled or unavailable model cannot be selected.
     Each OpenRouter slug becomes a backend named by the slug itself.
-    Google rows are handled by ``_register_gemini_models`` (MT6);
-    direct-provider rows for the remaining providers
-    (openai/anthropic/xai) are skipped — their adapters are later
-    tickets (MT4–MT6); an active row for one stays unselectable rather
-    than being silently mis-served.
+    Google rows are handled by ``_register_gemini_models`` (MT6) and
+    Groq rows by ``_register_groq_models``; direct-provider rows for
+    the remaining providers (openai/anthropic/xai) are skipped —
+    their adapters are later tickets (MT4–MT6); an active row for one
+    stays unselectable rather than being silently mis-served.
 
     Best-effort by design: a registry read failure degrades to the
     env-composed router (and is logged), never to a broken request.
@@ -75,6 +77,7 @@ def _register_registry_models(
         log.warning("registry_read_failed", error=repr(exc))
         return
     _register_gemini_models(router, settings, rows)
+    _register_groq_models(router, settings, rows)
     for row in rows:
         if not model_registry.is_eligible(row):
             continue
@@ -129,6 +132,41 @@ def _register_gemini_models(router: ModelRouter, settings: Settings, rows: Any) 
             GeminiBackend(
                 model_id,
                 api_key=settings.gemini_api_key,
+                timeout=settings.external_llm_timeout,
+            ),
+            kind=BackendKind.EXTERNAL,
+        )
+
+
+def _register_groq_models(router: ModelRouter, settings: Settings, rows: Any) -> None:
+    """Register the Groq adapter's models when keyed (MMIS-003).
+
+    The same runtime resolution as the Gemini adapter: the adapter
+    exists only when ``GROQ_API_KEY`` is configured — with no key,
+    nothing is registered and the router is exactly the pre-Groq
+    composition. While keyed, catalogue rows for provider ``groq``
+    are servable unless explicitly ``disabled`` (the operator veto),
+    and the adapter's verified free-plan models are registered even
+    when a deployment's catalogue predates them, subject to the same
+    veto. A model id already claimed by an earlier registration
+    (e.g. the same id served through OpenRouter) is left to that
+    registration — one router name names one backend.
+    """
+    if not settings.groq_api_key:
+        return
+    servable = {
+        row.model_id
+        for row in model_registry.direct_adapter_models(rows, "groq", adapter_available=True)
+    }
+    vetoed = model_registry.disabled_model_ids(rows, "groq")
+    for model_id in dict.fromkeys([*servable, *GROQ_FREE_PLAN_MODELS]):
+        if model_id in vetoed or model_id in router.names:
+            continue
+        router.register(
+            model_id,
+            GroqBackend(
+                model_id,
+                api_key=settings.groq_api_key,
                 timeout=settings.external_llm_timeout,
             ),
             kind=BackendKind.EXTERNAL,

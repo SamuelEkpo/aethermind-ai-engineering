@@ -26,7 +26,7 @@ from typing import Any
 
 from apps.api.core.task_store import ModelRecord, TaskStore
 
-PROVIDERS = ("local", "openrouter", "openai", "anthropic", "google", "xai")
+PROVIDERS = ("local", "openrouter", "groq", "openai", "anthropic", "google", "xai")
 
 STATUS_ACTIVE = "active"
 STATUS_DISABLED = "disabled"

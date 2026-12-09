@@ -418,6 +418,12 @@ class Settings(BaseSettings):
     # never in the registry or any database field (Rev 3.0 §5).
     gemini_api_key: str | None = None
 
+    # Groq (MMIS-003): GroqCloud's OpenAI-compatible endpoint on the
+    # free plan — a genuine $0 tier (no card, per-model rate limits).
+    # Same rule as Gemini: the adapter registers only when a key is
+    # configured; the key lives in the environment only.
+    groq_api_key: str | None = None
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
