@@ -458,6 +458,320 @@ def _ensure_phase2_columns(sync_conn) -> None:  # type: ignore[no-untyped-def]
                 sync_conn.execute(text(ddl))
 
 
+_CATALOGUE_CAPS_TEXT_ONLY = (
+    '{"text": true, "vision": false, "toolCalling": false,'
+    ' "structuredOutput": false, "streaming": false}'
+)
+_CATALOGUE_CAPS_TEXT_TOOLS = (
+    '{"text": true, "vision": false, "toolCalling": true,'
+    ' "structuredOutput": false, "streaming": false}'
+)
+_CATALOGUE_CAPS_FLAGSHIP = (
+    '{"text": true, "vision": true, "toolCalling": true,'
+    ' "structuredOutput": true, "streaming": false}'
+)
+_CATALOGUE_CAPS_FLAGSHIP_NO_STRUCTURED = (
+    '{"text": true, "vision": true, "toolCalling": true,'
+    ' "structuredOutput": false, "streaming": false}'
+)
+_CATALOGUE_CAPS_GROQ_GPT_OSS = (
+    '{"text": true, "vision": false, "toolCalling": true,'
+    ' "structuredOutput": true, "streaming": false}'
+)
+_CATALOGUE_PRICING_GEMINI_FREE = (
+    '{"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0, "tier": "free",'
+    ' "note": "Free of charge within free-tier rate limits'
+    ' (verified at ai.google.dev, 2026-12-09)"}'
+)
+_CATALOGUE_PRICING_GROQ_FREE = (
+    '{"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0, "tier": "free",'
+    ' "limits": {"requests_per_minute": 30, "requests_per_day": 1000,'
+    ' "tokens_per_day": 200000},'
+    ' "note": "Groq free plan: $0 within 30 RPM / 1,000 requests/day /'
+    ' 200K tokens/day per model (verified at console.groq.com/docs, 2026-12-09)"}'
+)
+_CATALOGUE_PRICING_OPENROUTER_FREE = (
+    '{"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0, "tier": "free",'
+    ' "note": "OpenRouter public models list: prompt and completion'
+    ' priced $0 (fetched 2026-12-09)"}'
+)
+_CATALOGUE_NOW = "2026-12-09T00:00:00+00:00"
+
+# The model catalogue as migrations 0004 + 0007 + 0008 + 0009 leave it
+# (net effect, including 0007's capability updates to the 0004 rows and
+# 0008's update of the gemini-2.5-pro row). Field order per row:
+# (id, provider, model_id, display_name, capabilities_json, is_default,
+# enabled, status, context_window, pricing_json).
+_MODEL_CATALOGUE = [
+    (
+        "00000000-0000-4000-8000-000000000001",
+        "local",
+        "aethermind-custom-transformer",
+        "AetherMind custom Transformer (research)",
+        _CATALOGUE_CAPS_TEXT_ONLY,
+        0,
+        1,
+        "active",
+        None,
+        None,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000002",
+        "openrouter",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "Nemotron 3 Ultra (free, via OpenRouter)",
+        _CATALOGUE_CAPS_TEXT_TOOLS,
+        1,
+        1,
+        "active",
+        None,
+        None,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000003",
+        "openai",
+        "gpt-4o",
+        "GPT-4o (OpenAI — adapter pending, verify at adapter time)",
+        _CATALOGUE_CAPS_FLAGSHIP,
+        0,
+        0,
+        "unavailable",
+        None,
+        None,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000004",
+        "anthropic",
+        "claude-sonnet-4-5",
+        "Claude Sonnet 4.5 (Anthropic — adapter pending, verify at adapter time)",
+        _CATALOGUE_CAPS_FLAGSHIP,
+        0,
+        0,
+        "unavailable",
+        None,
+        None,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000005",
+        "google",
+        "gemini-2.5-pro",
+        "Gemini 2.5 Pro (Google — deprecated; API requests auto-route to gemini-3.8-flash)",
+        _CATALOGUE_CAPS_FLAGSHIP,
+        0,
+        0,
+        "unavailable",
+        1_048_576,
+        _CATALOGUE_PRICING_GEMINI_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000006",
+        "xai",
+        "grok-4",
+        "Grok 4 (xAI — adapter pending, verify at adapter time)",
+        _CATALOGUE_CAPS_FLAGSHIP_NO_STRUCTURED,
+        0,
+        0,
+        "unavailable",
+        None,
+        None,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000007",
+        "google",
+        "gemini-3.8-flash",
+        "Gemini 3.8 Flash (Google — free tier, verified 2026-12-09)",
+        _CATALOGUE_CAPS_FLAGSHIP,
+        0,
+        0,
+        "unavailable",
+        1_048_576,
+        _CATALOGUE_PRICING_GEMINI_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000008",
+        "google",
+        "gemini-3.5-flash-lite",
+        "Gemini 3.5 Flash-Lite (Google — free tier, verified 2026-12-09)",
+        _CATALOGUE_CAPS_FLAGSHIP,
+        0,
+        0,
+        "unavailable",
+        1_048_576,
+        _CATALOGUE_PRICING_GEMINI_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000009",
+        "groq",
+        "openai/gpt-oss-120b",
+        "GPT-OSS 120B (OpenAI via Groq — free plan, verified 2026-12-09)",
+        _CATALOGUE_CAPS_GROQ_GPT_OSS,
+        0,
+        0,
+        "unavailable",
+        131_072,
+        _CATALOGUE_PRICING_GROQ_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000010",
+        "groq",
+        "openai/gpt-oss-20b",
+        "GPT-OSS 20B (OpenAI via Groq — free plan, verified 2026-12-09)",
+        _CATALOGUE_CAPS_GROQ_GPT_OSS,
+        0,
+        0,
+        "unavailable",
+        131_072,
+        _CATALOGUE_PRICING_GROQ_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000011",
+        "groq",
+        "qwen/qwen3.8-27b",
+        "Qwen 3.8 27B (Alibaba via Groq — free plan, preview model, verified 2026-12-09)",
+        _CATALOGUE_CAPS_TEXT_TOOLS,
+        0,
+        0,
+        "unavailable",
+        131_072,
+        _CATALOGUE_PRICING_GROQ_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000012",
+        "openrouter",
+        "meta/muse-ember-1.1:free",
+        "Muse Ember 1.1 (Meta via OpenRouter — free, live list 2026-12-09)",
+        _CATALOGUE_CAPS_FLAGSHIP,
+        0,
+        1,
+        "active",
+        1_048_576,
+        _CATALOGUE_PRICING_OPENROUTER_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000013",
+        "openrouter",
+        "particle-ai/particle-1:free",
+        "Particle-1 (Particle AI via OpenRouter — free, live list 2026-12-09)",
+        _CATALOGUE_CAPS_FLAGSHIP,
+        0,
+        1,
+        "active",
+        1_048_576,
+        _CATALOGUE_PRICING_OPENROUTER_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000014",
+        "openrouter",
+        "recursive/flint-v1.1:free",
+        "Flint 1.1 (Recursive via OpenRouter — free, live list 2026-12-09)",
+        _CATALOGUE_CAPS_TEXT_TOOLS,
+        0,
+        1,
+        "active",
+        262_144,
+        _CATALOGUE_PRICING_OPENROUTER_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000015",
+        "openrouter",
+        "nvidia/nemotron-3.5-lightning:free",
+        "Nemotron 3.5 Lightning (NVIDIA via OpenRouter — free, live list 2026-12-09)",
+        _CATALOGUE_CAPS_TEXT_TOOLS,
+        0,
+        1,
+        "active",
+        1_000_000,
+        _CATALOGUE_PRICING_OPENROUTER_FREE,
+    ),
+    (
+        "00000000-0000-4000-8000-000000000016",
+        "openrouter",
+        "google/gemma-4-31b-it:free",
+        "Gemma 4 31B IT (Google via OpenRouter — free, live list 2026-12-09)",
+        _CATALOGUE_CAPS_FLAGSHIP_NO_STRUCTURED,
+        0,
+        1,
+        "active",
+        262_144,
+        _CATALOGUE_PRICING_OPENROUTER_FREE,
+    ),
+]
+
+
+def _ensure_model_catalogue(sync_conn) -> None:  # type: ignore[no-untyped-def]
+    """Seed the model catalogue in ensure mode (migrations 0004–0009).
+
+    The catalogue rows live only in Alembic data migrations, but
+    production runs ``PERSISTENCE_DDL_MODE=ensure``, where migrations
+    never run — so an ensure-mode database had NO registry rows at
+    all: the five OpenRouter free models of migration 0009 were
+    unroutable and unlisted, and the direct-adapter rows the registry
+    layer resolves against were missing (found by the 2026-12-09 live
+    verification sweep: ``GET /v1/models`` listed only the live
+    external backend). This hook mirrors the migrations' net effect
+    exactly, with their insert-if-absent semantics: a row that already
+    exists (seeded by a migration, mirrored by ``/v1/models``, or
+    edited by an operator) is never modified — operator state,
+    including a ``disabled`` veto, always wins. Ensure mode only: in
+    migrations mode Alembic owns the catalogue.
+    """
+    from sqlalchemy import inspect as sa_inspect
+    from sqlalchemy import text
+
+    if _ddl_mode() != "ensure":
+        return
+    inspector = sa_inspect(sync_conn)
+    if "models" not in inspector.get_table_names():
+        return
+    columns = {col["name"] for col in inspector.get_columns("models")}
+    if "status" not in columns:
+        # The registry-columns hook runs first in _create_engine; if
+        # the column is somehow still absent the catalogue's status
+        # values cannot be written — skip rather than break boot.
+        return
+    for (
+        row_id,
+        provider,
+        model_id,
+        display_name,
+        capabilities_json,
+        is_default,
+        enabled,
+        status,
+        context_window,
+        pricing_json,
+    ) in _MODEL_CATALOGUE:
+        existing = sync_conn.execute(
+            text("SELECT id FROM models WHERE provider = :provider AND model_id = :model_id"),
+            {"provider": provider, "model_id": model_id},
+        ).first()
+        if existing is not None:
+            continue
+        sync_conn.execute(
+            text(
+                "INSERT INTO models (id, provider, model_id, display_name,"
+                " capabilities_json, is_default, enabled, status,"
+                " context_window, pricing_json, version, created_at, updated_at)"
+                " VALUES (:id, :provider, :model_id, :display_name,"
+                " :capabilities_json, :is_default, :enabled, :status,"
+                " :context_window, :pricing_json, NULL, :now, :now)"
+            ),
+            {
+                "id": row_id,
+                "provider": provider,
+                "model_id": model_id,
+                "display_name": display_name,
+                "capabilities_json": capabilities_json,
+                "is_default": is_default,
+                "enabled": enabled,
+                "status": status,
+                "context_window": context_window,
+                "pricing_json": pricing_json,
+                "now": _CATALOGUE_NOW,
+            },
+        )
+
+
 def _ensure_repo_source_column(sync_conn) -> None:  # type: ignore[no-untyped-def]
     """Add ``customer_repos.source`` to databases created before it existed.
 
@@ -848,6 +1162,7 @@ class DatabaseBackend:
             await conn.run_sync(_ensure_repo_source_column)
             await conn.run_sync(_ensure_model_registry_columns)
             await conn.run_sync(_ensure_phase2_columns)
+            await conn.run_sync(_ensure_model_catalogue)
         return engine
 
     # -- repos ---------------------------------------------------------

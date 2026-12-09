@@ -132,7 +132,7 @@ def _register_gemini_models(router: ModelRouter, settings: Settings, rows: Any) 
             GeminiBackend(
                 model_id,
                 api_key=settings.gemini_api_key,
-                timeout=settings.external_llm_timeout,
+                timeout=settings.gemini_timeout,
             ),
             kind=BackendKind.EXTERNAL,
         )

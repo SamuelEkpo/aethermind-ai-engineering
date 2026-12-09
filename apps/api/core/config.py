@@ -417,6 +417,13 @@ class Settings(BaseSettings):
     # nothing else changes. The key lives in the environment only —
     # never in the registry or any database field (Rev 3.0 §5).
     gemini_api_key: str | None = None
+    # Gemini gets its own timeout budget rather than borrowing the
+    # external (OpenRouter) one: on the free tier, gemini-3.8-flash
+    # consistently failed to answer within the 30s external budget in
+    # production (four timed-out calls, 2026-12-09) while
+    # gemini-3.5-flash-lite answered in seconds on the same key — the
+    # flagship model is slow/queued on that tier, not unreachable.
+    gemini_timeout: float = 120.0
 
     # Groq (MMIS-003): GroqCloud's OpenAI-compatible endpoint on the
     # free plan — a genuine $0 tier (no card, per-model rate limits).

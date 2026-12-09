@@ -183,12 +183,26 @@ def list_models(request: Request) -> ModelListResponse:
     # registry rows with no live backend (e.g. the seeded unavailable
     # provider models) so the full catalogue is visible. Best-effort —
     # the mirror must never break the existing endpoint.
+    #
+    # The router is built WITH the task store — the same composition
+    # the generation path uses — so registry models and the key-gated
+    # direct adapters (Gemini/Groq) are part of the described set.
+    # This handler originally built it without the store, so only the
+    # env-composed local/external backends ever listed: in production
+    # the Gemini adapter served /v1/generate while /v1/models showed
+    # nothing but the OpenRouter model (2026-12-09 sweep finding).
     from apps.api.core.task_store import ModelRecord, get_task_store
 
-    mirror: dict[str, ModelRecord] = {}
-    described = build_router(request.app, settings).describe()
+    task_store = None
     try:
         task_store = get_task_store(request)
+    except Exception:  # noqa: BLE001 - mirror is additive only
+        task_store = None
+    described = build_router(request.app, settings, store=task_store).describe()
+    mirror: dict[str, ModelRecord] = {}
+    try:
+        if task_store is None:
+            raise RuntimeError("task store unavailable")
         existing = {row.model_id for row in task_store.list_models()}
         for item in described:
             model_id = str(item.get("model") or item["name"])
@@ -196,14 +210,22 @@ def list_models(request: Request) -> ModelListResponse:
                 "id": str(uuid.uuid4()),
                 "provider": _provider_label(item),
                 "model_id": model_id,
-                "display_name": item["name"],
-                "capabilities_json": json.dumps(
-                    item.get("capabilities") or {"kind": item["kind"]}
-                ),
-                "is_default": 1 if item["name"] != LOCAL_NAME else 0,
                 "created_at": "2026-01-01T00:00:00+00:00",
                 "updated_at": "2026-01-01T00:00:00+00:00",
             }
+            if item["name"] in _KNOWN_MODELS or model_id not in existing:
+                # The historical local/external mirror rows take the
+                # router's name/capabilities, and a brand-new mirror
+                # row starts from them too. A catalogue row that
+                # already exists keeps its seeded display name and
+                # capabilities — the mirror must not rewrite registry
+                # facts (nor its is_default flag: slug-named backends
+                # are not the default by virtue of being listed).
+                values["display_name"] = item["name"]
+                values["capabilities_json"] = json.dumps(
+                    item.get("capabilities") or {"kind": item["kind"]}
+                )
+                values["is_default"] = 1 if item["name"] == EXTERNAL_NAME else 0
             if model_id not in existing:
                 # A live backend is active by construction. For rows
                 # that already exist, enabled/status are the operator's
@@ -228,6 +250,14 @@ def list_models(request: Request) -> ModelListResponse:
         if record is not None:
             matched.add(record.model_id)
             _merge_record(entry, record)
+            if _provider_label(item) in ("google", "groq") and entry.status != "disabled":
+                # A direct-adapter backend is in the described set
+                # only because the runtime resolution found it
+                # servable (key configured, no operator veto) — its
+                # catalogue row still says "unavailable" because the
+                # row cannot know about the key. The live backend is
+                # the truth here; only an explicit disable wins.
+                entry.status = "active"
         entries.append(entry)
     for record in mirror.values():
         if record.model_id in matched:
