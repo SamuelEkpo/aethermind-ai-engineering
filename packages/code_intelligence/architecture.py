@@ -555,6 +555,23 @@ def _entry_points(files: dict[str, FileRecord], root: Path) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+def repo_state_hash(root: str | Path) -> str:
+    """The ``repo_state_hash`` a scan of ``root`` would produce.
+
+    Computed from file contents alone (no parsing), so callers can
+    check whether a rebuilt repository snapshot still matches the
+    tree an existing architecture snapshot was taken from — the hash
+    is exactly the one :func:`scan_repository` derives from its
+    collected file records.
+    """
+    files, _skipped = collect_files(root)
+    return hashlib.sha256(
+        "\n".join(
+            f"{path}:{digest}" for path, (_text, digest) in sorted(files.items())
+        ).encode()
+    ).hexdigest()
+
+
 def scan_repository(
     root: str | Path,
     *,
@@ -674,5 +691,6 @@ __all__ = [
     "build_edges",
     "collect_files",
     "module_of",
+    "repo_state_hash",
     "scan_repository",
 ]

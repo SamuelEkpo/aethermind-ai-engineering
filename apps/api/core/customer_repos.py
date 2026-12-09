@@ -34,6 +34,25 @@ persistent store (registry + serialised index in Postgres — see
 apps/api/core/persistence.py) and in a per-customer disk registry
 (``registry.json`` next to the saved index), and are restored at
 startup by apps.api.main without customer action.
+
+Snapshot durability (hardening item 6): the boot-time restore is only
+a warm-up. The materialised clone lives on local disk, which is
+ephemeral on the production host, and project ingest-and-link
+originally never wrote a registry row at all — so after a restart a
+repo whose *link record* persisted could still 404 as "not loaded".
+The durable seam is therefore lazy and lives here:
+:func:`ensure_repo_loaded` treats a snapshot as loaded only when its
+materialised tree is actually on disk, and on a miss rebuilds it from
+the persisted source (the project link record's git URL, else the
+persistent registry, else the disk registry) — re-clone + re-index
+through the same protections as a fresh ingest. Boot-time eager
+rebuild of every repo is deliberately NOT done (free-tier cold
+start); first touch pays the clone cost once. Rebuilds are
+single-flight per (customer, repo): concurrent first touches share
+one clone, never a corrupt half-index. A persisted source that can
+no longer be cloned raises :class:`SnapshotUnavailable` — an honest
+503 state, never a bare 404 pretending the repo was never linked and
+never fabricated index content.
 """
 
 from __future__ import annotations
@@ -45,6 +64,7 @@ import os
 import shutil
 import socket
 import subprocess
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -55,6 +75,7 @@ import structlog
 from fastapi import HTTPException, Request
 from packages.code_intelligence import RepoIndex
 
+from apps.api.core.config import settings
 from apps.api.core.security import hash_api_key, key_id_for_hash
 
 log = structlog.get_logger(__name__)
@@ -65,6 +86,20 @@ CloneFn = Callable[[str, Path, int], None]
 
 class IngestError(HTTPException):
     """An ingestion failure with a client-facing status code and detail."""
+
+
+class SnapshotUnavailable(IngestError):
+    """A persisted repo record exists, but its snapshot cannot be rebuilt.
+
+    Raised by :func:`ensure_repo_loaded` when the recorded source is
+    genuinely unreachable (repo deleted, access lost, clone refused).
+    Carries 503 + a specific reason so routes can surface the honest
+    ``snapshot_unavailable`` state instead of a 404 that pretends the
+    repository was never ingested/linked.
+    """
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(503, detail)
 
 
 def _default_resolver(host: str) -> list[str]:
@@ -461,11 +496,144 @@ def restore_from_disk(workspace_root: str | Path) -> dict[str, dict[str, Ingeste
     return restored
 
 
+# --- lazy snapshot rebuild (hardening item 6) -------------------------------
+#
+# A snapshot counts as loaded only when its materialised tree is on
+# disk: an index restored into memory from the DB payload whose clone
+# directory was wiped with the ephemeral filesystem cannot serve the
+# planner, the executor, a reindex or an architecture scan. On a miss
+# the rebuild re-clones from the persisted source — never eager at
+# boot (free-tier cold start), always on first touch.
+
+_REBUILD_LOCKS: dict[tuple[str, str], threading.Lock] = {}
+_REBUILD_LOCKS_GUARD = threading.Lock()
+
+
+def _rebuild_lock(customer_id: str, repo_id: str) -> threading.Lock:
+    """The single-flight lock for one (customer, repo) rebuild."""
+    key = (customer_id, repo_id)
+    with _REBUILD_LOCKS_GUARD:
+        lock = _REBUILD_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _REBUILD_LOCKS[key] = lock
+        return lock
+
+
+def _registry_source(request: Request, customer_id: str, repo_id: str) -> tuple[str, str] | None:
+    """(git_url, source) for a repo from the persistent registry, if any."""
+    store = getattr(request.app.state, "usage_store", None)
+    if store is not None:
+        try:
+            for record in store.load_repos():
+                if record.customer_id == customer_id and record.repo_id == repo_id:
+                    return record.git_url, record.source
+        except Exception:  # noqa: BLE001 - registry is one of several sources
+            log.warning("customer_repo_registry_lookup_failed", repo_id=repo_id)
+    customer_dir = Path(settings.customer_workspace_root) / customer_id
+    registry_path = customer_dir / _REGISTRY_FILENAME
+    if registry_path.exists():
+        try:
+            registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            registry = {}
+        meta = registry.get(repo_id)
+        if isinstance(meta, dict) and meta.get("git_url"):
+            return str(meta["git_url"]), str(meta.get("source", "public"))
+    return None
+
+
+def _save_registry_record(request: Request, repo: IngestedRepo, customer_id: str) -> None:
+    """Persist a (re)built repo in the registry — best-effort, like ingest."""
+    store = getattr(request.app.state, "usage_store", None)
+    if store is None:
+        return
+    try:
+        from apps.api.core import persistence
+
+        store.save_repo(
+            persistence.record_for_repo(
+                customer_id, repo.repo_id, repo.git_url, repo.index, repo.size_bytes,
+                source=repo.source,
+            )
+        )
+    except Exception:  # noqa: BLE001 - a registry failure must not fail the request
+        log.warning("customer_repo_registry_save_failed", repo_id=repo.repo_id)
+
+
+def ensure_repo_loaded(
+    request: Request,
+    *,
+    customer_id: str,
+    repo_id: str,
+    git_url: str | None = None,
+    source: str | None = None,
+    auth_env: dict[str, str] | None = None,
+) -> tuple[IngestedRepo, bool] | None:
+    """Return ``(repo, rebuilt)`` for a previously ingested repository.
+
+    ``rebuilt`` is True when this call (or the single-flight holder it
+    waited on) had to rebuild the snapshot. Returns None when no
+    persisted source for the repo exists at all — the caller keeps its
+    plain not-found behaviour for repos that were never ingested.
+    Raises :class:`SnapshotUnavailable` when a persisted source exists
+    but the rebuild fails (source unreachable / access lost).
+    """
+    store = get_customer_store(request)
+    existing = store.get(customer_id, {}).get(repo_id)
+    if existing is not None and existing.root.is_dir():
+        return existing, False
+    # Single-flight: one rebuild per repo; concurrent first touches
+    # wait on the lock and then see the finished snapshot in the store.
+    with _rebuild_lock(customer_id, repo_id):
+        existing = store.get(customer_id, {}).get(repo_id)
+        if existing is not None and existing.root.is_dir():
+            return existing, True
+        url = git_url
+        src = source
+        if not url:
+            found = _registry_source(request, customer_id, repo_id)
+            if found is not None:
+                url, found_source = found
+                src = src or found_source
+        if not url:
+            return None
+        src = src or "public"
+        log.info(
+            "customer_repo_snapshot_rebuild",
+            customer_id=customer_id,
+            repo_id=repo_id,
+            source=src,
+        )
+        try:
+            repo = ingest_repo(
+                git_url=url,
+                customer_id=customer_id,
+                workspace_root=settings.customer_workspace_root,
+                max_repo_bytes=settings.ingest_max_repo_bytes,
+                clone_timeout_seconds=settings.ingest_clone_timeout_seconds,
+                auth_env=auth_env if src == "github" else None,
+                source=src,
+            )
+        except IngestError as exc:
+            raise SnapshotUnavailable(
+                "Repository snapshot is unavailable: it could not be rebuilt "
+                f"from its recorded source ({url}) — {exc.detail} "
+                "The repository is still linked; re-ingest it or restore "
+                "access to its source to recover the snapshot."
+            ) from exc
+        store.setdefault(customer_id, {})[repo_id] = repo
+        _save_registry_record(request, repo, customer_id)
+        return repo, True
+
+
 __all__ = [
     "IngestError",
     "IngestedRepo",
+    "SnapshotUnavailable",
     "clone_repo",
     "customer_id_for_request",
+    "ensure_repo_loaded",
     "get_customer_store",
     "github_auth_env",
     "ingest_repo",

@@ -1486,13 +1486,24 @@
   // ------------------------------------------------------------------
   var ptState = { projectId: null, sessionId: null, taskId: null, approvalId: null, pollTimer: null };
 
+  // The task surface (projects/tasks/approvals) is API-key-only by
+  // design: the API's auth middleware requires an X-API-Key there
+  // (the session JWT alone gets a 401). So Projects & Tasks calls it
+  // with the user's active key, exactly like the workspace's wsApi
+  // and this page's other keyApi calls. With no active key there is
+  // nothing to call with — the tab shows the prompt in place (via the
+  // callers' .catch handlers) and never bounces to login over it.
+  function ptHasKey() { return !!localStorage.getItem("am_active_key"); }
   function ptApi(path, options) {
     options = options || {};
+    if (!ptHasKey()) {
+      return Promise.reject({ ok: false, status: 0, data: { detail: "No API key selected — create or select one in the API Keys section above to use Projects & Tasks." } });
+    }
     if (options.body) {
       options.headers = options.headers || {};
       options.headers["Content-Type"] = "application/json";
     }
-    return jwtApi(path, options).then(function (r) {
+    return keyApi(path, options).then(function (r) {
       if (!r.ok) throw r;
       return r.data;
     });

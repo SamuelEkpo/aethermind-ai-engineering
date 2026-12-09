@@ -336,10 +336,18 @@ def run(request: Request, response: Response, body: AgentRunRequest) -> AgentRun
         raise HTTPException(status_code=503, detail="The coding agent is disabled.")
 
     customer_id = customer_repos.customer_id_for_request(request)
-    store = customer_repos.get_customer_store(request)
-    repo = store.get(customer_id, {}).get(body.repo_id)
-    if repo is None:
+    # Hardening item 6: rebuild a restart-lost snapshot on first touch.
+    try:
+        ensured = customer_repos.ensure_repo_loaded(
+            request, customer_id=customer_id, repo_id=body.repo_id
+        )
+    except customer_repos.SnapshotUnavailable as exc:
+        raise HTTPException(
+            status_code=503, detail=f"snapshot_unavailable: {exc.detail}"
+        ) from exc
+    if ensured is None:
         raise HTTPException(status_code=404, detail="Repository not found for this API key.")
+    repo, _rebuilt = ensured
 
     if getattr(request.app.state, "external_backend", None) is None:
         raise HTTPException(

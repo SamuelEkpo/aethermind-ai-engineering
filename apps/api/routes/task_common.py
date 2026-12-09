@@ -18,10 +18,15 @@ from typing import Any
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from apps.api.core import auth
+from apps.api.core import auth, customer_repos
 from apps.api.core.config import settings
 from apps.api.core.persistence import UserRecord
-from apps.api.core.task_store import TaskStore, TaskStoreError, get_task_store
+from apps.api.core.task_store import (
+    RepositoryLinkRecord,
+    TaskStore,
+    TaskStoreError,
+    get_task_store,
+)
 
 TERMINAL_TASK_STATUSES = frozenset({"completed", "failed", "rejected", "cancelled", "expired"})
 
@@ -67,6 +72,119 @@ def require_task_store(request: Request) -> TaskStore | JSONResponse:
             "The task surface requires a persistent database in production.",
         )
     return store
+
+
+def github_auth_env_for(request: Request, owner_user_id: str) -> dict[str, str] | None:
+    """Clone credentials for a GitHub-Connect repo rebuild, if available.
+
+    The owner's stored (encrypted-at-rest) connection token is fetched
+    server-side and handed to git via the environment only — the same
+    channel as the original ingest. No connection (or a store error)
+    returns None: public repos still rebuild anonymously, private ones
+    fail the clone and surface as ``snapshot_unavailable``.
+    """
+    try:
+        connection = auth.get_user_store(request).get_github_connection(owner_user_id)
+    except Exception:  # noqa: BLE001 - rebuild falls back to anonymous clone
+        return None
+    if connection is None:
+        return None
+    return customer_repos.github_auth_env(connection.access_token)
+
+
+def _reconcile_architecture_snapshot(
+    store: TaskStore, link: RepositoryLinkRecord, repo: customer_repos.IngestedRepo
+) -> None:
+    """Keep the DB architecture graph honest after a snapshot rebuild.
+
+    The stored snapshot is versioned data, never silently rewritten:
+    if the rebuilt tree's state hash matches the latest snapshot's
+    ``repo_state_hash``, the snapshot still describes the tree and is
+    kept untouched. If it differs, the snapshot is left in place (it
+    remains the record of the tree it scanned) and the divergence is
+    recorded as an audit event — a fresh architecture scan is the
+    existing, explicit way to produce a new snapshot version.
+    """
+    snapshot = store.get_latest_architecture_snapshot(
+        link.owner_user_id, link.project_id, link.id
+    )
+    if snapshot is None:
+        return
+    from packages.agent_engine import audit as audit_writer
+    from packages.code_intelligence.architecture import repo_state_hash
+
+    try:
+        rebuilt_hash = repo_state_hash(repo.root)
+    except Exception:  # noqa: BLE001 - reconciliation is best-effort
+        return
+    if rebuilt_hash == snapshot.repo_state_hash:
+        return
+    audit_writer.record_event(
+        store,
+        owner_user_id=link.owner_user_id,
+        project_id=link.project_id,
+        event_type="repository.snapshot_stale",
+        actor="system",
+        payload={
+            "link_id": link.id,
+            "repo_id": link.repo_id,
+            "snapshot_id": snapshot.id,
+            "snapshot_version": snapshot.version,
+            "stored_repo_state_hash": snapshot.repo_state_hash,
+            "rebuilt_repo_state_hash": rebuilt_hash,
+        },
+    )
+
+
+def resolve_repo_for_link(
+    request: Request, store: TaskStore, link: RepositoryLinkRecord
+) -> customer_repos.IngestedRepo | JSONResponse:
+    """Resolve a link's repository snapshot, rebuilding it if lost.
+
+    Hardening item 6: the link record is the durable artefact (it
+    carries the source git URL), so a snapshot lost to a restart is
+    rebuilt transparently on first touch via
+    :func:`customer_repos.ensure_repo_loaded`. A source that can no
+    longer be cloned yields the honest 503 ``snapshot_unavailable``
+    state (recorded in the audit trail), never a 404 pretending the
+    repository was never linked.
+    """
+    try:
+        result = customer_repos.ensure_repo_loaded(
+            request,
+            customer_id=link.customer_id,
+            repo_id=link.repo_id,
+            git_url=link.git_url,
+            source=link.provider,
+            auth_env=(
+                github_auth_env_for(request, link.owner_user_id)
+                if link.provider == "github"
+                else None
+            ),
+        )
+    except customer_repos.SnapshotUnavailable as exc:
+        from packages.agent_engine import audit as audit_writer
+
+        audit_writer.record_event(
+            store,
+            owner_user_id=link.owner_user_id,
+            project_id=link.project_id,
+            event_type="repository.snapshot_unavailable",
+            actor="system",
+            payload={
+                "link_id": link.id,
+                "repo_id": link.repo_id,
+                "git_url": link.git_url,
+                "reason": str(exc.detail),
+            },
+        )
+        return error(503, "snapshot_unavailable", str(exc.detail))
+    if result is None:
+        return error(404, "repository_not_found", "Repository snapshot is not loaded.")
+    repo, rebuilt = result
+    if rebuilt:
+        _reconcile_architecture_snapshot(store, link, repo)
+    return repo
 
 
 def pagination(request: Request) -> tuple[int, int]:

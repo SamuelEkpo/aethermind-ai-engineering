@@ -286,11 +286,18 @@ def _schedule_planning(
 
 
 def _repo_for_task(request: Request, store: Any, owner_id: str, task: TaskRecord) -> Any:
+    """The task's repository snapshot, rebuilt on first touch if lost.
+
+    Returns an IngestedRepo, or a JSONResponse error envelope
+    (404 link gone / 503 snapshot_unavailable) — callers return the
+    envelope directly.
+    """
     link = store.get_link(owner_id, task.repository_id)
     if link is None:
-        return None
-    bucket = customer_repos.get_customer_store(request).get(link.customer_id, {})
-    return bucket.get(link.repo_id)
+        return tc.error(
+            404, "repository_not_found", "Repository link not found for this task."
+        )
+    return tc.resolve_repo_for_link(request, store, link)
 
 
 # ---------------------------------------------------------------------------
@@ -318,10 +325,10 @@ async def create_task(request: Request, body: TaskCreate) -> Any:
     link = store.get_link(owner.id, body.repository_id)
     if link is None or link.project_id != session.project_id:
         return tc.error(404, "repository_not_found", "Repository link not found for this session's project.")
-    bucket = customer_repos.get_customer_store(request).get(link.customer_id, {})
-    repo = bucket.get(link.repo_id)
-    if repo is None:
-        return tc.error(404, "repository_not_found", "Repository snapshot is not loaded.")
+    resolved = tc.resolve_repo_for_link(request, store, link)
+    if isinstance(resolved, JSONResponse):
+        return resolved
+    repo = resolved
     try:
         quota.check_quota(request, "generation")
     except HTTPException as exc:
@@ -567,8 +574,8 @@ async def plan_assignment(request: Request, task_id: str, assignment_id: str) ->
             f"A task in status {task.status} cannot be planned under an assignment.",
         )
     repo = _repo_for_task(request, store, owner.id, task)
-    if repo is None:
-        return tc.error(404, "repository_not_found", "Repository snapshot is not loaded.")
+    if isinstance(repo, JSONResponse):
+        return repo
     profile = SpecialistProfile(
         assignment_id=assignment.id,
         definition_id=definition.id,
@@ -708,8 +715,8 @@ async def replan_task(request: Request, task_id: str) -> Any:
         # choice (recovery.fix_requested) and plan with the failure
         # evidence in context. A second request is refused above.
         repo = _repo_for_task(request, store, owner.id, task)
-        if repo is None:
-            return tc.error(404, "repository_not_found", "Repository snapshot is not loaded.")
+        if isinstance(repo, JSONResponse):
+            return repo
         failed_runs = [
             r
             for r in store.list_test_runs(owner.id, task.id)
@@ -744,8 +751,8 @@ async def replan_task(request: Request, task_id: str) -> Any:
         updated = store.get_task(owner.id, task_id)
         return JSONResponse(status_code=202, content=_task_view(updated or task))
     repo = _repo_for_task(request, store, owner.id, task)
-    if repo is None:
-        return tc.error(404, "repository_not_found", "Repository snapshot is not loaded.")
+    if isinstance(repo, JSONResponse):
+        return repo
     _schedule_planning(request, store=store, task=task, repo=repo)
     return JSONResponse(status_code=202, content=_task_view(task))
 
@@ -865,8 +872,8 @@ async def execute_task_route(request: Request, task_id: str) -> Any:
     if task is None:
         return tc.error(404, "task_not_found", "Task not found.")
     repo = _repo_for_task(request, store, owner.id, task)
-    if repo is None:
-        return tc.error(404, "repository_not_found", "Repository snapshot is not loaded.")
+    if isinstance(repo, JSONResponse):
+        return repo
     push_fn = _build_push_fn(request)
     try:
         summary = await executor_module.execute_task(
@@ -921,10 +928,24 @@ def _build_push_fn(request: Request) -> Any:
             return {"status": "failed", "reason": "repository link missing"}
         if args.get("repo_id") != task.repository_id or args.get("branch") is None:
             return {"status": "failed", "reason": "approved push arguments do not match this task"}
-        bucket = customer_repos.get_customer_store(request).get(link.customer_id, {})
-        repo = bucket.get(link.repo_id)
-        if repo is None:
+        try:
+            ensured = customer_repos.ensure_repo_loaded(
+                request,
+                customer_id=link.customer_id,
+                repo_id=link.repo_id,
+                git_url=link.git_url,
+                source=link.provider,
+                auth_env=(
+                    tc.github_auth_env_for(request, link.owner_user_id)
+                    if link.provider == "github"
+                    else None
+                ),
+            )
+        except customer_repos.SnapshotUnavailable as exc:
+            return {"status": "failed", "reason": f"repository snapshot unavailable: {exc.detail}"}
+        if ensured is None:
             return {"status": "failed", "reason": "repository snapshot is not loaded"}
+        repo = ensured[0]
         # The same eligibility rails as the legacy push-back (§6/D7):
         # GitHub-Connect repos only, an account API key, a live connection.
         if repo.source != "github":

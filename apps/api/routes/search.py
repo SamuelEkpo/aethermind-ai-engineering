@@ -81,10 +81,20 @@ def search(
         # caller's API-key id first, so a customer can never reach another
         # customer's index — an unknown or foreign repo_id is a plain 404.
         customer_id = customer_repos.customer_id_for_request(request)
-        store = customer_repos.get_customer_store(request)
-        repo = store.get(customer_id, {}).get(repo_id)
-        if repo is None:
+        # Hardening item 6: a snapshot lost to a restart is rebuilt
+        # transparently from its persisted registry record on first
+        # touch; only a repo with no persisted source at all 404s.
+        try:
+            ensured = customer_repos.ensure_repo_loaded(
+                request, customer_id=customer_id, repo_id=repo_id
+            )
+        except customer_repos.SnapshotUnavailable as exc:
+            raise HTTPException(
+                status_code=503, detail=f"snapshot_unavailable: {exc.detail}"
+            ) from exc
+        if ensured is None:
             raise HTTPException(status_code=404, detail="Repository not found for this API key.")
+        repo, _rebuilt = ensured
         hits = repo.index.search(q, k=k)
         quota.record_usage(request, "search")
         response.headers.update(quota.quota_headers(request))

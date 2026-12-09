@@ -337,6 +337,9 @@ def _paddle_client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> TestClien
     monkeypatch.setattr(settings, "paddle_environment", "sandbox")
     monkeypatch.setattr(settings, "paddle_price_starter", PRICE_STARTER_X)
     monkeypatch.setattr(settings, "paddle_price_pro", PRICE_PRO_X)
+    # These tests exercise provider behaviour with billing OPEN;
+    # the closed-by-default switch is covered in test_billing_closed.py.
+    monkeypatch.setattr(settings, "billing_open", True)
     return TestClient(create_app())
 
 

@@ -211,10 +211,15 @@ async def link_repository(request: Request, project_id: str, body: LinkCreate) -
     if store.get_project(owner.id, project_id) is None:
         return tc.error(404, "project_not_found", "Project not found.")
     customer_id = customer_repos.customer_id_for_request(request)
-    bucket = customer_repos.get_customer_store(request).get(customer_id, {})
-    repo = bucket.get(body.repo_id)
-    if repo is None:
+    try:
+        ensured = customer_repos.ensure_repo_loaded(
+            request, customer_id=customer_id, repo_id=body.repo_id
+        )
+    except customer_repos.SnapshotUnavailable as exc:
+        return tc.error(503, "snapshot_unavailable", str(exc.detail))
+    if ensured is None:
         return tc.error(404, "repository_not_found", "Repository not found for this caller.")
+    repo, _rebuilt = ensured
     link = _link_repo(request, owner_id=owner.id, project_id=project_id, repo=repo)
     if isinstance(link, JSONResponse):
         return link
@@ -251,6 +256,17 @@ async def ingest_and_link(request: Request, project_id: str, body: IngestLinkCre
     )
     bucket = customer_repos.get_customer_store(request)
     bucket.setdefault(customer_id, {})[repo.repo_id] = repo
+    # Persist the registry row too (hardening item 6): without it a
+    # project-ingested repo had no durable source record outside the
+    # link, and the boot restore could not bring it back after a
+    # restart. Best-effort, exactly like /v1/repos/ingest.
+    from apps.api.core import persistence
+
+    quota.get_store(request).save_repo(
+        persistence.record_for_repo(
+            customer_id, repo.repo_id, repo.git_url, repo.index, repo.size_bytes
+        )
+    )
     link = _link_repo(request, owner_id=owner.id, project_id=project_id, repo=repo)
     if isinstance(link, JSONResponse):
         return link
@@ -305,10 +321,10 @@ async def reindex_repository(request: Request, project_id: str, link_id: str) ->
     link = store.get_link(owner.id, link_id)
     if link is None or link.project_id != project_id:
         return tc.error(404, "repository_link_not_found", "Repository link not found.")
-    bucket = customer_repos.get_customer_store(request).get(link.customer_id, {})
-    repo = bucket.get(link.repo_id)
-    if repo is None:
-        return tc.error(404, "repository_not_found", "Repository snapshot is not loaded.")
+    resolved = tc.resolve_repo_for_link(request, store, link)
+    if isinstance(resolved, JSONResponse):
+        return resolved
+    repo = resolved
     from packages.code_intelligence import RepoIndex
 
     repo.index = RepoIndex.build(repo.root)
@@ -528,12 +544,10 @@ async def scan_architecture(
     )
     if isinstance(link, JSONResponse):
         return link
-    bucket = customer_repos.get_customer_store(request).get(link.customer_id, {})
-    repo = bucket.get(link.repo_id)
-    if repo is None:
-        return tc.error(
-            404, "repository_not_found", "Repository snapshot is not loaded."
-        )
+    resolved = tc.resolve_repo_for_link(request, store, link)
+    if isinstance(resolved, JSONResponse):
+        return resolved
+    repo = resolved
     now = tc.now_iso()
     job = store.create_architecture_job(
         {
