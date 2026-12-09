@@ -41,8 +41,10 @@ from apps.api.routes.generate import router as generate_router
 from apps.api.routes.github_connect import router as github_connect_router
 from apps.api.routes.health import router as health_router
 from apps.api.routes.oauth import router as oauth_router
+from apps.api.routes.projects import router as projects_router
 from apps.api.routes.repos import router as repos_router
 from apps.api.routes.search import router as search_router
+from apps.api.routes.tasks import router as tasks_router
 from apps.api.routes.usage import router as usage_router
 
 if TYPE_CHECKING:
@@ -269,6 +271,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception as exc:
         log.warning("github_connection_token_migration_failed", error=repr(exc))
     app.state.customer_repos = await _restore_customer_repos(app)
+    # Phase 1 task surface (Technical Spec V3): build the task store over
+    # the shared backend and run the R7 sweep — tasks stranded in
+    # transient states by the previous process fail honestly as
+    # interrupted_by_restart rather than hanging forever.
+    try:
+        from datetime import UTC, datetime, timedelta
+
+        from apps.api.core.task_store import TaskStore
+
+        app.state.task_store = TaskStore(app.state.usage_store.backend)
+        stale_before = (datetime.now(UTC) - timedelta(minutes=30)).strftime(
+            "%Y-%m-%dT%H:%M:%S+00:00"
+        )
+        swept = await asyncio.to_thread(
+            app.state.task_store.fail_stale_tasks, stale_before_iso=stale_before
+        )
+        if swept:
+            log.info("phase1_stale_tasks_failed", count=swept)
+    except Exception as exc:
+        log.warning("phase1_task_store_init_failed", error=repr(exc))
     yield
     app.state.engine = None
     if app.state.external_backend is not None:
@@ -341,7 +363,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "X-API-Key", "Authorization"],
         expose_headers=[
             "X-Quota-Tier",
@@ -368,6 +390,8 @@ def create_app() -> FastAPI:
     app.include_router(github_connect_router)
     app.include_router(billing_router)
     app.include_router(admin_router)
+    app.include_router(projects_router)
+    app.include_router(tasks_router)
 
     return app
 

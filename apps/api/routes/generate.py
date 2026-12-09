@@ -10,6 +10,8 @@ now; we can move to a worker queue later without changing the public API shape.
 
 from __future__ import annotations
 
+import json
+import uuid
 from typing import Any
 
 import structlog
@@ -70,6 +72,11 @@ class ModelEntry(BaseModel):
     kind: str
     model: str | None = None
     parameters: int | None = None
+    # Phase 1 (Technical Spec V3 §6.4): additive fields sourced from the
+    # models mirror when a row matches; existing fields are unchanged.
+    provider: str | None = None
+    capabilities: dict[str, object] | None = None
+    is_default: bool = False
 
 
 class ModelListResponse(BaseModel):
@@ -125,15 +132,49 @@ def generate(body: GenerateRequest, request: Request, response: Response) -> Gen
 
 @router.get("/models", response_model=ModelListResponse)
 def list_models(request: Request) -> ModelListResponse:
-    entries = [
-        ModelEntry(
+    # Phase 1 models mirror (§3.2/§6.4): seed/refresh from the live
+    # router configuration, then merge provider/capabilities/is_default
+    # onto the router's own entries. Best-effort — the mirror must
+    # never break the existing endpoint.
+    from apps.api.core.task_store import ModelRecord, get_task_store
+
+    mirror: dict[str, ModelRecord] = {}
+    try:
+        task_store = get_task_store(request)
+        for item in build_router(request.app, settings).describe():
+            task_store.upsert_model(
+                {
+                    "id": str(uuid.uuid4()),
+                    "provider": "local" if item["name"] == LOCAL_NAME else "openrouter",
+                    "model_id": str(item.get("model") or item["name"]),
+                    "display_name": item["name"],
+                    "capabilities_json": json.dumps({"kind": item["kind"]}),
+                    "is_default": 1 if item["name"] != LOCAL_NAME else 0,
+                    "enabled": 1,
+                    "created_at": "2026-01-01T00:00:00+00:00",
+                    "updated_at": "2026-01-01T00:00:00+00:00",
+                }
+            )
+        mirror = {m.model_id: m for m in task_store.list_models()}
+    except Exception:  # noqa: BLE001 - mirror is additive only
+        mirror = {}
+    entries = []
+    for item in build_router(request.app, settings).describe():
+        entry = ModelEntry(
             name=item["name"],
             kind=item["kind"],
             model=item.get("model"),
             parameters=item.get("parameters"),
         )
-        for item in build_router(request.app, settings).describe()
-    ]
+        record = mirror.get(str(item.get("model") or item["name"]))
+        if record is not None:
+            entry.provider = record.provider
+            try:
+                entry.capabilities = json.loads(record.capabilities_json)
+            except ValueError:
+                entry.capabilities = None
+            entry.is_default = bool(record.is_default)
+        entries.append(entry)
     return ModelListResponse(models=entries)
 
 

@@ -1,0 +1,149 @@
+"""Shared helpers for the Phase 1 task surface (Technical Spec V3 §6).
+
+Principal resolution (§6.1): every endpoint resolves the caller to a
+user — dashboard JWT first, then a user-minted API key (the middleware
+stashes ``request.state.user_id``). Environment keys resolve to a
+customer bucket only, never to a user, so they cannot use this
+surface. Ownership misses are 404, not 403 (§6.1). Errors use the
+``{detail, code}`` envelope.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+from apps.api.core import auth
+from apps.api.core.config import settings
+from apps.api.core.persistence import UserRecord
+from apps.api.core.task_store import TaskStore, TaskStoreError, get_task_store
+
+TERMINAL_TASK_STATUSES = frozenset({"completed", "failed", "rejected", "cancelled", "expired"})
+
+
+def now_iso() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+
+
+def error(status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"detail": message, "code": code})
+
+
+def store_error(exc: TaskStoreError) -> JSONResponse:
+    return error(exc.status_code, exc.code, str(exc) or exc.code)
+
+
+def resolve_owner(request: Request) -> UserRecord | JSONResponse:
+    """Resolve the caller to an active user, or a 401 envelope."""
+    try:
+        return auth.get_current_user(request)
+    except Exception:  # noqa: BLE001 - fall through to API-key identity
+        pass
+    user_id = getattr(request.state, "user_id", None)
+    if isinstance(user_id, str) and user_id:
+        try:
+            user = auth.get_user_store(request).get_user_by_id(user_id)
+        except Exception:  # noqa: BLE001
+            user = None
+        if user is not None and user.is_active:
+            return user
+    return error(401, "unauthenticated", "Authentication required.")
+
+
+def require_task_store(request: Request) -> TaskStore | JSONResponse:
+    """The task store, failing closed in production (§9.6): a
+    production-configured app without a real database must refuse to
+    enable the task surface rather than lose the audit trail."""
+    store = get_task_store(request)
+    if settings.is_production and not store.persistent:
+        return error(
+            503,
+            "task_surface_unavailable",
+            "The task surface requires a persistent database in production.",
+        )
+    return store
+
+
+def pagination(request: Request) -> tuple[int, int]:
+    try:
+        limit = int(request.query_params.get("limit", "50"))
+    except ValueError:
+        limit = 50
+    try:
+        offset = int(request.query_params.get("offset", "0"))
+    except ValueError:
+        offset = 0
+    return max(1, min(limit, 200)), max(0, offset)
+
+
+def envelope(data: list[Any], total: int, limit: int, offset: int) -> dict[str, Any]:
+    return {"data": data, "total": total, "limit": limit, "offset": offset}
+
+
+def request_hash(payload: Any) -> str:
+    blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def idempotent_replay(
+    store: TaskStore, *, owner_id: str, endpoint: str, key: str | None, payload: Any
+) -> JSONResponse | None:
+    """Return the stored response for a repeated key, a 422 for a
+    key reused with a different body, or None to proceed (§6.1)."""
+    if not key:
+        return None
+    existing = store.get_idempotency(owner_id, endpoint, key)
+    if existing is None:
+        return None
+    if existing.request_hash != request_hash(payload):
+        return error(
+            422,
+            "idempotency_key_reused",
+            "This Idempotency-Key was already used with a different request body.",
+        )
+    return JSONResponse(status_code=existing.status_code, content=json.loads(existing.response_json))
+
+
+def save_idempotent(
+    store: TaskStore,
+    *,
+    owner_id: str,
+    endpoint: str,
+    key: str | None,
+    payload: Any,
+    status_code: int,
+    body: dict[str, Any],
+) -> None:
+    if not key:
+        return
+    store.save_idempotency(
+        {
+            "owner_user_id": owner_id,
+            "endpoint": endpoint,
+            "key": key,
+            "request_hash": request_hash(payload),
+            "response_json": json.dumps(body),
+            "status_code": status_code,
+            "created_at": now_iso(),
+        }
+    )
+
+
+__all__ = [
+    "TERMINAL_TASK_STATUSES",
+    "envelope",
+    "error",
+    "idempotent_replay",
+    "now_iso",
+    "pagination",
+    "request_hash",
+    "require_task_store",
+    "resolve_owner",
+    "save_idempotent",
+    "store_error",
+]
