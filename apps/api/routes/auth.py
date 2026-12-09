@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 from apps.api.core import auth, persistence, quota
 from apps.api.core import totp as totp_core
 from apps.api.core.config import settings
+from apps.api.routes.billing import SubscriptionInfo, subscription_info_for
 
 router = APIRouter(prefix="/v1/auth", tags=["auth"])
 log = structlog.get_logger(__name__)
@@ -51,6 +52,11 @@ class UserResponse(BaseModel):
     # when the trial ends and whole days remaining. Paid tiers get null.
     trial_ends_at: str | None = None
     trial_days_remaining: int | None = None
+    # Tracked Paddle subscription (audit R2): populated by /me (the
+    # account-state read); null when the account has no tracked
+    # subscription. Register/login responses leave it null — the
+    # dashboard reads it from /me like it does the tier.
+    subscription: SubscriptionInfo | None = None
 
 
 class TokenResponse(BaseModel):
@@ -201,7 +207,14 @@ def login_totp(request: Request, body: TotpLoginRequest) -> TokenResponse:
 
 @router.get("/me", response_model=UserResponse)
 def me(request: Request) -> UserResponse:
-    return _user_response(auth.get_current_user(request))
+    user = auth.get_current_user(request)
+    # The subscription read runs the lapsed-cancellation backstop
+    # (audit R2c), which can change the tier — build the response
+    # from a fresh read afterwards so both fields agree.
+    subscription = subscription_info_for(request, user)
+    fresh = auth.get_user_store(request).get_user_by_id(user.id)
+    response = _user_response(fresh if fresh is not None else user)
+    return response.model_copy(update={"subscription": subscription})
 
 
 @router.post("/logout")

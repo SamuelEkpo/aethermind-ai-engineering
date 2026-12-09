@@ -26,6 +26,12 @@ the user store, which is the same tier the quota system prices their
 API keys by — so the upgrade takes effect immediately, with the
 transaction row as the audit record.
 
+Subscription state is tracked per user (audit R2): Paddle webhook
+events upsert a durable subscription row (id, customer, price, plan,
+status, current period, cancel-at-period-end, last applied event
+timestamp) and the tier is derived from the current row — see the
+"Paddle subscription tracking" section below.
+
 Google Pay: Google Pay never charges a card itself — it tokenises
 through a payment processor. Two genuine routes exist here:
 
@@ -67,7 +73,7 @@ from fastapi import HTTPException, Request
 
 from apps.api.core import auth
 from apps.api.core.config import settings
-from apps.api.core.persistence import PaymentTransactionRecord
+from apps.api.core.persistence import PaymentTransactionRecord, SubscriptionRecord
 
 log = structlog.get_logger(__name__)
 
@@ -477,8 +483,289 @@ def _paddle_user_id(request: Request, data: dict[str, Any]) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------------------
+# Paddle subscription tracking (audit R2)
+# ---------------------------------------------------------------------------
+#
+# Webhooks no longer write the account tier directly. Every Paddle
+# subscription/transaction event first upserts the durable per-user
+# subscription row (persistence.SubscriptionRecord), and the tier is
+# then DERIVED from the user's current row. That gives lifecycle
+# events the three anchors they previously lacked:
+#
+# - identity: events for a replaced subscription cannot move the
+#   tier — derivation reads only the current row (newest applied
+#   event), so a late ``canceled`` for an old subscription does not
+#   downgrade a customer who re-subscribed;
+# - ordering: a per-row ``last_event_at`` (the newest applied
+#   ``occurred_at``) makes stale redeliveries no-ops — an upgrade
+#   redelivered after a cancellation no longer resurrects the tier;
+# - period: the current period end is the tier's backstop expiry, so
+#   a paid tier cannot persist indefinitely if every cancellation /
+#   past-due webhook is lost past Paddle's retry window.
+
+# Paddle's status vocabulary -> the local one (records, read paths).
+_PADDLE_STATUS_MAP = {
+    "active": "active",
+    "trialing": "trialing",
+    "past_due": "past_due",
+    "canceled": "cancelled",
+    "paused": "paused",
+}
+
+
+def _paddle_status(raw: str) -> str:
+    return _PADDLE_STATUS_MAP.get(raw, raw)
+
+
+def _parse_event_ts(value: str) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _is_stale_event(existing_last_event_at: str, occurred_at: str) -> bool:
+    """True when ``occurred_at`` is strictly older than the last applied event.
+
+    Equal timestamps are NOT stale: a redelivery of the newest event
+    must re-apply cleanly (it is how idempotent replays converge).
+    Missing timestamps never block an event — ordering protection is
+    only as strong as the data Paddle sent.
+    """
+    if not occurred_at or not existing_last_event_at:
+        return False
+    new_ts = _parse_event_ts(occurred_at)
+    old_ts = _parse_event_ts(existing_last_event_at)
+    if new_ts is not None and old_ts is not None:
+        return new_ts < old_ts
+    return occurred_at < existing_last_event_at
+
+
+def _paddle_period(data: dict[str, Any]) -> tuple[str | None, str | None]:
+    """(period start, period end) from a subscription or transaction payload."""
+    for key in ("current_billing_period", "billing_period"):
+        period = data.get(key)
+        if isinstance(period, dict):
+            start = period.get("starts_at")
+            end = period.get("ends_at")
+            return (str(start) if start else None, str(end) if end else None)
+    return None, None
+
+
+def _paddle_price_and_product(
+    data: dict[str, Any],
+) -> tuple[str, str | None, dict[str, Any] | None]:
+    """(price_id, product_id, item) for the item that prices the plan.
+
+    Prefers the item carrying a configured price id (the plan item);
+    falls back to the first priced item so the row still records
+    what Paddle says the subscription is billed on.
+    """
+    _plan, item = paddle_plan_from_items(data)
+    if item is None:
+        for candidate in _paddle_items(data):
+            if isinstance(candidate.get("price"), dict):
+                item = candidate
+                break
+    if item is None:
+        return "", None, None
+    price = item.get("price")
+    if not isinstance(price, dict):
+        return "", None, item
+    product_id = price.get("product_id")
+    return str(price.get("id") or ""), (str(product_id) if product_id else None), item
+
+
+def _record_paddle_subscription(
+    store: Any,
+    *,
+    user_id: str,
+    data: dict[str, Any],
+    occurred_at: str,
+    status_override: str | None = None,
+) -> tuple[SubscriptionRecord | None, bool]:
+    """Upsert the tracked subscription row for a Paddle payload.
+
+    Returns ``(record, applied)``. ``applied`` is False — and the
+    stored row is left untouched — when the payload carries no
+    subscription id, when the row belongs to a different account, or
+    when the event is stale for this subscription. Fields the payload
+    does not mention keep their stored values, so partial events
+    (e.g. a cancellation with no period data) never blank the row.
+    This function never writes the tier; see
+    :func:`_sync_tier_from_subscription`.
+    """
+    entity_id = str(data.get("id") or "")
+    subscription_id = (
+        entity_id if entity_id.startswith("sub_") else str(data.get("subscription_id") or "")
+    )
+    if not subscription_id.startswith("sub_"):
+        return None, False
+    existing = store.get_subscription(subscription_id)
+    if existing is not None:
+        if existing.user_id != user_id:
+            log.warning(
+                "paddle_subscription_user_mismatch",
+                subscription_id=subscription_id,
+                stored_user_id=existing.user_id,
+                event_user_id=user_id,
+            )
+            return None, False
+        if _is_stale_event(existing.last_event_at, occurred_at):
+            log.info(
+                "paddle_subscription_stale_event_ignored",
+                subscription_id=subscription_id,
+                occurred_at=occurred_at,
+                last_event_at=existing.last_event_at,
+            )
+            return existing, False
+    price_id, product_id, _item = _paddle_price_and_product(data)
+    plan = paddle_plan_for_price_id(price_id) or (existing.plan if existing else "")
+    if status_override is not None:
+        raw_status = status_override
+    else:
+        raw_status = _paddle_status(str(data.get("status") or ""))
+    status = raw_status or (existing.status if existing else "")
+    period_start, period_end = _paddle_period(data)
+    scheduled = data.get("scheduled_change")
+    if isinstance(scheduled, dict) and scheduled.get("action"):
+        cancel_at_period_end = scheduled.get("action") == "cancel"
+    elif scheduled is None and status in ("active", "trialing"):
+        # No scheduled change on a live subscription: a previously
+        # scheduled cancellation has been withdrawn (or never set).
+        cancel_at_period_end = False
+    else:
+        cancel_at_period_end = existing.cancel_at_period_end if existing else False
+    now = _now()
+    record = SubscriptionRecord(
+        subscription_id=subscription_id,
+        user_id=user_id,
+        customer_id=str(data.get("customer_id") or (existing.customer_id if existing else "")),
+        price_id=price_id or (existing.price_id if existing else ""),
+        product_id=product_id or (existing.product_id if existing else None),
+        plan=plan,
+        status=status,
+        current_period_start=period_start or (existing.current_period_start if existing else None),
+        current_period_end=period_end or (existing.current_period_end if existing else None),
+        cancel_at_period_end=cancel_at_period_end,
+        last_event_at=occurred_at or (existing.last_event_at if existing else ""),
+        created_at=existing.created_at if existing else now,
+        updated_at=now,
+    )
+    store.save_subscription(record)
+    log.info(
+        "paddle_subscription_recorded",
+        subscription_id=subscription_id,
+        user_id=user_id,
+        status=status,
+        plan=plan,
+    )
+    return record, True
+
+
+def subscription_tier_for(record: SubscriptionRecord, *, now: datetime | None = None) -> str | None:
+    """The tier a tracked subscription row implies, or None for no effect.
+
+    ``active``/``trialing`` → the row's plan; ``past_due``/``paused``/
+    ``cancelled`` → ``trial`` (the pre-R2 rules, unchanged: past-due
+    downgrades immediately and recovery re-upgrades on the next
+    successful payment event). Period-end backstop: an active row
+    whose paid period has already ended implies ``trial`` even if
+    its status never caught up — renewal events keep the period end
+    in the future, so a live subscription is never cut by this.
+    """
+    if record.status in ("active", "trialing"):
+        if not record.plan:
+            return None
+        current = now or datetime.now(UTC)
+        period_end = _parse_event_ts(record.current_period_end or "")
+        if period_end is not None and period_end <= current:
+            return "trial"
+        return record.plan
+    if record.status in ("past_due", "paused", "cancelled"):
+        return "trial"
+    return None
+
+
+def _sync_tier_from_subscription(store: Any, user_id: str) -> str | None:
+    """Derive the user's tier from their current subscription row and write it.
+
+    Returns the derived tier, or None when there is no row or the
+    current row has no tier effect. A row for a vanished account is
+    logged, never raised — webhook ACK semantics depend on it.
+    """
+    record = store.get_current_subscription(user_id)
+    if record is None:
+        return None
+    tier = subscription_tier_for(record)
+    if tier is None:
+        return None
+    user = store.get_user_by_id(user_id)
+    if user is None:
+        log.warning("paddle_subscription_unknown_user", user_id=user_id)
+        return None
+    if user.tier != tier:
+        if not store.update_user_tier(user_id, tier):
+            log.warning("paddle_subscription_unknown_user", user_id=user_id)
+            return None
+        log.info(
+            "paddle_subscription_tier_set",
+            user_id=user_id,
+            tier=tier,
+            subscription_id=record.subscription_id,
+            status=record.status,
+        )
+    return tier
+
+
+def current_subscription(request: Request, user_id: str) -> SubscriptionRecord | None:
+    """The subscription row the user's tier is derived from (read paths)."""
+    return auth.get_user_store(request).get_current_subscription(user_id)
+
+
+def expire_lapsed_subscription(
+    request: Request, user: auth.UserRecord
+) -> SubscriptionRecord | None:
+    """Read-path backstop for a lost cancellation webhook (audit R2c).
+
+    When the current row says the subscription was cancelled
+    effective at period end and that period has already ended, the
+    paid tier should have ended with it: if the ``subscription.
+    canceled`` delivery was lost, drop the tier to trial here rather
+    than letting it persist indefinitely. Returns the current row
+    either way (None when the user has no tracked subscription).
+    Narrow by design: it fires only for the unambiguous
+    cancel-at-period-end case, never for a merely stale period on a
+    subscription that is still renewing.
+    """
+    store = auth.get_user_store(request)
+    record = store.get_current_subscription(user.id)
+    if record is None:
+        return None
+    period_end = _parse_event_ts(record.current_period_end or "")
+    lapsed = (
+        record.status in ("active", "trialing")
+        and record.cancel_at_period_end
+        and bool(record.plan)
+        and user.tier == record.plan
+        and period_end is not None
+        and period_end <= datetime.now(UTC)
+    )
+    if lapsed and store.update_user_tier(user.id, "trial"):
+        log.info(
+            "paddle_subscription_lapsed_expired",
+            user_id=user.id,
+            subscription_id=record.subscription_id,
+            period_end=record.current_period_end,
+        )
+    return record
+
+
 def fulfil_paddle_transaction(
-    request: Request, data: dict[str, Any]
+    request: Request, data: dict[str, Any], *, occurred_at: str = ""
 ) -> PaymentTransactionRecord | None:
     """``transaction.completed``: record the payment and upgrade.
 
@@ -527,29 +814,49 @@ def fulfil_paddle_transaction(
                 paid_at=None,
             )
         )
-    return fulfil_paid_transaction(request, transaction_id)
+    result = fulfil_paid_transaction(request, transaction_id)
+    # Track the subscription behind the payment (audit R2): the
+    # transaction's billing period refreshes the row, and a completed
+    # payment means the subscription is active — including recovery
+    # from past_due, which re-upgrades through the same derivation.
+    _record_paddle_subscription(
+        store, user_id=user_id, data=data, occurred_at=occurred_at, status_override="active"
+    )
+    _sync_tier_from_subscription(store, user_id)
+    return result
 
 
-def apply_paddle_subscription(request: Request, data: dict[str, Any]) -> str | None:
-    """Apply a subscription state change to the account tier.
+def apply_paddle_subscription(
+    request: Request, data: dict[str, Any], *, occurred_at: str = ""
+) -> str | None:
+    """Apply a subscription event: upsert the tracked row, derive the tier.
 
-    ``active``/``trialing`` → the plan of the subscription's price.
-    ``canceled``/``past_due``/``paused`` → back to ``trial``: the
+    The event's state lands on the per-user subscription record
+    first (audit R2); the tier is then derived from the user's
+    current row by :func:`_sync_tier_from_subscription` —
+    ``active``/``trialing`` → the plan of the subscription's price;
+    ``cancelled``/``past_due``/``paused`` → back to ``trial``: the
     quota system's trial window is anchored at registration, so an
     account whose trial elapsed is immediately ``trial_expired`` —
     the same end state as never having paid. (``paused`` fires when
     a pause takes effect, i.e. after the paid period ends, so no
-    paid time is cut short.) Tier writes are naturally idempotent,
-    so duplicate deliveries are no-ops. Returns the tier applied, or
-    None when nothing changed (unknown price, unknown account, or a
-    status with no tier effect).
+    paid time is cut short.)
+
+    Guards, in order: an activation whose price is unknown or whose
+    unit price does not match the plan is refused outright (nothing
+    is recorded — a mis-priced catalog item must not upgrade, or
+    anchor state, via the subscription path); an event that is stale
+    for its subscription, or that belongs to a replaced
+    subscription, is recorded at most on its own row and never moves
+    the tier. Returns the tier derived, or None when the event had
+    no tier effect.
     """
     user_id = _paddle_user_id(request, data)
     if user_id is None:
         log.warning("paddle_subscription_no_user", subscription_id=data.get("id"))
         return None
     store = auth.get_user_store(request)
-    status = str(data.get("status") or "")
+    status = _paddle_status(str(data.get("status") or ""))
     if status in ("active", "trialing"):
         plan, item = paddle_plan_from_items(data)
         if plan is None or item is None:
@@ -564,19 +871,12 @@ def apply_paddle_subscription(request: Request, data: dict[str, Any]) -> str | N
                 plan=plan,
             )
             return None
-        if not store.update_user_tier(user_id, plan):
-            log.warning("paddle_subscription_unknown_user", user_id=user_id)
-            return None
-        log.info("paddle_subscription_tier_set", user_id=user_id, plan=plan)
-        return plan
-    if status in ("canceled", "past_due", "paused"):
-        if not store.update_user_tier(user_id, "trial"):
-            log.warning("paddle_subscription_unknown_user", user_id=user_id)
-            return None
-        log.info("paddle_subscription_downgraded", user_id=user_id, status=status)
-        return "trial"
-    log.info("paddle_subscription_status_ignored", status=status)
-    return None
+    _record, applied = _record_paddle_subscription(
+        store, user_id=user_id, data=data, occurred_at=occurred_at
+    )
+    if not applied:
+        return None
+    return _sync_tier_from_subscription(store, user_id)
 
 
 # ---------------------------------------------------------------------------
@@ -637,6 +937,8 @@ __all__ = [
     "apply_paddle_subscription",
     "check_amount",
     "create_transaction",
+    "current_subscription",
+    "expire_lapsed_subscription",
     "fulfil_paid_transaction",
     "fulfil_paddle_transaction",
     "mark_failed",
@@ -650,6 +952,7 @@ __all__ = [
     "paystack_verify",
     "plan_info",
     "stripe_charge_google_pay_token",
+    "subscription_tier_for",
     "verify_paddle_signature",
     "verify_paystack_signature",
 ]

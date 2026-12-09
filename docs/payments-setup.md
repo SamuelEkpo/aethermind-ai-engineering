@@ -109,6 +109,23 @@ plan price → acknowledged but never upgraded (logged as an error);
 duplicate delivery → idempotent no-op (same payment row, same
 `paid_at`).
 
+Subscription state is tracked per user (audit R2): every
+`subscription.*` / `transaction.completed` event upserts a durable
+row in `user_subscriptions` (subscription id, customer, price,
+plan, status, current period, cancel-at-period-end flag, last
+applied `occurred_at`) and the account tier is **derived** from the
+current row. Consequences: an event older than the newest applied
+event is ignored (a redelivered upgrade cannot resurrect a
+cancelled plan); events for a replaced subscription never move the
+tier (a late cancellation cannot downgrade a re-subscribed
+customer); the current period end is a backstop expiry, and a
+cancel-at-period-end subscription whose cancellation webhook was
+lost is expired on the next account read. The current row is
+exposed as `subscription` on `GET /v1/auth/me`,
+`GET /v1/auth/billing/plans` and `GET /v1/auth/billing/history`,
+and the checkout guard checks the row as well as the tier, so a
+drifted tier cannot be used to buy a duplicate subscription.
+
 ### Going live later (the gate)
 
 Paddle requires **business verification and domain approval** before

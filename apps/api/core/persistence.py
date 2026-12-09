@@ -233,6 +233,33 @@ payment_transactions_table = Table(
 )
 
 
+# Per-user Paddle subscription state (audit R2): one row per Paddle
+# subscription, keyed by the Paddle subscription id. Webhooks upsert
+# these rows and the account tier is DERIVED from the user's current
+# row — never written ad hoc by an event handler — so event ordering
+# (last_event_at), period tracking and the period-end backstop have
+# something durable to anchor to. Before this table existed the tier
+# was mutated directly by each event, and a stale redelivery could
+# resurrect a cancelled plan (see AUDIT-UPDATE-2026-12-04.md, R2).
+user_subscriptions_table = Table(
+    "user_subscriptions",
+    _metadata,
+    Column("subscription_id", String(64), primary_key=True),
+    Column("user_id", String(36), nullable=False),
+    Column("customer_id", String(64), nullable=False, default=""),
+    Column("price_id", String(64), nullable=False, default=""),
+    Column("product_id", String(64), nullable=True),
+    Column("plan", String(16), nullable=False, default=""),
+    Column("status", String(24), nullable=False, default=""),
+    Column("current_period_start", String(40), nullable=True),
+    Column("current_period_end", String(40), nullable=True),
+    Column("cancel_at_period_end", Integer, nullable=False, default=0),
+    Column("last_event_at", String(40), nullable=False, default=""),
+    Column("created_at", String(40), nullable=False, default=""),
+    Column("updated_at", String(40), nullable=False, default=""),
+)
+
+
 @dataclass(frozen=True)
 class GitHubConnectionRecord:
     user_id: str
@@ -270,6 +297,55 @@ class PaymentTransactionRecord:
     status: str  # initialized | paid | failed
     created_at: str
     paid_at: str | None
+
+
+@dataclass(frozen=True)
+class SubscriptionRecord:
+    """One Paddle subscription's tracked lifecycle state (audit R2).
+
+    ``status`` uses the local vocabulary — active, trialing, past_due,
+    cancelled, paused (Paddle's ``canceled`` is normalised on ingest).
+    ``plan`` is the tier the subscription's price maps to (starter /
+    pro), or "" when the price is not one of ours. ``last_event_at``
+    is the ``occurred_at`` of the newest webhook event applied to
+    this subscription: events older than it are stale and ignored,
+    which is what makes Paddle redeliveries and out-of-order
+    deliveries safe.
+    """
+
+    subscription_id: str
+    user_id: str
+    customer_id: str
+    price_id: str
+    product_id: str | None
+    plan: str
+    status: str
+    current_period_start: str | None
+    current_period_end: str | None
+    cancel_at_period_end: bool
+    last_event_at: str
+    created_at: str
+    updated_at: str
+
+
+def _subscription_from_row(row: Any) -> SubscriptionRecord:
+    return SubscriptionRecord(
+        subscription_id=str(row["subscription_id"]),
+        user_id=str(row["user_id"]),
+        customer_id=str(row["customer_id"]),
+        price_id=str(row["price_id"]),
+        product_id=str(row["product_id"]) if row["product_id"] else None,
+        plan=str(row["plan"]),
+        status=str(row["status"]),
+        current_period_start=(
+            str(row["current_period_start"]) if row["current_period_start"] else None
+        ),
+        current_period_end=str(row["current_period_end"]) if row["current_period_end"] else None,
+        cancel_at_period_end=bool(row["cancel_at_period_end"]),
+        last_event_at=str(row["last_event_at"]),
+        created_at=str(row["created_at"]),
+        updated_at=str(row["updated_at"]),
+    )
 
 
 @dataclass(frozen=True)
@@ -378,6 +454,7 @@ class InMemoryBackend:
         self._totp: dict[str, TotpRecord] = {}
         self._github_connections: dict[str, GitHubConnectionRecord] = {}
         self._payments: dict[str, PaymentTransactionRecord] = {}
+        self._subscriptions: dict[str, SubscriptionRecord] = {}
         self._agent_pushes: dict[str, AgentPushRecord] = {}
         self._lock = threading.Lock()
 
@@ -492,6 +569,26 @@ class InMemoryBackend:
         with self._lock:
             rows = [r for r in self._payments.values() if r.user_id == user_id]
         return sorted(rows, key=lambda r: r.created_at, reverse=True)
+
+    def save_subscription(self, record: SubscriptionRecord) -> None:
+        with self._lock:
+            self._subscriptions[record.subscription_id] = record
+
+    def get_subscription(self, subscription_id: str) -> SubscriptionRecord | None:
+        with self._lock:
+            return self._subscriptions.get(subscription_id)
+
+    def list_subscriptions(self, user_id: str) -> list[SubscriptionRecord]:
+        """The user's subscription rows, current first.
+
+        "Current" is the row with the newest applied event
+        (``last_event_at``, tie-broken by ``updated_at``): the tier
+        is derived from that row, so a late event for an old,
+        replaced subscription can never outrank its successor.
+        """
+        with self._lock:
+            rows = [r for r in self._subscriptions.values() if r.user_id == user_id]
+        return sorted(rows, key=lambda r: (r.last_event_at, r.updated_at), reverse=True)
 
     def save_agent_push(self, record: AgentPushRecord) -> None:
         with self._lock:
@@ -614,6 +711,9 @@ class InMemoryBackend:
             self._totp.pop(user_id, None)
             self._github_connections.pop(user_id, None)
             self._payments = {k: v for k, v in self._payments.items() if v.user_id != user_id}
+            self._subscriptions = {
+                k: v for k, v in self._subscriptions.items() if v.user_id != user_id
+            }
             return True
 
     def delete_customer_data(self, customer_id: str) -> None:
@@ -1019,6 +1119,50 @@ class DatabaseBackend:
             for row in rows
         ]
 
+    async def _save_subscription(self, record: SubscriptionRecord) -> None:
+        await self._upsert_row(
+            user_subscriptions_table,
+            {
+                "subscription_id": record.subscription_id,
+                "user_id": record.user_id,
+                "customer_id": record.customer_id,
+                "price_id": record.price_id,
+                "product_id": record.product_id,
+                "plan": record.plan,
+                "status": record.status,
+                "current_period_start": record.current_period_start,
+                "current_period_end": record.current_period_end,
+                "cancel_at_period_end": 1 if record.cancel_at_period_end else 0,
+                "last_event_at": record.last_event_at,
+                "created_at": record.created_at,
+                "updated_at": record.updated_at,
+            },
+            ["subscription_id"],
+        )
+
+    async def _get_subscription(self, subscription_id: str) -> SubscriptionRecord | None:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(user_subscriptions_table).where(
+                    user_subscriptions_table.c.subscription_id == subscription_id
+                )
+            )
+            row = result.mappings().first()
+        return _subscription_from_row(row) if row is not None else None
+
+    async def _list_subscriptions(self, user_id: str) -> list[SubscriptionRecord]:
+        async with self._engine.connect() as conn:
+            result = await conn.execute(
+                select(user_subscriptions_table)
+                .where(user_subscriptions_table.c.user_id == user_id)
+                .order_by(
+                    user_subscriptions_table.c.last_event_at.desc(),
+                    user_subscriptions_table.c.updated_at.desc(),
+                )
+            )
+            rows = result.mappings().all()
+        return [_subscription_from_row(row) for row in rows]
+
     async def _save_user_key(self, record: UserKeyRecord) -> None:
         async with self._engine.begin() as conn:
             await conn.execute(
@@ -1292,6 +1436,7 @@ class DatabaseBackend:
                 (user_totp_table, user_totp_table.c.user_id),
                 (github_connections_table, github_connections_table.c.user_id),
                 (payment_transactions_table, payment_transactions_table.c.user_id),
+                (user_subscriptions_table, user_subscriptions_table.c.user_id),
             ):
                 await conn.execute(sa_delete(table).where(column == user_id))
             result = await conn.execute(sa_delete(users_table).where(users_table.c.id == user_id))
@@ -1333,6 +1478,15 @@ class DatabaseBackend:
 
     def list_payment_transactions(self, user_id: str) -> list[PaymentTransactionRecord]:
         return self._call(self._list_payment_transactions(user_id))
+
+    def save_subscription(self, record: SubscriptionRecord) -> None:
+        self._call(self._save_subscription(record))
+
+    def get_subscription(self, subscription_id: str) -> SubscriptionRecord | None:
+        return self._call(self._get_subscription(subscription_id))
+
+    def list_subscriptions(self, user_id: str) -> list[SubscriptionRecord]:
+        return self._call(self._list_subscriptions(user_id))
 
     def save_agent_push(self, record: AgentPushRecord) -> None:
         self._call(self._save_agent_push(record))
@@ -1525,6 +1679,25 @@ class UserStoreFacade:
     def list_payment_transactions(self, user_id: str) -> list[PaymentTransactionRecord]:
         return self.backend.list_payment_transactions(user_id)
 
+    def save_subscription(self, record: SubscriptionRecord) -> None:
+        self.backend.save_subscription(record)
+
+    def get_subscription(self, subscription_id: str) -> SubscriptionRecord | None:
+        return self.backend.get_subscription(subscription_id)
+
+    def list_subscriptions(self, user_id: str) -> list[SubscriptionRecord]:
+        return self.backend.list_subscriptions(user_id)
+
+    def get_current_subscription(self, user_id: str) -> SubscriptionRecord | None:
+        """The subscription row the user's tier is derived from.
+
+        ``list_subscriptions`` is ordered current-first (newest
+        applied event wins), so this is simply its head — or None
+        when the user has never had a tracked subscription.
+        """
+        rows = self.backend.list_subscriptions(user_id)
+        return rows[0] if rows else None
+
     def save_user_key(self, record: UserKeyRecord) -> None:
         self.backend.save_user_key(record)
 
@@ -1620,6 +1793,7 @@ __all__ = [
     "PaymentTransactionRecord",
     "RepoRecord",
     "StoreFacade",
+    "SubscriptionRecord",
     "TotpRecord",
     "UserKeyRecord",
     "UserRecord",

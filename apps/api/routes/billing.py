@@ -58,6 +58,27 @@ class PaddleInfo(BaseModel):
     price_pro: str
 
 
+class SubscriptionInfo(BaseModel):
+    """The caller's tracked Paddle subscription (audit R2).
+
+    Mirrors the durable subscription row the tier is derived from;
+    null when the account has never had a tracked subscription.
+    ``status`` uses the local vocabulary: active, trialing, past_due,
+    cancelled, paused.
+    """
+
+    subscription_id: str
+    customer_id: str
+    plan: str  # starter | pro | "" (price not one of ours)
+    status: str
+    price_id: str
+    product_id: str | None = None
+    current_period_start: str | None = None
+    current_period_end: str | None = None
+    cancel_at_period_end: bool = False
+    updated_at: str
+
+
 class PlansResponse(BaseModel):
     plans: list[PlanEntry]
     provider: str | None = None  # active provider: "paddle" | "paystack" | None
@@ -66,6 +87,7 @@ class PlansResponse(BaseModel):
     paystack_configured: bool
     google_pay_via_paystack: bool  # channel enabled → offered inside Paystack checkout
     google_pay: GooglePayInfo
+    subscription: SubscriptionInfo | None = None
 
 
 class CheckoutRequest(BaseModel):
@@ -95,6 +117,31 @@ class TransactionEntry(BaseModel):
 
 class HistoryResponse(BaseModel):
     transactions: list[TransactionEntry]
+    subscription: SubscriptionInfo | None = None
+
+
+def subscription_info_for(request: Request, user: auth.UserRecord) -> SubscriptionInfo | None:
+    """The caller's current subscription state for read responses.
+
+    Runs the read-path backstop first (a lapsed cancel-at-period-end
+    subscription whose cancellation webhook was lost expires here),
+    then mirrors the tracked row. Shared with /v1/auth/me.
+    """
+    record = payments.expire_lapsed_subscription(request, user)
+    if record is None:
+        return None
+    return SubscriptionInfo(
+        subscription_id=record.subscription_id,
+        customer_id=record.customer_id,
+        plan=record.plan,
+        status=record.status,
+        price_id=record.price_id,
+        product_id=record.product_id,
+        current_period_start=record.current_period_start,
+        current_period_end=record.current_period_end,
+        cancel_at_period_end=record.cancel_at_period_end,
+        updated_at=record.updated_at,
+    )
 
 
 def _google_pay_info() -> GooglePayInfo:
@@ -111,7 +158,7 @@ def _google_pay_info() -> GooglePayInfo:
 
 @router.get("/plans", response_model=PlansResponse)
 def plans(request: Request) -> PlansResponse:
-    auth.get_current_user(request)
+    user = auth.get_current_user(request)
     entries = [
         PlanEntry(plan=name, amount_minor=amount, currency=currency, purchasable=True)
         for name, (amount, currency) in payments.PLANS.items()
@@ -135,6 +182,7 @@ def plans(request: Request) -> PlansResponse:
             settings.paystack_configured and settings.paystack_google_pay_channel
         ),
         google_pay=_google_pay_info(),
+        subscription=subscription_info_for(request, user),
     )
 
 
@@ -165,6 +213,40 @@ def _guard_not_a_downgrade(user: auth.UserRecord, plan: str) -> None:
         )
 
 
+# Tracked-subscription states that still represent a live (or
+# recoverable) subscription for purchase-guard purposes. A cancelled
+# row is deliberately absent: re-subscribing after cancellation is
+# the legitimate path back.
+_LIVE_SUBSCRIPTION_STATUSES = ("active", "trialing", "past_due", "paused")
+
+
+def _guard_against_tracked_subscription(request: Request, user: auth.UserRecord, plan: str) -> None:
+    """The record-based half of the purchase guard (audit R2).
+
+    The tier check above can drift from the durable truth (a tier
+    write that never landed, a manual tier edit); the tracked
+    subscription row cannot. A live row whose plan already covers
+    the requested plan refuses the purchase with the same error —
+    including the duplicate-subscription case the tier alone would
+    miss after such a drift.
+    """
+    record = auth.get_user_store(request).get_current_subscription(user.id)
+    if record is None or record.status not in _LIVE_SUBSCRIPTION_STATUSES or not record.plan:
+        return
+    if _TIER_RANK.get(record.plan, 0) >= _TIER_RANK[plan]:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "plan_not_an_upgrade",
+                "message": (
+                    f"Your current plan ({record.plan}) already covers the "
+                    f"{plan} plan, so a new {plan} subscription would not "
+                    "change your access. Contact support to change plans."
+                ),
+            },
+        )
+
+
 @router.post("/checkout", response_model=CheckoutResponse)
 def checkout(request: Request, body: CheckoutRequest) -> CheckoutResponse:
     """Legacy Paystack redirect checkout — dormant since the Paddle switch.
@@ -176,6 +258,7 @@ def checkout(request: Request, body: CheckoutRequest) -> CheckoutResponse:
     user = auth.get_current_user(request)
     payments.plan_info(body.plan)  # 400 for unknown / non-purchasable plans
     _guard_not_a_downgrade(user, body.plan)
+    _guard_against_tracked_subscription(request, user, body.plan)
     if settings.paddle_configured:
         raise HTTPException(
             status_code=400,
@@ -296,6 +379,7 @@ def paddle_checkout(request: Request, body: CheckoutRequest) -> PaddleCheckoutRe
     user = auth.get_current_user(request)
     payments.plan_info(body.plan)  # 400 for unknown / non-purchasable plans
     _guard_not_a_downgrade(user, body.plan)
+    _guard_against_tracked_subscription(request, user, body.plan)
     if not settings.paddle_configured:
         raise HTTPException(
             status_code=503,
@@ -341,12 +425,16 @@ async def paddle_webhook(request: Request) -> dict[str, bool]:
     if not isinstance(event, dict):
         raise HTTPException(status_code=400, detail="Malformed event.")
     event_type = str(event.get("event_type") or "")
+    # The envelope's occurred_at is the ordering anchor for the
+    # tracked subscription row (audit R2): handlers ignore events
+    # older than the newest one already applied.
+    occurred_at = str(event.get("occurred_at") or "")
     data = event.get("data")
     if not isinstance(data, dict):
         return {"received": True}
     try:
         if event_type == "transaction.completed":
-            payments.fulfil_paddle_transaction(request, data)
+            payments.fulfil_paddle_transaction(request, data, occurred_at=occurred_at)
         elif event_type in (
             "subscription.created",
             "subscription.activated",
@@ -356,7 +444,7 @@ async def paddle_webhook(request: Request) -> dict[str, bool]:
             "subscription.paused",
             "subscription.resumed",
         ):
-            payments.apply_paddle_subscription(request, data)
+            payments.apply_paddle_subscription(request, data, occurred_at=occurred_at)
         else:
             log.info("paddle_webhook_event_ignored", event_type=event_type)
     except payments.PaddleRetryableError:
@@ -421,7 +509,8 @@ def history(request: Request) -> HistoryResponse:
                 paid_at=row.paid_at,
             )
             for row in rows
-        ]
+        ],
+        subscription=subscription_info_for(request, user),
     )
 
 
