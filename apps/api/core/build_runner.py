@@ -217,4 +217,19 @@ def run_build(
         )
 
 
-__all__ = ["BuildOutcome", "detect_stack", "run_build"]
+def planned_command_names(files: dict[str, str], root: Path) -> list[str]:
+    """The command names ``run_build`` would execute for this file map.
+
+    The Engineering Lab's test experiments authorize exactly this set
+    through the broker before running: the names are computed from the
+    same per-stack builders the sandbox plan uses, against a
+    materialised tree (``root``), so what an experiment declares is
+    what the sandbox will run — never a paraphrase.
+    """
+    stack = detect_stack(files)
+    if stack is None:
+        return []
+    return [name for name, _argv, _install in _STACK_COMMANDS[stack](files, root)]
+
+
+__all__ = ["BuildOutcome", "detect_stack", "planned_command_names", "run_build"]

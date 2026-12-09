@@ -661,6 +661,42 @@ agent_assignments_table = Table(
     Column("updated_at", String(40), nullable=False),
 )
 
+lab_experiments_table = Table(
+    "lab_experiments",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    # The project repository link the experiment runs against
+    # (test/debug kinds); null for project-level probes (api kind).
+    Column("repository_id", String(36), nullable=True),
+    # test | debug | api — the lab modules whose engines exist today
+    # (T13); further modules register as their engines land.
+    Column("kind", String(16), nullable=False),
+    Column("title", String(200), nullable=False),
+    # Declared inputs as JSON: the experiment's full recipe, so any
+    # run can be re-run from its record and reproduce its outputs.
+    Column("inputs_json", Text, nullable=False),
+    # running | completed | failed | error
+    Column("status", String(16), nullable=False, default="running"),
+    # Recorded outputs as JSON (commands + log tail for test runs,
+    # response evidence for api probes, task link for debug runs).
+    Column("outputs_json", Text, nullable=True),
+    # For debug experiments: the Debugging Lab task that carries the
+    # investigation (value reference, the audit_events rule).
+    Column("task_id", String(36), nullable=True),
+    # Lineage for re-runs: the experiment this one was re-run from.
+    Column("rerun_of_id", String(36), nullable=True),
+    Column("created_at", String(40), nullable=False),
+    Column("finished_at", String(40), nullable=True),
+)
+
 audit_events_table = Table(
     "audit_events",
     _metadata,
@@ -1016,6 +1052,37 @@ class VisualTestRunRecord:
 
 
 @dataclass(frozen=True)
+class LabExperimentRecord:
+    id: str
+    project_id: str
+    owner_user_id: str
+    repository_id: str | None
+    kind: str
+    title: str
+    inputs_json: str
+    status: str
+    outputs_json: str | None
+    task_id: str | None
+    rerun_of_id: str | None
+    created_at: str
+    finished_at: str | None
+
+    def input_data(self) -> dict[str, Any]:
+        try:
+            data = json.loads(self.inputs_json or "{}")
+        except (TypeError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def output_data(self) -> dict[str, Any]:
+        try:
+            data = json.loads(self.outputs_json or "{}")
+        except (TypeError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+
+@dataclass(frozen=True)
 class AgentDefinitionRecord:
     id: str
     name: str
@@ -1180,6 +1247,7 @@ _TABLES: dict[str, Table] = {
     "visual_test_runs": visual_test_runs_table,
     "agent_definitions": agent_definitions_table,
     "agent_assignments": agent_assignments_table,
+    "lab_experiments": lab_experiments_table,
     "audit_events": audit_events_table,
     "idempotency_keys": idempotency_keys_table,
 }
@@ -2587,6 +2655,46 @@ class TaskStore:
     ) -> None:
         self._update(
             "visual_test_runs", {"id": run_id, "owner_user_id": owner_user_id}, values
+        )
+
+    # -- lab experiments (Rev 2.0 Capability 9, T13) ----------------------
+
+    def create_lab_experiment(self, values: dict[str, Any]) -> LabExperimentRecord:
+        return _record(LabExperimentRecord, self._insert("lab_experiments", values))
+
+    def get_lab_experiment(
+        self, owner_user_id: str, experiment_id: str
+    ) -> LabExperimentRecord | None:
+        row = self._row(
+            "lab_experiments", {"id": experiment_id, "owner_user_id": owner_user_id}
+        )
+        return _record(LabExperimentRecord, row) if row else None
+
+    def list_lab_experiments(
+        self,
+        owner_user_id: str,
+        project_id: str,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[LabExperimentRecord], int]:
+        where = {"owner_user_id": owner_user_id, "project_id": project_id}
+        total = self._count("lab_experiments", where)
+        rows = self._rows(
+            "lab_experiments",
+            where,
+            order_by="created_at",
+            desc=True,
+            limit=limit,
+            offset=offset,
+        )
+        return [_record(LabExperimentRecord, r) for r in rows], total
+
+    def update_lab_experiment(
+        self, owner_user_id: str, experiment_id: str, values: dict[str, Any]
+    ) -> None:
+        self._update(
+            "lab_experiments", {"id": experiment_id, "owner_user_id": owner_user_id}, values
         )
 
     def get_visual_baseline(

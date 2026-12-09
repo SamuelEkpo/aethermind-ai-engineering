@@ -243,6 +243,7 @@
           <button type="button" role="tab" id="tabbtn-overview" aria-selected="true" class="on" data-ws-tab="overview">Overview</button>
           <button type="button" role="tab" id="tabbtn-tasks" aria-selected="false" data-ws-tab="tasks">Tasks</button>
           <button type="button" role="tab" id="tabbtn-arch" aria-selected="false" data-ws-tab="arch">Architecture</button>
+          <button type="button" role="tab" id="tabbtn-lab" aria-selected="false" data-ws-tab="lab">Lab</button>
         </div>
 
         <section id="tab-overview" role="tabpanel" aria-labelledby="tabbtn-overview">
@@ -298,6 +299,13 @@
           <div class="card">
             <h3>Architecture Explorer</h3>
             <div id="ws-arch"><p class="muted small">Select a project to explore its architecture graph.</p></div>
+          </div>
+        </section>
+
+        <section id="tab-lab" role="tabpanel" aria-labelledby="tabbtn-lab" hidden>
+          <div class="card">
+            <h3>Engineering Lab</h3>
+            <div id="ws-lab"><p class="muted small">Select a project to run lab experiments.</p></div>
           </div>
         </section>
       </div>
@@ -471,6 +479,8 @@
     el("tab-overview").hidden = name !== "overview";
     el("tab-tasks").hidden = name !== "tasks";
     el("tab-arch").hidden = name !== "arch";
+    el("tab-lab").hidden = name !== "lab";
+    if (name === "lab") wsLoadLab();
   }
 
   // ------------------------------------------------------------------
@@ -960,6 +970,166 @@
       wsMsg("Baseline updated.", "ok");
       wsLoadVisual();
     }).catch(function (e) { wsMsg(detailOf(e, "Could not set the baseline."), "err"); });
+  }
+
+  // ------------------------------------------------------------------
+  // Engineering Lab (T13) — experiments over the engines that exist:
+  // Test Lab (sandbox build/test via the broker), Debug Lab (a real
+  // debug task), API Lab (SSRF-guarded HTTP probe). Modules without
+  // an engine are shown as Planned, never as working. Experiment
+  // records keep their inputs, so any run can be re-run from its
+  // record; outputs are the recorded evidence, verbatim.
+  // ------------------------------------------------------------------
+  var wsLabTimer = null;
+
+  function wsLabOutputs(x) {
+    var o = x.outputs;
+    if (!o) return "";
+    var bits = [];
+    if (x.kind === "test") {
+      if (o.build_status) bits.push("build: " + o.build_status + (o.stack ? " (" + o.stack + ")" : ""));
+      if (o.commands && o.commands.length) bits.push("commands: " + o.commands.join(" · "));
+      if (o.detail) bits.push(o.detail);
+      if (o.log_tail) bits.push(o.log_tail.slice(-600));
+    } else if (x.kind === "api") {
+      if (o.status_code !== undefined) bits.push("HTTP " + o.status_code + " · " + o.elapsed_ms + " ms");
+      if (o.detail) bits.push(o.detail);
+      if (o.body_excerpt) bits.push(o.body_excerpt.slice(0, 400));
+    } else if (x.kind === "debug") {
+      bits.push("carried by task " + (x.task_id || "").slice(0, 8) + (o.task_status ? " — task " + o.task_status : " — open it in the Tasks tab for the investigation timeline"));
+      if (o.failure_reason) bits.push("failure: " + o.failure_reason);
+    }
+    if (!bits.length) return "";
+    return '<div class="mono muted" style="font-size:12px;white-space:pre-wrap;margin-top:3px">' + escapeHtml(bits.join("\n")) + "</div>";
+  }
+
+  function wsRenderLab(modules, experiments, links) {
+    var node = el("ws-lab");
+    if (!node) return;
+    var repoOpts = (links || []).map(function (l) {
+      return '<option value="' + l.id + '">' + escapeHtml(l.git_url || l.repo_id) + "</option>";
+    }).join("");
+    var html = '<div style="margin-bottom:10px">' + modules.map(function (m) {
+      var badge = m.state === "available" ? "b-ok" : "b-plan";
+      var label = m.state === "available" ? "Available" : "Planned";
+      return '<div class="mono" style="font-size:12.5px;padding:3px 0"><span class="badge ' + badge + '">' + label + '</span> <b>' +
+        escapeHtml(m.name) + '</b> <span class="muted">' + escapeHtml(m.description) + "</span></div>";
+    }).join("") + "</div>" +
+      '<div class="row" style="align-items:stretch">' +
+      '<select id="ws-lab-kind" style="min-width:130px">' +
+      '<option value="test">Test Lab</option><option value="debug">Debug Lab</option><option value="api">API Lab</option></select>' +
+      '<input id="ws-lab-title" class="grow" type="text" placeholder="Experiment title" style="min-width:160px">' +
+      '<button class="btn" type="button" id="ws-lab-run">Run experiment</button></div>' +
+      '<div id="ws-lab-fields" style="margin-top:8px"></div>' +
+      '<div id="ws-lab-msg" class="msg" role="alert"></div>' +
+      '<div id="ws-lab-list" style="margin-top:8px">';
+    if (!experiments.length) {
+      html += '<p class="muted small">No experiments yet. Run one above — its inputs are kept on the record, so it can be re-run exactly.</p>';
+    }
+    experiments.forEach(function (x) {
+      var badge = x.status === "completed" ? "b-ok" : x.status === "running" ? "b-plan" : "b-err";
+      html += '<div class="mono" style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border)">' +
+        '<span class="badge ' + badge + '">' + escapeHtml(x.status) + '</span> ' +
+        '<span class="badge b-plan">' + escapeHtml(x.kind) + "</span> " +
+        escapeHtml(x.title) +
+        ' <span class="muted">' + escapeHtml((x.created_at || "").slice(0, 19).replace("T", " ")) + "</span>" +
+        wsLabOutputs(x) +
+        '<div style="margin-top:4px"><button class="btn" type="button" data-ws-lab-rerun="' + x.id + '">Re-run</button></div></div>';
+    });
+    html += "</div>";
+    node.innerHTML = html;
+    el("ws-lab-run").addEventListener("click", wsRunLabExperiment);
+    var kindSel = el("ws-lab-kind");
+    kindSel.addEventListener("change", function () { wsLabFields(kindSel.value, repoOpts); });
+    wsLabFields(kindSel.value, repoOpts);
+    node.querySelectorAll("[data-ws-lab-rerun]").forEach(function (b) {
+      b.addEventListener("click", function () { wsRerunLab(b.getAttribute("data-ws-lab-rerun")); });
+    });
+    if (wsLabTimer) { clearTimeout(wsLabTimer); wsLabTimer = null; }
+    if (experiments.some(function (x) { return x.status === "running"; })) {
+      wsLabTimer = setTimeout(function () { if (wsTab === "lab") wsLoadLab(); }, 4000);
+    }
+  }
+
+  function wsLabFields(kind, repoOpts) {
+    var box = el("ws-lab-fields");
+    if (!box) return;
+    if (kind === "test") {
+      box.innerHTML = '<label for="ws-lab-repo">Repository</label><select id="ws-lab-repo" style="min-width:220px">' + repoOpts + "</select>" +
+        '<p class="muted small">Runs the repository\'s own build/test sequence in the sandbox, through the broker. The commands that run are recorded on the experiment.</p>';
+    } else if (kind === "debug") {
+      box.innerHTML = '<label for="ws-lab-repo">Repository</label><select id="ws-lab-repo" style="min-width:220px">' + repoOpts + "</select>" +
+        '<label for="ws-lab-error">Error report</label><textarea id="ws-lab-error" rows="3" placeholder="Paste the error / stack trace to investigate"></textarea>' +
+        '<p class="muted small">Creates a real debug task (reproduce-first) and links it here; approve and execute it from the Tasks tab.</p>';
+    } else {
+      box.innerHTML = '<div class="row"><select id="ws-lab-method" style="min-width:100px">' +
+        '<option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option></select>' +
+        '<input id="ws-lab-url" class="grow" type="url" placeholder="https://api.example.com/health" style="min-width:200px"></div>' +
+        '<label for="ws-lab-body">Request body (optional)</label><textarea id="ws-lab-body" rows="2"></textarea>' +
+        '<p class="muted small">Public targets only — loopback and private addresses are refused.</p>';
+    }
+  }
+
+  function wsLoadLab() {
+    var node = el("ws-lab");
+    if (!node || !wsState.projectId) return Promise.resolve();
+    return Promise.all([
+      wsApi("/v1/projects/" + wsState.projectId + "/lab/modules"),
+      wsApi("/v1/projects/" + wsState.projectId + "/lab/experiments?limit=20"),
+      wsApi("/v1/projects/" + wsState.projectId + "/repositories")
+    ]).then(function (parts) {
+      wsRenderLab(parts[0].data || [], parts[1].data || [], parts[2].data || []);
+    }).catch(function () {
+      node.innerHTML = '<p class="muted small">The Engineering Lab is not available for this project yet.</p>';
+    });
+  }
+
+  function wsRunLabExperiment() {
+    var kind = el("ws-lab-kind").value;
+    var title = el("ws-lab-title").value.trim();
+    var msg = el("ws-lab-msg");
+    if (!title) { msg.textContent = "Give the experiment a title first."; msg.className = "msg err"; return; }
+    var body = { kind: kind, title: title, inputs: {} };
+    function send() {
+      wsApi("/v1/projects/" + wsState.projectId + "/lab/experiments", {
+        method: "POST", body: JSON.stringify(body)
+      }).then(function () {
+        wsMsg("Experiment started.", "ok");
+        wsLoadLab();
+      }).catch(function (e) { msg.textContent = detailOf(e, "Experiment failed to start."); msg.className = "msg err"; });
+    }
+    if (kind === "test") {
+      body.repository_id = el("ws-lab-repo").value;
+      if (!body.repository_id) { msg.textContent = "Link a repository first."; msg.className = "msg err"; return; }
+      send();
+    } else if (kind === "debug") {
+      body.repository_id = el("ws-lab-repo").value;
+      body.inputs.error_report = el("ws-lab-error").value.trim();
+      if (!body.repository_id) { msg.textContent = "Link a repository first."; msg.className = "msg err"; return; }
+      if (!body.inputs.error_report) { msg.textContent = "Paste the error report to investigate."; msg.className = "msg err"; return; }
+      if (wsState.sessionId) { body.inputs.session_id = wsState.sessionId; send(); return; }
+      wsApi("/v1/sessions", { method: "POST", body: JSON.stringify({ project_id: wsState.projectId }) }).then(function (s) {
+        wsState.sessionId = s.id;
+        body.inputs.session_id = s.id;
+        send();
+      }).catch(function (e) { msg.textContent = detailOf(e, "Could not open a session."); msg.className = "msg err"; });
+    } else {
+      body.inputs.method = el("ws-lab-method").value;
+      body.inputs.url = el("ws-lab-url").value.trim();
+      var reqBody = el("ws-lab-body").value;
+      if (reqBody) body.inputs.body = reqBody;
+      if (!body.inputs.url) { msg.textContent = "Enter the URL to probe."; msg.className = "msg err"; return; }
+      send();
+    }
+  }
+
+  function wsRerunLab(experimentId) {
+    wsApi("/v1/projects/" + wsState.projectId + "/lab/experiments/" + experimentId + "/rerun", {
+      method: "POST", body: JSON.stringify({})
+    }).then(function () {
+      wsMsg("Re-run started from the experiment record.", "ok");
+      wsLoadLab();
+    }).catch(function (e) { wsMsg(detailOf(e, "Re-run failed."), "err"); });
   }
 
   function wsLoadArchitecture() {

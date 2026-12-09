@@ -41,6 +41,8 @@ EXPECTED_TABLES = {
     "agent_definitions", "agent_assignments",
     # 0013 Email verification (v1 launch)
     "email_verification_tokens",
+    # 0014 Engineering Lab (Rev 2.0 Capability 9)
+    "lab_experiments",
 }
 
 
