@@ -328,7 +328,12 @@ def test_scan_job_recovers_from_caller_side_timeout(
     original = TaskStore.create_architecture_snapshot_bundle
 
     def _commit_then_timeout(self: Any, **kwargs: Any) -> Any:
-        original(self, **kwargs)
+        # The real defect commits AFTER the caller has already timed
+        # out (the backend coroutine outlives the caller-side bound):
+        # schedule the commit 2s out and raise immediately.
+        import threading
+
+        threading.Timer(2.0, lambda: original(self, **kwargs)).start()
         raise TimeoutError()
 
     monkeypatch.setattr(

@@ -18,6 +18,7 @@ the error — it never fabricates a snapshot.
 from __future__ import annotations
 
 import json
+import time
 import uuid
 from typing import Any
 
@@ -276,14 +277,25 @@ def run_scan(
         # this scan's snapshot row exists, the scan SUCCEEDED:
         # finalise the job as completed and carry on.
         recovered: ArchitectureSnapshotRecord | None = None
-        for _attempt in range(2):
+        # On a caller-side timeout the backend coroutine is usually
+        # still running and commits seconds-to-a-minute later, so
+        # poll for the snapshot over a window before believing the
+        # failure; for any other error a couple of quick checks
+        # suffice (e.g. the bundle's own read-back timed out after
+        # its insert had already landed).
+        deadline = 120.0 if isinstance(exc, TimeoutError) else 10.0
+        waited = 0.0
+        while True:
             try:
                 recovered = store.get_architecture_snapshot(
                     owner_user_id, snapshot_id
                 )
-                break
-            except Exception:  # noqa: BLE001 - DB still slow; retry once
+            except Exception:  # noqa: BLE001 - DB still slow; keep polling
                 recovered = None
+            if recovered is not None or waited >= deadline:
+                break
+            time.sleep(5.0)
+            waited += 5.0
         if recovered is not None:
             snapshot = recovered
             log.warning(
