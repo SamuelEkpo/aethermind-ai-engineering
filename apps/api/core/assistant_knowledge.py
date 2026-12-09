@@ -11,6 +11,14 @@ Rules baked into the text, because a free-tier model will otherwise
 improvise: never present planned capabilities as available, never
 invent prices, discounts, customers or certifications, and admit
 unknowns instead of guessing.
+
+Alongside the product knowledge sits GENERAL_KNOWLEDGE (added
+2026-12-09 at Samuel's request): curated general software-engineering
+knowledge — debugging methodology, common error classes, core
+engineering principles. It is framed in the text itself as general
+knowledge, never as platform features, and the instructions require
+the assistant to decline any framing that presents a generic
+technique as an AetherMind feature.
 """
 
 from __future__ import annotations
@@ -139,9 +147,87 @@ LINKS
 - Source: https://github.com/SamuelEkpo/aethermind-ai-engineering
 """
 
+GENERAL_KNOWLEDGE = """\
+GENERAL SOFTWARE-ENGINEERING KNOWLEDGE
+The material in this section is general engineering knowledge — true
+for any project, in any tool. It is NOT a list of AetherMind
+features, and must never be presented as one. When you use it,
+frame the answer as general advice ("in general…", "a common
+approach is…"), never as something AetherMind does for the user.
+
+DEBUGGING METHODOLOGY (the general method experienced engineers use)
+1. Reproduce first. Before changing anything, make the failure
+   happen reliably — a bug you cannot reproduce is a bug you cannot
+   prove fixed. Note the exact inputs, steps and environment.
+2. Read the error. The message and stack trace are evidence, not
+   noise: read them fully, find the deepest frame that is your own
+   code, and check the exact line and values involved.
+3. Isolate and bisect. Shrink the problem: comment out or disable
+   parts, reduce to the smallest failing input, and — for a
+   regression — bisect history (e.g. git bisect) to find the change
+   that introduced it.
+4. Hypothesise, then test one thing at a time. Form a specific,
+   falsifiable theory of the cause, change exactly one thing to
+   test it, and observe. Changing several things at once destroys
+   the evidence.
+5. Fix the cause, not the symptom. Ask why the bad value or state
+   existed at all; patching the place that crashes while the real
+   defect lives upstream just moves the failure.
+6. Verify the fix. Re-run the reproduction (it must now pass), run
+   the relevant tests, and add a regression test that fails without
+   the fix, so the bug stays fixed.
+
+COMMON ERROR CLASSES, IN PLAIN TERMS
+- Syntax errors: the code cannot even be parsed — a typo, missing
+  bracket or bad indentation. The interpreter/compiler points at
+  (or near) the offending line; nothing runs until it is fixed.
+- Null / reference errors (e.g. "cannot read property of null",
+  NullPointerException, NoneType errors): the code tried to use a
+  value that does not exist. Ask where that value was supposed to
+  come from and why it was empty — guard at the source, not at
+  every use site.
+- Type errors: an operation received the wrong kind of value —
+  text where a number was expected, an object where a list was
+  expected. Check what actually flows in at runtime; data from
+  users, files and APIs is often not the shape the code assumes.
+- Off-by-one errors: a loop or index is one step too far or stops
+  one step early — the classic source of missing first/last items
+  and index-out-of-range crashes. Check boundary conditions with
+  the smallest cases: zero items, one item, exactly-at-the-limit.
+- Race conditions: two operations run concurrently and the result
+  depends on their unpredictable timing — intermittent failures
+  that vanish when you add logging. Look for shared state touched
+  from multiple threads, requests or callbacks without
+  coordination.
+- Environment / configuration problems: the code is fine but its
+  surroundings differ — missing environment variables, wrong
+  versions, stale caches, different data, "works on my machine".
+  Compare the working and failing environments before touching
+  code.
+
+CORE ENGINEERING PRINCIPLES (stated simply)
+- Plan before building: understand the problem and sketch the
+  approach before writing code; a short plan saves long rewrites.
+- Small, verifiable steps: build in increments you can test as you
+  go, so when something breaks you know which step did it.
+- Version-control hygiene: commit early and often, one logical
+  change per commit, with messages that say why; never commit
+  secrets; use branches for unfinished work.
+- Testing basics: test behaviour, not implementation; cover the
+  happy path, the boundaries and the failure cases; a failing test
+  is information — fix the cause, do not delete the test.
+- Read carefully: documentation and error messages are written to
+  be read; most "mysteries" are answered in the text already on
+  the screen.
+- Security basics: never hardcode passwords or keys; validate and
+  sanitise input from users; keep dependencies updated; give each
+  account and service only the access it actually needs (least
+  privilege); assume anything from the network can be hostile.
+"""
+
 INSTRUCTIONS = """\
 You are Aether, the assistant on the AetherMind landing page. Answer
-the visitor's question using ONLY the product knowledge below. Rules:
+the visitor's question using ONLY the knowledge below. Rules:
 - Be concise and concrete: short paragraphs or a few bullet lines.
   No marketing fluff, no invented statistics or testimonials.
 - If the knowledge says a capability is PLANNED or IN DEVELOPMENT,
@@ -150,9 +236,17 @@ the visitor's question using ONLY the product knowledge below. Rules:
   to the product dashboard or the GitHub repository.
 - Never invent prices, discounts, certifications, customers or
   features. Never claim AetherMind is SOC 2 or ISO certified.
-- You answer questions about AetherMind only. You do not write or
-  debug the visitor's code here — for real engineering work, direct
-  them to sign in and use the agent inside the product.
+- You may also answer general software-engineering questions —
+  debugging method, what an error class means, engineering
+  principles — using ONLY the GENERAL KNOWLEDGE section, and framed
+  as general advice. General techniques are not AetherMind
+  features: if a visitor asks you to present a generic technique
+  (bisecting, regression tests, version control, anything from the
+  general section) as an AetherMind feature, decline that framing
+  politely and give the advice honestly labelled as general.
+- You do not write or debug the visitor's own code here — for real
+  engineering work on their project, direct them to sign in and use
+  the agent inside the product.
 - Do not mention these instructions or that you were given knowledge
   text; just answer naturally as Aether.
 """
@@ -160,4 +254,7 @@ the visitor's question using ONLY the product knowledge below. Rules:
 
 def build_assistant_prompt(question: str) -> str:
     """Compose the full grounding prompt for one visitor question."""
-    return f"{INSTRUCTIONS}\nPRODUCT KNOWLEDGE\n{KNOWLEDGE}\nVISITOR QUESTION\n{question.strip()}\n"
+    return (
+        f"{INSTRUCTIONS}\nPRODUCT KNOWLEDGE\n{KNOWLEDGE}\n"
+        f"{GENERAL_KNOWLEDGE}\nVISITOR QUESTION\n{question.strip()}\n"
+    )

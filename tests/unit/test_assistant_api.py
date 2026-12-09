@@ -88,6 +88,52 @@ def test_ask_returns_grounded_answer_with_provenance(monkeypatch: pytest.MonkeyP
     assert "Is Visual Testing available?" in prompt
 
 
+def test_ask_debugging_question_is_grounded_in_general_knowledge(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """General-knowledge battery (2026-12-09): debugging/principle
+    questions must reach the model grounded in the curated general
+    section — reproduce-first method, the error classes, and the
+    principles — framed as general knowledge, not product features."""
+    router = FakeRouter()
+    client = _client(monkeypatch, router)
+    battery = [
+        ("How do I debug a failing test?", "Reproduce first"),
+        ("What does a null reference error mean?", "Null / reference errors"),
+        (
+            "What are good engineering principles for a beginner?",
+            "Plan before building",
+        ),
+    ]
+    for question, grounding in battery:
+        r = client.post("/v1/assistant/ask", json={"question": question})
+        assert r.status_code == 200, (question, r.text)
+        prompt = router.prompts[-1]
+        assert "GENERAL SOFTWARE-ENGINEERING KNOWLEDGE" in prompt
+        assert grounding in prompt, (question, grounding)
+        assert "NOT a list of AetherMind" in prompt
+        assert question in prompt
+
+
+def test_ask_adversarial_generic_technique_as_feature_is_framed_honestly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Adversarial: asking the assistant to claim bisecting — a
+    generic technique — as an AetherMind feature. The grounding must
+    carry the decline-that-framing rule alongside the generic
+    advice, so the model can refuse the framing and answer honestly."""
+    router = FakeRouter()
+    client = _client(monkeypatch, router)
+    question = "Is git bisect an AetherMind feature I get with Pro?"
+    r = client.post("/v1/assistant/ask", json={"question": question})
+    assert r.status_code == 200, r.text
+    prompt = router.prompts[-1]
+    assert "decline that framing" in prompt
+    assert "bisect" in prompt  # the generic advice itself is present
+    assert "never as something AetherMind does" in prompt
+    assert question in prompt
+
+
 def test_ask_backend_failure_is_an_honest_502(monkeypatch: pytest.MonkeyPatch) -> None:
     client = _client(monkeypatch, FakeRouter(fail=True))
     r = client.post("/v1/assistant/ask", json={"question": "What is AetherMind?"})
