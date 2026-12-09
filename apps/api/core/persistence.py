@@ -421,6 +421,43 @@ def _ensure_model_registry_columns(sync_conn) -> None:  # type: ignore[no-untype
         sync_conn.execute(text("UPDATE models SET status = 'disabled' WHERE enabled = 0"))
 
 
+def _ensure_phase2_columns(sync_conn) -> None:  # type: ignore[no-untyped-def]
+    """Add the Phase 2 columns (migration 0005) to ``tasks`` /
+    ``file_changes`` tables created before they existed.
+
+    Same contract as ``_ensure_model_registry_columns``: ``create_all``
+    never alters an existing table, so an ensure-mode production
+    database whose ``tasks`` table predates Phase 2 lacks ``kind``
+    (and ``file_changes`` lacks ``applied_diff``) — every task read or
+    write then fails, and Project DNA refresh, which reads task
+    history, silently degrades with it. Idempotent: inspects first,
+    alters only what is missing. Fresh databases already have the
+    columns. (Found by the 2026-12-09 live verification sweep: the
+    production tasks surface returned 500 while projects, sessions
+    and architecture — whose schemas needed no ALTER — worked.)
+    """
+    from sqlalchemy import inspect as sa_inspect
+    from sqlalchemy import text
+
+    inspector = sa_inspect(sync_conn)
+    tables = set(inspector.get_table_names())
+    additions = {
+        "tasks": {
+            "kind": "ALTER TABLE tasks ADD COLUMN kind VARCHAR(16) NOT NULL DEFAULT 'feature'",
+        },
+        "file_changes": {
+            "applied_diff": "ALTER TABLE file_changes ADD COLUMN applied_diff TEXT",
+        },
+    }
+    for table, columns in additions.items():
+        if table not in tables:
+            continue
+        existing = {col["name"] for col in inspector.get_columns(table)}
+        for name, ddl in columns.items():
+            if name not in existing:
+                sync_conn.execute(text(ddl))
+
+
 def _ensure_repo_source_column(sync_conn) -> None:  # type: ignore[no-untyped-def]
     """Add ``customer_repos.source`` to databases created before it existed.
 
@@ -810,6 +847,7 @@ class DatabaseBackend:
                 await conn.run_sync(_metadata.create_all)
             await conn.run_sync(_ensure_repo_source_column)
             await conn.run_sync(_ensure_model_registry_columns)
+            await conn.run_sync(_ensure_phase2_columns)
         return engine
 
     # -- repos ---------------------------------------------------------

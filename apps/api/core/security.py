@@ -75,6 +75,17 @@ def _is_auth_path(path: str) -> bool:
     return path == "/v1/auth" or path.startswith("/v1/auth/")
 
 
+def _is_assistant_path(path: str) -> bool:
+    """The public landing-page assistant (POST /v1/assistant/ask only).
+
+    Deliberately a single exact path, not a prefix: the assistant is
+    anonymous by design and defends itself with its own per-IP and
+    daily limits (see apps.api.routes.assistant). Anything else under
+    /v1/assistant/ still requires a key.
+    """
+    return path == "/v1/assistant/ask"
+
+
 def _unauthorized(detail: str) -> JSONResponse:
     return JSONResponse(
         status_code=401,
@@ -95,7 +106,11 @@ class ApiKeyAuthMiddleware(BaseHTTPMiddleware):
         return bool(self._key_hashes)
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        if not _is_api_path(request.url.path) or _is_auth_path(request.url.path):
+        if (
+            not _is_api_path(request.url.path)
+            or _is_auth_path(request.url.path)
+            or _is_assistant_path(request.url.path)
+        ):
             return await call_next(request)
 
         if not self.enabled:

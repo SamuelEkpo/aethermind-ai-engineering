@@ -35,6 +35,7 @@ from apps.api.core.security import (
 )
 from apps.api.routes.admin import router as admin_router
 from apps.api.routes.agent import router as agent_router
+from apps.api.routes.assistant import router as assistant_router
 from apps.api.routes.auth import router as auth_router
 from apps.api.routes.billing import router as billing_router
 from apps.api.routes.generate import router as generate_router
@@ -392,6 +393,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_router)
     app.include_router(projects_router)
     app.include_router(tasks_router)
+    app.include_router(assistant_router)
 
     return app
 
