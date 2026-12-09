@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import time
+from collections.abc import Iterator
 from typing import Any
 
 from .base import (
+    BackendCancelledError,
     BackendError,
     BackendKind,
     GenerationBackend,
@@ -12,6 +15,14 @@ from .base import (
     RegisteredBackend,
     RoutingPolicy,
     UnknownBackendError,
+)
+from .gateway import (
+    GenerationChunk,
+    GenerationRequest,
+    GenerationResult,
+    StreamingUnsupportedError,
+    backend_capabilities,
+    run_request,
 )
 
 
@@ -86,10 +97,16 @@ class ModelRouter:
         temperature: float = 0.8,
         top_k: int | None = 40,
     ) -> dict[str, Any]:
-        """Generate via the first healthy candidate; tag the result with provenance."""
+        """Generate via the first healthy candidate; tag the result with provenance.
+
+        The v1 dict shape is unchanged; v2 traceability fields
+        (``provider``, ``model_id``, ``usage``, ``latency_ms``) are added
+        whenever the serving backend supplies them (MMIS-001).
+        """
         failures: dict[str, str] = {}
         for name in self.candidates(model=model, task=task):
             entry = self._require(name)
+            started = time.perf_counter()
             try:
                 result = entry.backend.generate(
                     prompt,
@@ -100,16 +117,107 @@ class ModelRouter:
             except BackendError as exc:
                 failures[name] = str(exc)
                 continue
-            return {
+            latency_ms = (time.perf_counter() - started) * 1000.0
+            enriched: dict[str, Any] = {
                 **result,
                 "model": name,
                 "backend_kind": entry.kind.value,
                 "fallback_used": bool(failures),
                 "failed_backends": list(failures),
+                "provider": result.get("provider"),
+                "model_id": result.get("model_id"),
+                "latency_ms": result.get("latency_ms", latency_ms),
             }
+            if not isinstance(enriched.get("usage"), dict):
+                enriched["usage"] = {
+                    "prompt_tokens": result.get("prompt_tokens", 0),
+                    "completion_tokens": result.get("completion_tokens", 0),
+                    "total_tokens": result.get("total_tokens", 0),
+                }
+            return enriched
         raise NoBackendAvailableError(
             "all candidate backends failed: " + "; ".join(f"{k}: {v}" for k, v in failures.items()),
             failures,
+        )
+
+    # -- gateway v2 -----------------------------------------------------------
+
+    def generate_request(
+        self,
+        request: GenerationRequest,
+        *,
+        model: str | None = None,
+        task: str | None = None,
+    ) -> GenerationResult:
+        """Gateway v2 dispatch: same resolution/fallback semantics as ``generate``.
+
+        Returns the structured result with router provenance stamped on
+        it; failures are recorded with their normalized error kind.
+        """
+        failures: dict[str, BackendError] = {}
+        for name in self.candidates(model=model, task=task):
+            entry = self._require(name)
+            try:
+                result = run_request(entry.backend, request)
+            except BackendCancelledError:
+                raise  # caller intent, not a backend failure: never fall back
+            except BackendError as exc:
+                failures[name] = exc
+                continue
+            result.backend = name
+            result.backend_kind = entry.kind.value
+            result.fallback_used = bool(failures)
+            result.failed_backends = tuple(failures)
+            result.failures = {
+                failed: f"{exc.kind.value}: {exc}" for failed, exc in failures.items()
+            }
+            return result
+        raise NoBackendAvailableError(
+            "all candidate backends failed: " + "; ".join(f"{k}: {v}" for k, v in failures.items()),
+            {name: str(exc) for name, exc in failures.items()},
+        )
+
+    def generate_stream(
+        self,
+        request: GenerationRequest,
+        *,
+        model: str | None = None,
+        task: str | None = None,
+    ) -> Iterator[GenerationChunk]:
+        """Stream via the first candidate that advertises streaming support.
+
+        The streaming contract exists (MMIS-001) but no current adapter
+        implements it; when no candidate advertises the capability this
+        raises :class:`StreamingUnsupportedError` instead of silently
+        falling back to a buffered response. A streaming backend that
+        fails before its first chunk falls through to the next candidate.
+        """
+        failures: dict[str, str] = {}
+        for name in self.candidates(model=model, task=task):
+            entry = self._require(name)
+            if not backend_capabilities(entry.backend).streaming:
+                failures[name] = "streaming not supported by this backend"
+                continue
+            stream_fn = getattr(entry.backend, "generate_stream", None)
+            if not callable(stream_fn):
+                failures[name] = "streaming advertised but generate_stream is missing"
+                continue
+            try:
+                iterator = iter(stream_fn(request))
+                first = next(iterator)
+            except StopIteration:
+                return
+            except BackendCancelledError:
+                raise
+            except BackendError as exc:
+                failures[name] = str(exc)
+                continue
+            yield first
+            yield from iterator
+            return
+        raise StreamingUnsupportedError(
+            "no candidate backend supports streaming: "
+            + "; ".join(f"{k}: {v}" for k, v in failures.items())
         )
 
     def describe(self) -> list[dict[str, Any]]:

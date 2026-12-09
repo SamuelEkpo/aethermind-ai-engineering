@@ -26,8 +26,105 @@ class UnknownBackendError(RouterError):
     """Requested a backend name that is not registered."""
 
 
+class ErrorKind(StrEnum):
+    """Normalized failure classes for the gateway contract (MMIS-001).
+
+    Provider-specific HTTP statuses and transport errors are mapped onto
+    these kinds at the adapter boundary, so callers never have to know
+    which provider produced a failure to decide what to do about it.
+    """
+
+    TIMEOUT = "timeout"
+    RATE_LIMITED = "rate_limited"
+    AUTH = "auth"
+    PROVIDER_ERROR = "provider_error"
+    UNAVAILABLE = "unavailable"
+    MALFORMED = "malformed"
+    CANCELLED = "cancelled"
+    UNKNOWN = "unknown"
+
+
 class BackendError(RouterError):
-    """A backend failed to produce a completion."""
+    """A backend failed to produce a completion.
+
+    Carries the normalized ``kind`` (see :class:`ErrorKind`) plus the
+    provider's HTTP status / retry hint when there is one. The taxonomy
+    subclasses below fix the kind; a plain ``BackendError`` is ``UNKNOWN``.
+    """
+
+    kind: ErrorKind = ErrorKind.UNKNOWN
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        kind: ErrorKind | None = None,
+        status_code: int | None = None,
+        retry_after: float | None = None,
+    ) -> None:
+        super().__init__(message)
+        if kind is not None:
+            self.kind = kind
+        self.status_code = status_code
+        self.retry_after = retry_after
+
+
+class BackendTimeoutError(BackendError):
+    """The provider did not respond within the configured timeout."""
+
+    kind = ErrorKind.TIMEOUT
+
+
+class RateLimitedError(BackendError):
+    """The provider rejected the request with HTTP 429."""
+
+    kind = ErrorKind.RATE_LIMITED
+
+
+class BackendAuthError(BackendError):
+    """The provider rejected the credentials (HTTP 401/403)."""
+
+    kind = ErrorKind.AUTH
+
+
+class ProviderError(BackendError):
+    """The provider returned an error response (HTTP 4xx/5xx)."""
+
+    kind = ErrorKind.PROVIDER_ERROR
+
+
+class BackendUnavailableError(BackendError):
+    """The provider could not be reached at all (connect/transport failure)."""
+
+    kind = ErrorKind.UNAVAILABLE
+
+
+class MalformedResponseError(BackendError):
+    """The provider responded, but the body did not match the contract."""
+
+    kind = ErrorKind.MALFORMED
+
+
+class BackendCancelledError(BackendError):
+    """The caller cancelled the request via its CancelToken."""
+
+    kind = ErrorKind.CANCELLED
+
+
+def error_for_http_status(
+    status_code: int,
+    message: str,
+    *,
+    retry_after: float | None = None,
+) -> BackendError:
+    """Map an HTTP status onto the normalized taxonomy."""
+    if status_code == 429:
+        return RateLimitedError(message, status_code=status_code, retry_after=retry_after)
+    if status_code in (401, 403):
+        return BackendAuthError(message, status_code=status_code)
+    if status_code == 408:
+        return BackendTimeoutError(message, status_code=status_code)
+    return ProviderError(message, status_code=status_code)
 
 
 class NoBackendAvailableError(RouterError):
