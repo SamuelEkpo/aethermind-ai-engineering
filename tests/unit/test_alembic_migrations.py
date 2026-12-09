@@ -33,6 +33,8 @@ EXPECTED_TABLES = {
     # 0006 Architecture Intelligence (Rev 2.0 Capability 1)
     "architecture_snapshots", "code_symbols", "dependency_edges",
     "architecture_jobs",
+    # 0010 Change Impact Analysis (Rev 2.0 Capability 5)
+    "impact_reports",
 }
 
 

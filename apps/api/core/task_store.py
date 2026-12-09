@@ -545,6 +545,33 @@ architecture_jobs_table = Table(
     Column("updated_at", String(40), nullable=False),
 )
 
+impact_reports_table = Table(
+    "impact_reports",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    # task/plan/snapshot are value references, deliberately NOT
+    # foreign keys (the audit_events rule, §3.4): an impact report is
+    # evidence about a plan and must survive deletion of the task or
+    # plan it describes.
+    Column("task_id", String(36), nullable=True, index=True),
+    Column("plan_id", String(36), nullable=True),
+    Column("snapshot_id", String(36), nullable=True),
+    # The analysis input ({files, symbols}) and the full report, both
+    # canonical JSON — the report carries its own evidence, so the
+    # row is self-contained.
+    Column("input_json", Text, nullable=False),
+    Column("report_json", Text, nullable=False),
+    Column("created_at", String(40), nullable=False),
+)
+
 audit_events_table = Table(
     "audit_events",
     _metadata,
@@ -856,6 +883,27 @@ class ArchitectureJobRecord:
 
 
 @dataclass(frozen=True)
+class ImpactReportRecord:
+    id: str
+    project_id: str
+    owner_user_id: str
+    task_id: str | None
+    plan_id: str | None
+    snapshot_id: str | None
+    input_json: str
+    report_json: str
+    created_at: str
+
+    def input_data(self) -> dict[str, Any]:
+        data = json.loads(self.input_json)
+        return data if isinstance(data, dict) else {}
+
+    def report_data(self) -> dict[str, Any]:
+        data = json.loads(self.report_json)
+        return data if isinstance(data, dict) else {}
+
+
+@dataclass(frozen=True)
 class MemoryRecord:
     id: str
     project_id: str
@@ -982,6 +1030,7 @@ _TABLES: dict[str, Table] = {
     "code_symbols": code_symbols_table,
     "dependency_edges": dependency_edges_table,
     "architecture_jobs": architecture_jobs_table,
+    "impact_reports": impact_reports_table,
     "audit_events": audit_events_table,
     "idempotency_keys": idempotency_keys_table,
 }
@@ -2311,6 +2360,37 @@ class TaskStore:
             order_by="source_path",
         )
         return [_record(DependencyEdgeRecord, r) for r in rows]
+
+    def create_impact_report(self, values: dict[str, Any]) -> ImpactReportRecord:
+        return _record(ImpactReportRecord, self._insert("impact_reports", values))
+
+    def get_impact_report(
+        self, owner_user_id: str, report_id: str
+    ) -> ImpactReportRecord | None:
+        row = self._row(
+            "impact_reports", {"id": report_id, "owner_user_id": owner_user_id}
+        )
+        return _record(ImpactReportRecord, row) if row else None
+
+    def latest_impact_report(
+        self,
+        owner_user_id: str,
+        *,
+        project_id: str | None = None,
+        task_id: str | None = None,
+        plan_id: str | None = None,
+    ) -> ImpactReportRecord | None:
+        where: dict[str, Any] = {"owner_user_id": owner_user_id}
+        if project_id is not None:
+            where["project_id"] = project_id
+        if task_id is not None:
+            where["task_id"] = task_id
+        if plan_id is not None:
+            where["plan_id"] = plan_id
+        rows = self._rows(
+            "impact_reports", where, order_by="created_at", desc=True, limit=1
+        )
+        return _record(ImpactReportRecord, rows[0]) if rows else None
 
     def get_memory_record(
         self, owner_user_id: str, project_id: str, category: str

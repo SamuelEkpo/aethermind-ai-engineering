@@ -783,11 +783,17 @@
       '<div class="row" style="align-items:stretch"><input id="ws-sym-q" class="grow" type="text" placeholder="e.g. authenticate" style="min-width:160px">' +
       '<button class="btn" type="button" id="ws-sym-btn">Search</button></div>' +
       '<div id="ws-sym-results" style="margin-top:8px"></div></div>';
+    html += '<div style="margin-top:14px"><label for="ws-impact-files">Change impact — what-if</label>' +
+      '<div class="row" style="align-items:stretch"><input id="ws-impact-files" class="grow" type="text" placeholder="File paths, comma-separated — e.g. auth/middleware.py" style="min-width:160px">' +
+      '<button class="btn" type="button" id="ws-impact-btn">Analyse impact</button></div>' +
+      '<div id="ws-impact-results" style="margin-top:8px"></div></div>';
     node.innerHTML = html;
     var btn = el("ws-arch-scan");
     if (btn) btn.addEventListener("click", wsStartScan);
     var symBtn = el("ws-sym-btn");
     if (symBtn) symBtn.addEventListener("click", wsSearchSymbols);
+    var impactBtn = el("ws-impact-btn");
+    if (impactBtn) impactBtn.addEventListener("click", wsRunWhatIf);
     wsApi("/v1/projects/" + wsState.projectId + "/dependencies").then(function (deps) {
       var cycleMembers = [];
       (s.circular_dependencies || []).forEach(function (c) {
@@ -844,6 +850,85 @@
           .catch(function () { clearInterval(timer); });
       }, 1500);
     }).catch(function (e) { wsMsg(detailOf(e, "Could not start the architecture scan."), "err"); });
+  }
+
+  // ------------------------------------------------------------------
+  // Change Impact Analysis (T10) — renders a report from the API:
+  // dependents with their implicating edges, affected tests with the
+  // evidence type that found them, cycle warnings, and the risk
+  // summary, always labelled heuristic. Used by the plan-review step
+  // (GET /v1/tasks/{id}/impact) and the Architecture what-if panel
+  // (POST /v1/projects/{id}/impact/analyze).
+  // ------------------------------------------------------------------
+  function wsImpactHtml(report) {
+    if (!report) return "";
+    var risk = report.risk || {};
+    var riskCls = risk.level === "high" ? "b-err" : risk.level === "moderate" ? "b-dev" : "b-ok";
+    var html = '<h4>Change impact <span class="badge ' + riskCls + '">risk: ' +
+      escapeHtml(risk.level || "—") + " (" + (risk.score || 0) + ")</span></h4>";
+    html += '<p class="muted small">Risk is a ' + escapeHtml(risk.label || "heuristic, not a guarantee") +
+      " — computed only from the architecture dependency graph (snapshot v" +
+      (report.snapshot_version || "?") + ").</p>";
+    function depList(title, items, renderEv) {
+      if (!items || !items.length) return "";
+      var out = '<p class="small" style="margin:6px 0 2px"><b>' + title + " (" + items.length + ")</b></p>";
+      items.forEach(function (item) {
+        out += '<div class="mono" style="font-size:12.5px;padding:2px 0">' + escapeHtml(item.path);
+        (item.evidence || []).slice(0, 3).forEach(function (ev) {
+          out += '<div class="muted" style="font-size:11.5px">↳ ' + escapeHtml(renderEv(ev)) + "</div>";
+        });
+        out += "</div>";
+      });
+      return out;
+    }
+    html += depList("Direct dependents", report.direct_dependents, function (ev) {
+      return "depends via edge " + (ev.edge ? ev.edge.source + " → " + ev.edge.target +
+        " (" + ev.edge.kind + ", " + ev.edge.confidence + ")" : "");
+    });
+    html += depList("Indirect dependents (2 hops)", report.indirect_dependents, function (ev) {
+      return "depends on " + (ev.via || "") + ", which depends on " + (ev.changed_file || "");
+    });
+    if (report.affected_tests && report.affected_tests.length) {
+      html += '<p class="small" style="margin:6px 0 2px"><b>Affected tests (' + report.affected_tests.length + ")</b></p>";
+      report.affected_tests.forEach(function (t) {
+        html += '<div class="mono" style="font-size:12.5px;padding:2px 0">' + escapeHtml(t.path) +
+          ' <span class="badge b-plan">' + escapeHtml(t.evidence_type === "dependency_edge" ? "graph edge" : "naming convention") + "</span></div>";
+      });
+    }
+    (report.cycles || []).forEach(function (c) {
+      html += '<p class="small" style="color:var(--err)">⚠ Dependency cycle: ' +
+        escapeHtml((c.cycle_members || []).join(" ↔ ")) + " — changing " +
+        escapeHtml((c.changed_files || []).join(", ")) + " touches a circular dependency.</p>";
+    });
+    if (report.files_without_graph_evidence && report.files_without_graph_evidence.length) {
+      html += '<p class="muted small">No graph edges for: ' +
+        escapeHtml(report.files_without_graph_evidence.join(", ")) +
+        " — impact there is unknown, not zero.</p>";
+    }
+    if (report.unknown_files && report.unknown_files.length) {
+      html += '<p class="muted small">Not in the latest snapshot (not analysed): ' +
+        escapeHtml(report.unknown_files.join(", ")) + ".</p>";
+    }
+    if (risk.factors && risk.factors.length) {
+      html += '<p class="muted small">' + risk.factors.map(escapeHtml).join(" · ") + "</p>";
+    }
+    return html;
+  }
+
+  function wsRunWhatIf() {
+    var input = el("ws-impact-files");
+    var out = el("ws-impact-results");
+    if (!input || !out) return;
+    var files = input.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!files.length) { out.innerHTML = '<p class="muted small">Enter at least one file path first.</p>'; return; }
+    out.innerHTML = '<p class="muted small">Analysing…</p>';
+    wsApi("/v1/projects/" + wsState.projectId + "/impact/analyze", {
+      method: "POST", body: JSON.stringify({ files: files, symbols: [] })
+    }).then(function (body) {
+      out.innerHTML = wsImpactHtml(body.report);
+    }).catch(function (e) {
+      out.innerHTML = '<p class="muted small">' + escapeHtml(detailOf(e, "Impact analysis failed.")) + "</p>";
+    });
   }
 
   // ------------------------------------------------------------------
@@ -999,6 +1084,18 @@
             statusBadge(c.status) + '<div class="diff">' + renderDiff(c.diff) + "</div></div>";
         });
         planNode.innerHTML += ch;
+      }).then(function () {
+        // Change impact for this plan, shown before the approval
+        // decision (T10). A 404 (no scan yet / no proposed changes)
+        // degrades to a muted note or silence — never blocks review.
+        return wsApi("/v1/tasks/" + taskId + "/impact").then(function (body) {
+          planNode.innerHTML += wsImpactHtml(body.report);
+        }).catch(function (e) {
+          if (e && e.data && e.data.code === "architecture_not_found") {
+            planNode.innerHTML += '<p class="muted small">Change impact unavailable — ' +
+              "run an architecture scan for this project to compute it from the dependency graph.</p>";
+          }
+        });
       }).then(function () {
         return wsApi("/v1/tasks/" + taskId + "/approvals");
       }).then(function (body) {

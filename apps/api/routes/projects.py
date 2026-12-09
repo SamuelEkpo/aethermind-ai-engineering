@@ -757,6 +757,68 @@ async def get_architecture_symbols(request: Request, project_id: str) -> Any:
     return tc.envelope(views, total, limit, offset)
 
 
+class ImpactAnalyzeRequest(BaseModel):
+    files: list[str] = Field(default_factory=list, max_length=200)
+    symbols: list[str] = Field(default_factory=list, max_length=200)
+
+
+def _impact_view(record: Any) -> dict[str, Any]:
+    return {
+        "id": record.id,
+        "project_id": record.project_id,
+        "task_id": record.task_id,
+        "plan_id": record.plan_id,
+        "snapshot_id": record.snapshot_id,
+        "input": record.input_data(),
+        "report": record.report_data(),
+        "created_at": record.created_at,
+    }
+
+
+@router.post("/v1/projects/{project_id}/impact/analyze", status_code=201)
+async def analyze_project_impact(
+    request: Request, project_id: str, body: ImpactAnalyzeRequest
+) -> Any:
+    """Change Impact what-if (Rev 2.0 Capability 5, T10): analyse a
+    set of files/symbols against the project's latest architecture
+    snapshot. Deterministic — computed purely from the stored
+    dependency graph, persisted as an impact report."""
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    project = store.get_project(owner.id, project_id)
+    if project is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    files = [f.strip() for f in body.files if f and f.strip()]
+    symbols = [s.strip() for s in body.symbols if s and s.strip()]
+    if not files and not symbols:
+        return tc.error(
+            422,
+            "impact_input_empty",
+            "Provide at least one file path or symbol to analyse.",
+        )
+    from packages.agent_engine import impact as impact_module
+
+    record = impact_module.run_impact_analysis(
+        store,
+        owner_user_id=owner.id,
+        project=project,
+        changed_files=files,
+        changed_symbols=symbols,
+    )
+    if record is None:
+        return tc.error(
+            404,
+            "architecture_not_found",
+            "No architecture scan has been run for this project yet — "
+            "impact analysis needs the dependency graph.",
+        )
+    return JSONResponse(status_code=201, content=_impact_view(record))
+
+
 @router.post("/v1/sessions", status_code=201)
 async def create_session(request: Request, body: SessionCreate) -> Any:
     owner = tc.resolve_owner(request)

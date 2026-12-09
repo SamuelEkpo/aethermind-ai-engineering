@@ -399,6 +399,72 @@ async def get_task_plan(request: Request, task_id: str) -> Any:
     return _plan_view(plan)
 
 
+def _impact_view(record: Any) -> dict[str, Any]:
+    return {
+        "id": record.id,
+        "project_id": record.project_id,
+        "task_id": record.task_id,
+        "plan_id": record.plan_id,
+        "snapshot_id": record.snapshot_id,
+        "input": record.input_data(),
+        "report": record.report_data(),
+        "created_at": record.created_at,
+    }
+
+
+@router.get("/v1/tasks/{task_id}/impact")
+async def get_task_impact(request: Request, task_id: str) -> Any:
+    """Change Impact report for the task's current plan (Rev 2.0
+    Capability 5, T10): the latest stored report for the plan, or one
+    computed on demand from the plan's proposed file changes against
+    the project's latest architecture snapshot. Deterministic — no
+    model call is involved."""
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    task = store.get_task(owner.id, task_id)
+    if task is None:
+        return tc.error(404, "task_not_found", "Task not found.")
+    plan = store.get_plan(owner.id, task.current_plan_id) if task.current_plan_id else None
+    if plan is None:
+        return tc.error(404, "plan_not_found", "No plan exists for this task yet.")
+    existing = store.latest_impact_report(owner.id, task_id=task.id, plan_id=plan.id)
+    if existing is not None:
+        return _impact_view(existing)
+    changes = store.list_file_changes(owner.id, task.id, plan.id)
+    files = sorted({c.file_path for c in changes})
+    if not files:
+        return tc.error(
+            404,
+            "no_proposed_changes",
+            "The current plan proposes no file changes to analyse.",
+        )
+    project = store.get_project(owner.id, task.project_id)
+    if project is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    from packages.agent_engine import impact as impact_module
+
+    record = impact_module.run_impact_analysis(
+        store,
+        owner_user_id=owner.id,
+        project=project,
+        changed_files=files,
+        task_id=task.id,
+        plan_id=plan.id,
+    )
+    if record is None:
+        return tc.error(
+            404,
+            "architecture_not_found",
+            "No architecture scan has been run for this project yet — "
+            "impact analysis needs the dependency graph.",
+        )
+    return _impact_view(record)
+
+
 def _recovery_state(store: Any, owner_id: str, task: TaskRecord) -> dict[str, Any] | None:
     """Phase 2 recovery surface for a task whose post-apply
     verification failed: the options, which one was taken, and
