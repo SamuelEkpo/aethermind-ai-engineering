@@ -104,6 +104,16 @@ CAPABILITIES AVAILABLE TODAY (verified live)
   inputs on the record and can be re-run from them. The Code,
   Security, Database, Performance and Browser lab modules are
   planned, and the Lab says so in its own module list.
+- SDK & Plugin Ecosystem: external developers register plugins
+  from a versioned manifest (SDK contract v1); each tool declares
+  a permission level (P0–P3) and a public HTTPS handler. P0/P1
+  tools can be invoked directly by the owner; P2/P3 tools execute
+  only inside an approved task plan — plugins cannot bypass the
+  approval framework. Undeclared capabilities are refused, a
+  conformance probe verifies a plugin's invocable tools, and a
+  failing plugin fails only its own execution record. A Python
+  SDK client, a reference plugin and the contract document ship
+  in the repository (docs/sdk.md).
 - The original agent run (plan -> propose patch -> self-review ->
   sandboxed build) still exists; opening a pull request is opt-in
   only, always on a fresh branch — it never pushes to your default
@@ -133,8 +143,7 @@ IN DEVELOPMENT (exists in part, not finished)
 - Adaptive model routing and per-provider direct adapters
 
 PLANNED — NOT AVAILABLE, do not present as available
-- SDK & Plugin Ecosystem, Voice Engineering,
-  team collaboration features
+- Voice Engineering, team collaboration features
 
 PRICING (USD)
 - Trial: free — start with a trial workspace and explore.
