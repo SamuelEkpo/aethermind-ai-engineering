@@ -1,139 +1,188 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080F1E">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F9FC">
+<script>
+/* Theme bootstrap — runs pre-paint: stored preference, then OS preference,
+   then dark (the showcase presentation). Prevents flashing the wrong theme. */
+(function(){try{var t=localStorage.getItem('am-theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
+</script>
 <title>Dashboard — AetherMind</title>
 <meta name="description" content="Your AetherMind account: API keys, repositories and monthly usage.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+  /* ============ Design tokens — Design Spec v1.0 §3 (shared with landing + workspace) ============ */
   :root{
-    --bg:#050816; --bg2:rgba(3,7,24,.6); --panel:rgba(13,18,38,.78); --panel2:rgba(255,255,255,.055);
-    --line:rgba(148,163,184,.24); --line2:rgba(148,163,184,.42);
-    --text:#f4f7ff; --muted:#aeb9d4; --faint:#74809c;
-    --emerald:#38bdf8; --emerald2:#7dd3fc; --emerald-dim:rgba(56,189,248,.13);
-    --green:#34d399; --green-dim:rgba(52,211,153,.12);
-    --warn:#fbbf24; --warn-dim:rgba(251,191,36,.13);
-    --err:#fb7185; --err-dim:rgba(251,113,133,.12);
-    --surface2:rgba(3,7,24,.62);
-    --mono:"JetBrains Mono",ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
-    --radius:16px;
-    --shadow:0 18px 50px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06);
+    --navy:#101B32; --deep-navy:#080F1E; --blue:#2563EB; --cyan:#06B6D4; --blue-2:#3B82F6; --white:#FFFFFF;
+    --font-display:"Space Grotesk","Inter",system-ui,sans-serif;
+    --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --radius:10px;
+  }
+  [data-theme="dark"]{
+    --bg:#080F1E; --surface:#101B32; --surface-2:#15233B; --text:#F8FAFC; --muted:#A8B4C7;
+    --border:#26354D; --accent:#60A5FA; --accent-2:#22D3EE; --accent-solid:#2563EB;
+    --ok:#32D583; --ok-bg:#0B2E22; --err:#F97066; --err-bg:#3A1512; --err-text:#FECDCA;
+    --warn:#FDB022; --warn-bg:#2E2708;
+    --nav-bg:rgba(8,15,30,.92); --shadow:0 18px 44px rgba(0,0,0,.42);
+    --code-bg:#050B16; --input-bg:#0B1526;
+    /* aliases used by inline styles in the page script */
+    --line:#26354D; --line2:#3D5878; --faint:#74809C; --surface2:#0B1526;
+    --emerald:#60A5FA; --emerald2:#7DD3FC; --emerald-dim:rgba(96,165,250,.13);
+    --green:#32D583; --green-dim:#0B2E22; --warn-dim:#2E2708; --err-dim:#3A1512;
+  }
+  [data-theme="light"]{
+    --bg:#F7F9FC; --surface:#FFFFFF; --surface-2:#EEF2F8; --text:#101828; --muted:#667085;
+    --border:#E4E9F1; --accent:#2563EB; --accent-2:#0891B2; --accent-solid:#2563EB;
+    --ok:#067647; --ok-bg:#ECFDF3; --err:#B42318; --err-bg:#FEF3F2; --err-text:#7A271A;
+    --warn:#B54708; --warn-bg:#FFFAEB;
+    --nav-bg:rgba(247,249,252,.92); --shadow:0 18px 44px rgba(16,27,50,.12);
+    --code-bg:#0B1526; --input-bg:#FFFFFF;
+    --line:#E4E9F1; --line2:#C4CFDE; --faint:#98A2B3; --surface2:#EEF2F8;
+    --emerald:#2563EB; --emerald2:#0284C7; --emerald-dim:rgba(37,99,235,.10);
+    --green:#067647; --green-dim:#ECFDF3; --warn-dim:#FFFAEB; --err-dim:#FEF3F2;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:radial-gradient(circle at 12% -10%,rgba(124,58,237,.52),transparent 34%),radial-gradient(circle at 88% 0%,rgba(14,165,233,.42),transparent 34%),radial-gradient(circle at 55% 110%,rgba(236,72,153,.22),transparent 38%),#050816;background-attachment:fixed;color:var(--text);
-    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.6;-webkit-font-smoothing:antialiased}
-  a{color:var(--emerald2)}
+  body{background:var(--bg);color:var(--text);
+    font-family:var(--font-body);
+    line-height:1.6;-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease}
+  a{color:var(--accent)}
   .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
   .mono{font-family:var(--mono)}
-  header{position:sticky;top:0;background:rgba(5,8,22,.82);backdrop-filter:blur(14px);
-    border-bottom:1px solid var(--line);z-index:10}
-  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:16px;flex-wrap:wrap}
-  .brand{font-weight:800;font-size:1.22rem;letter-spacing:-.02em;text-decoration:none;font-family:"Inter",system-ui,sans-serif;background:linear-gradient(90deg,#fff,#93c5fd,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .brand span{color:var(--emerald2)}
-  .brand .dot{color:var(--emerald)}
+  header{position:sticky;top:0;background:var(--nav-bg);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:12px 0;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+  .brand .wm{font-family:var(--font-display);font-size:20px;font-weight:600;letter-spacing:-.015em}
+  .brand .wm .thin{font-weight:500;color:var(--muted)}
+  .brand-sym{width:29px;height:29px;flex:none}
+  [data-theme="dark"] .sym-light{display:none}
+  [data-theme="light"] .sym-dark{display:none}
   .nav nav{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem}
+  .nav nav a{color:var(--muted);text-decoration:none;font-size:.94rem;font-weight:500}
   .nav nav a:hover{color:var(--text)}
-  main{padding:44px 0 80px}
-  h1{font-size:1.8rem;letter-spacing:-.3px}
-  h2{font-size:1.25rem;margin-bottom:14px}
+  .theme-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--font-body)}
+  .theme-btn:hover{color:var(--text);border-color:var(--accent)}
+  .theme-btn svg{width:14px;height:14px;flex:none}
+  [data-theme="dark"] .ic-sun{display:none}
+  [data-theme="light"] .ic-moon{display:none}
+  main{padding:40px 0 80px}
+  h1{font-family:var(--font-display);font-size:1.8rem;letter-spacing:-.015em}
+  h2{font-family:var(--font-display);font-size:1.3rem;margin-bottom:14px;letter-spacing:-.01em}
   .who{color:var(--muted);margin:4px 0 30px}
-  .pill{display:inline-block;border:1px solid var(--emerald);background:var(--emerald-dim);
-    color:var(--emerald2);border-radius:999px;padding:1px 12px;font-size:.8rem;
+  .pill{display:inline-block;border:1px solid var(--accent);background:var(--surface-2);
+    color:var(--accent);border-radius:999px;padding:1px 12px;font-size:.8rem;
     font-family:var(--mono);text-transform:uppercase;letter-spacing:.6px}
   section{margin-bottom:38px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
-  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px}
   .stat span{color:var(--faint);font-size:.78rem;text-transform:uppercase;letter-spacing:.5px}
   .stat b{display:block;font-size:1.5rem;font-family:var(--mono);margin-top:4px}
-  .stat .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
-  .stat .bar i{display:block;height:100%;background:var(--emerald)}
+  .stat .bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:10px}
+  .stat .bar i{display:block;height:100%;background:var(--accent-solid)}
   .stat small{color:var(--muted)}
-  table{width:100%;border-collapse:collapse;background:var(--panel);
-    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:.94rem}
-  th,td{text-align:left;padding:12px 15px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{background:var(--panel2);color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.6px}
+  table{width:100%;border-collapse:collapse;background:var(--surface);
+    border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;font-size:.94rem}
+  th,td{text-align:left;padding:12px 15px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--surface-2);color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.6px}
   tr:last-child td{border-bottom:none}
-  td code{font-family:var(--mono);color:var(--emerald2);font-size:.88em;word-break:break-all}
-  .btn{display:inline-block;padding:10px 20px;border-radius:9px;text-decoration:none;
-    font-weight:600;font-size:.94rem;border:1px solid var(--line2);color:var(--text);
-    background:var(--panel2);cursor:pointer}
-  .btn.primary{background:linear-gradient(90deg,#0284c7,#7c3aed);border-color:transparent;color:#fff;box-shadow:0 8px 24px rgba(56,189,248,.25)}
+  td code{font-family:var(--mono);color:var(--accent-2);font-size:.88em;word-break:break-all}
+  .btn{display:inline-block;padding:9px 18px;border-radius:8px;text-decoration:none;
+    font-weight:600;font-size:.94rem;border:1px solid var(--border);color:var(--text);
+    background:var(--surface-2);cursor:pointer;font-family:var(--font-body)}
+  .btn.primary{background:var(--accent-solid);border-color:transparent;color:#fff}
+  .btn.primary:hover{background:var(--blue-2)}
   .btn.small{padding:6px 14px;font-size:.86rem}
   .btn.danger{border-color:var(--err);color:var(--err);background:transparent}
-  .btn:hover{filter:brightness(1.13)}
+  .btn:hover{border-color:var(--accent)}
   .btn[disabled]{opacity:.55;cursor:wait}
-  .btn:focus-visible{outline:2px solid var(--emerald2);outline-offset:2px}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   /* Plan picked on the pricing page: highlight its upgrade button. */
-  .btn.intent{box-shadow:0 0 0 2px var(--emerald2)}
-  .intent-note{background:var(--emerald-dim);border:1px solid var(--emerald);color:var(--text);
-    border-radius:10px;padding:12px 14px;font-size:.93rem}
+  .btn.intent{box-shadow:0 0 0 2px var(--accent)}
+  .intent-note{background:var(--surface-2);border:1px solid var(--accent);color:var(--text);
+    border-radius:8px;padding:12px 14px;font-size:.93rem}
   /* Wide tables scroll inside their own box on narrow screens. */
   .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .tscroll table{min-width:560px}
   .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
   .row .grow{flex:1;min-width:220px}
   label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:6px}
-  input{width:100%;padding:11px 14px;border-radius:9px;border:1px solid var(--line2);
-    background:var(--bg2);color:var(--text);font-size:.98rem}
-  input:focus{outline:2px solid var(--emerald);outline-offset:1px;border-color:var(--emerald)}
-  textarea,select{width:100%;padding:11px 14px;border-radius:9px;border:1px solid var(--line2);
-    background:var(--bg2);color:var(--text);font-size:.98rem;font-family:inherit}
-  textarea:focus,select:focus{outline:2px solid var(--emerald);outline-offset:1px;border-color:var(--emerald)}
-  .diff{background:rgba(2,6,23,.78);border:1px solid var(--line);border-radius:9px;padding:12px 14px;
-    overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.5;white-space:pre;margin:8px 0}
-  .diff .add{color:#34d399;background:rgba(52,211,153,.1);display:block}
-  .diff .del{color:#fb7185;background:rgba(251,113,133,.1);display:block}
-  .diff .hunk{color:#7dd3fc;display:block}
-  .diff .meta{color:var(--faint);display:block}
-  .diff .ctx{display:block;color:var(--muted)}
+  input{width:100%;padding:10px 13px;border-radius:8px;border:1px solid var(--border);
+    background:var(--input-bg);color:var(--text);font-size:.98rem;font-family:inherit}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  textarea,select{width:100%;padding:10px 13px;border-radius:8px;border:1px solid var(--border);
+    background:var(--input-bg);color:var(--text);font-size:.98rem;font-family:inherit}
+  textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  /* Code surfaces stay deep-navy in both themes, so diff colours are fixed. */
+  .diff{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;
+    overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.5;white-space:pre;margin:8px 0;color:#C7D5EA}
+  .diff .add{color:#34D399;background:rgba(52,211,153,.1);display:block}
+  .diff .del{color:#FB7185;background:rgba(251,113,133,.1);display:block}
+  .diff .hunk{color:#7DD3FC;display:block}
+  .diff .meta{color:#74809C;display:block}
+  .diff .ctx{display:block;color:#A8B4C7}
   .badge-priv{border:1px solid var(--warn);color:var(--warn);border-radius:99px;
     padding:0 8px;font-size:.72rem;font-family:var(--mono)}
   .badge-pub{border:1px solid var(--line2);color:var(--muted);border-radius:99px;
     padding:0 8px;font-size:.72rem;font-family:var(--mono)}
-  .buildlog{background:rgba(2,6,23,.78);border:1px solid var(--line);border-radius:9px;padding:12px 14px;
+  .buildlog{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;
     overflow:auto;max-height:260px;font-family:var(--mono);font-size:.78rem;white-space:pre-wrap;
-    color:var(--muted);margin-top:8px}
+    color:#A8B4C7;margin-top:8px}
   #gpay-button{min-height:48px;margin-top:10px}
-  .msg{display:none;border-radius:9px;padding:12px 14px;font-size:.92rem;margin-top:16px}
-  .msg.err{display:block;background:var(--err-dim);border:1px solid var(--err);color:#fecaca}
-  .msg.ok{display:block;background:var(--green-dim);border:1px solid var(--green);color:#a7f3d0}
-  pre.snippet{background:rgba(2,6,23,.78);border:1px solid var(--line);border-radius:9px;
+  .msg{display:none;border-radius:8px;padding:12px 14px;font-size:.92rem;margin-top:16px}
+  .msg.err{display:block;background:var(--err-bg);border:1px solid var(--err);color:var(--err-text)}
+  .msg.ok{display:block;background:var(--ok-bg);border:1px solid var(--ok);color:var(--ok)}
+  pre.snippet{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;
     padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;
-    color:var(--emerald2);margin:10px 0;white-space:pre}
-  .danger-zone{border:1px solid var(--err);border-radius:var(--radius);padding:24px}
-  .empty{color:var(--muted);background:var(--panel);border:1px dashed var(--line2);
+    color:#7DD3FC;margin:10px 0;white-space:pre}
+  .danger-zone{border:1px solid var(--err);border-radius:var(--radius);padding:24px;background:var(--surface)}
+  .empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line2);
     border-radius:var(--radius);padding:22px}
-  .newkey{display:none;background:rgba(3,7,24,.62);border:1px solid var(--emerald);border-radius:var(--radius);
+  .newkey{display:none;background:var(--surface-2);border:1px solid var(--accent);border-radius:var(--radius);
     padding:18px;margin-top:18px;font-family:var(--mono);font-size:.9rem;word-break:break-all}
   .newkey.show{display:block}
   .newkey b{color:var(--warn)}
   .revoked{color:var(--faint);text-decoration:line-through}
-  .status-live{color:var(--green);font-weight:600}
-  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+  .status-live{color:var(--ok);font-weight:600}
+  footer{border-top:1px solid var(--border);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+  .ws-banner{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:20px 24px}
+  .ws-banner h2{margin-bottom:4px}
+  .ws-banner p{color:var(--muted);font-size:.95rem;max-width:640px}
 
-  /* ---------- Aurora glass panels + Phase 1 plan/approval ---------- */
-  .card,.stat,.danger-zone,.empty{backdrop-filter:blur(18px);box-shadow:var(--shadow)}
-  table{backdrop-filter:blur(18px);box-shadow:var(--shadow)}
-  #pt-plan{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:16px;
-    background:linear-gradient(145deg,rgba(124,58,237,.08),rgba(255,255,255,.04));
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+  /* ---------- Phase 1 plan/approval panel ---------- */
+  #pt-plan{margin-top:14px;border:1px solid var(--border);border-radius:var(--radius);padding:16px;
+    background:var(--surface-2)}
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
 </style>
 </head>
 <body>
 
 <header>
   <div class="wrap nav">
-    <a class="brand" href="index.html"><img src="assets/logo-symbol-dark.svg" alt="" width="24" height="24" style="vertical-align:-5px;margin-right:8px">aether<span>mind</span><span class="dot">_</span></a>
+    <a class="brand" href="index.html" aria-label="AetherMind home">
+      <img class="brand-sym sym-dark" src="assets/logo-symbol-dark.svg" alt="" width="29" height="29">
+      <img class="brand-sym sym-light" src="assets/logo-symbol-light.svg" alt="" width="29" height="29">
+      <span class="wm">Aether<span class="thin">Mind</span></span>
+    </a>
     <nav>
+      <a href="workspace.html">Workspace</a>
       <a href="index.html#pricing">Pricing</a>
       <a href="https://aethermind-api-5xm2.onrender.com/docs">API docs</a>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch colour theme" aria-pressed="false">
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span id="themeLabel">Dark</span>
+      </button>
       <button class="btn small" id="logout" type="button">Log out</button>
     </nav>
   </div>
@@ -146,6 +195,18 @@
       <span class="pill" id="who-tier" hidden></span></p>
 
     <div class="msg" id="page-msg" role="alert"></div>
+
+    <section>
+      <div class="ws-banner">
+        <div>
+          <h2>Engineering workspace</h2>
+          <p>Projects, Project DNA, architecture intelligence, checkpoints and the full
+            plan &rarr; approve &rarr; execute &rarr; verify task lifecycle &mdash; with every
+            operation on the record in the event timeline.</p>
+        </div>
+        <a class="btn primary" href="workspace.html">Open the workspace</a>
+      </div>
+    </section>
 
     <section>
       <h2>Usage this month <span class="mono" id="usage-period" style="color:var(--faint);font-size:.85rem"></span></h2>
@@ -1990,6 +2051,29 @@
   loadBilling();
   load2fa();
   ptLoadProjects().then(ptLoadTasks);
+</script>
+
+<script>
+/* Theme switch — persists the choice; the pre-paint bootstrap in <head>
+   restores it (or the OS preference) on the next visit without a flash. */
+(function(){
+  var btn = document.getElementById('themeToggle');
+  if (!btn) return;
+  var label = document.getElementById('themeLabel');
+  function sync(){
+    var t = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+    btn.setAttribute('aria-label', 'Colour theme: ' + t + '. Switch to ' + (t === 'light' ? 'dark' : 'light') + '.');
+    if (label) label.textContent = t === 'light' ? 'Light' : 'Dark';
+  }
+  btn.addEventListener('click', function(){
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('am-theme', next); } catch (e) {}
+    sync();
+  });
+  sync();
+})();
 </script>
 
 </body>
