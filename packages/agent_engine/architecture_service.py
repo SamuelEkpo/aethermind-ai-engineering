@@ -177,9 +177,18 @@ def run_scan(
     best-effort follow-ups: a failure in either is logged but can
     never flip a scan whose snapshot is already served to
     ``failed`` (the pre-fix lifecycle did exactly that, and the
-    failure update also dropped ``snapshot_id``)."""
+    failure update also dropped ``snapshot_id``). The failure path
+    additionally recovers from caller-side DB timeouts: the
+    persistence backend's per-call timeout raises on the caller
+    while the write commits on the backend loop, so a snapshot
+    that exists under this scan's pre-generated id means the scan
+    succeeded, whatever the bundle call reported."""
     store.update_architecture_job(job_id, {"status": "running", "error": None})
     snapshot: ArchitectureSnapshotRecord | None = None
+    # Generated up front so the failure path can check whether this
+    # scan's snapshot landed even when the bundle call itself raised
+    # (see the recovery in the except block below).
+    snapshot_id = str(uuid.uuid4())
     try:
         previous_snapshot = store.get_latest_architecture_snapshot(
             owner_user_id, project.id, link.id
@@ -191,7 +200,6 @@ def run_scan(
         )
         outcome = scan_repository(repo.root, previous=previous)
         now = _now_iso()
-        snapshot_id = str(uuid.uuid4())
         snapshot_values: dict[str, Any] = {
             "id": snapshot_id,
             "project_id": project.id,
@@ -257,28 +265,76 @@ def run_scan(
             {"status": "completed", "snapshot_id": snapshot.id, "error": None},
         )
     except Exception as exc:  # noqa: BLE001 - the job row carries the failure
-        log.warning(
-            "architecture_scan_failed",
-            project_id=project.id,
-            job_id=job_id,
-            error=repr(exc),
-        )
-        failure: dict[str, Any] = {"status": "failed", "error": _error_text(exc)}
-        if snapshot is not None:
-            # The snapshot bundle landed before the failure (e.g. the
-            # completion update itself failed): record which snapshot
-            # the scan produced rather than leaving NULL.
-            failure["snapshot_id"] = snapshot.id
-        try:
-            store.update_architecture_job(job_id, failure)
-        except Exception:  # noqa: BLE001 - never mask the real scan error
+        # Caller-side timeout recovery: the persistence backend
+        # bounds each DB call with a timeout on the CALLER's side
+        # (PersistenceBackend._call), but the coroutine keeps
+        # running on the backend loop and commits anyway. A slow
+        # bundle therefore raises TimeoutError here — an exception
+        # whose str() is empty, which is exactly how the 2026-12-09
+        # sweep found jobs "failed" with an empty error and NULL
+        # snapshot_id while their snapshot was already served. If
+        # this scan's snapshot row exists, the scan SUCCEEDED:
+        # finalise the job as completed and carry on.
+        recovered: ArchitectureSnapshotRecord | None = None
+        for _attempt in range(2):
+            try:
+                recovered = store.get_architecture_snapshot(
+                    owner_user_id, snapshot_id
+                )
+                break
+            except Exception:  # noqa: BLE001 - DB still slow; retry once
+                recovered = None
+        if recovered is not None:
+            snapshot = recovered
             log.warning(
-                "architecture_scan_failure_unrecorded",
+                "architecture_scan_recovered_after_error",
+                project_id=project.id,
+                job_id=job_id,
+                snapshot_id=snapshot.id,
+                error=repr(exc),
+            )
+            try:
+                store.update_architecture_job(
+                    job_id,
+                    {
+                        "status": "completed",
+                        "snapshot_id": snapshot.id,
+                        "error": None,
+                    },
+                )
+            except Exception:  # noqa: BLE001 - snapshot stands regardless
+                log.warning(
+                    "architecture_scan_completion_unrecorded",
+                    project_id=project.id,
+                    job_id=job_id,
+                    snapshot_id=snapshot.id,
+                )
+        else:
+            log.warning(
+                "architecture_scan_failed",
                 project_id=project.id,
                 job_id=job_id,
                 error=repr(exc),
             )
-        return None
+            failure: dict[str, Any] = {
+                "status": "failed",
+                "error": _error_text(exc),
+            }
+            if snapshot is not None:
+                # The snapshot bundle landed before the failure (e.g.
+                # the completion update itself failed): record which
+                # snapshot the scan produced rather than leaving NULL.
+                failure["snapshot_id"] = snapshot.id
+            try:
+                store.update_architecture_job(job_id, failure)
+            except Exception:  # noqa: BLE001 - never mask the real scan error
+                log.warning(
+                    "architecture_scan_failure_unrecorded",
+                    project_id=project.id,
+                    job_id=job_id,
+                    error=repr(exc),
+                )
+            return None
     # Post-completion steps are best-effort: neither may touch the
     # job's terminal state now that the snapshot is served.
     try:

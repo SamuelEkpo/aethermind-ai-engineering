@@ -314,6 +314,37 @@ def test_scan_job_completed_despite_post_scan_failure(
     assert view["snapshot"]["id"] == job["snapshot_id"]
 
 
+def test_scan_job_recovers_from_caller_side_timeout(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (item 10, live root cause): the persistence
+    backend bounds DB calls with a caller-side timeout — the write
+    commits on the backend loop while the caller sees TimeoutError
+    (whose str() is empty). The bundle call is simulated that way:
+    it persists the snapshot, then raises. The job must still end
+    ``completed`` with the snapshot_id, not failed/empty/NULL."""
+    from apps.api.core.task_store import TaskStore
+
+    original = TaskStore.create_architecture_snapshot_bundle
+
+    def _commit_then_timeout(self: Any, **kwargs: Any) -> Any:
+        original(self, **kwargs)
+        raise TimeoutError()
+
+    monkeypatch.setattr(
+        TaskStore, "create_architecture_snapshot_bundle", _commit_then_timeout
+    )
+    key = _user_key(api_client, "timeoutscan@example.com")
+    project_id, _link_id = _setup_project(api_client, key)
+    job = _scan(api_client, key, project_id)
+    assert job["status"] == "completed", job
+    assert job["snapshot_id"]
+    view = api_client.get(
+        f"/v1/projects/{project_id}/architecture", headers=_h(key)
+    ).json()
+    assert view["snapshot"]["id"] == job["snapshot_id"]
+
+
 def test_scan_job_failure_records_real_error(
     api_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
