@@ -102,9 +102,16 @@ separate research track and is not what powers the product today.
 
 IN DEVELOPMENT (exists in part, not finished)
 - Adaptive model routing and per-provider direct adapters
+- Specialist Agents: the framework is built and deployed —
+  built-in Testing, Documentation, Code Review, Debugging and
+  Security Review profiles with strict tool subsets, task
+  assignments with scope notes in the workspace, specialist-scoped
+  planning, and executor enforcement that refuses out-of-subset
+  actions even under a granted approval. It is NOT yet verified
+  end-to-end live: task planning is currently failing at the model
+  step, so do not present specialist planning as working today.
 
 PLANNED — NOT AVAILABLE, do not present as available
-- Specialist Agents (coordinated specialist roles)
 - Engineering Lab, SDK & Plugin Ecosystem, Voice Engineering,
   team collaboration features
 
