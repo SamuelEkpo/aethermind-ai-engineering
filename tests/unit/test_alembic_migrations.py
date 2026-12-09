@@ -35,6 +35,8 @@ EXPECTED_TABLES = {
     "architecture_jobs",
     # 0010 Change Impact Analysis (Rev 2.0 Capability 5)
     "impact_reports",
+    # 0011 Visual Testing Intelligence (Rev 2.0 Capability 6)
+    "visual_test_runs",
 }
 
 

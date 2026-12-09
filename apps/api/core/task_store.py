@@ -37,6 +37,7 @@ import structlog
 from sqlalchemy import (
     BigInteger,
     Column,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -572,6 +573,42 @@ impact_reports_table = Table(
     Column("created_at", String(40), nullable=False),
 )
 
+visual_test_runs_table = Table(
+    "visual_test_runs",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    # task / test-run links are value references (the audit_events
+    # rule): a visual run is verification evidence and must survive
+    # deletion of the task it was attached to.
+    Column("task_id", String(36), nullable=True, index=True),
+    Column("test_run_id", String(36), nullable=True),
+    Column("target_url", Text, nullable=False),
+    Column("viewport", String(16), nullable=False),
+    Column("viewport_width", Integer, nullable=False),
+    Column("viewport_height", Integer, nullable=False),
+    # running | captured | passed | failed | unavailable | error
+    Column("status", String(16), nullable=False, default="running"),
+    Column("is_baseline", Integer, nullable=False, default=0),
+    Column("baseline_run_id", String(36), nullable=True),
+    Column("diff_ratio", Float, nullable=True),
+    Column("threshold", Float, nullable=False, default=0.01),
+    # Artifact refs relative to <workspace_root>/visual_artifacts/;
+    # metadata lives here, PNG bytes live on disk (checkpoint pattern).
+    Column("capture_path", Text, nullable=True),
+    Column("diff_path", Text, nullable=True),
+    Column("error", Text, nullable=True),
+    Column("created_at", String(40), nullable=False),
+    Column("finished_at", String(40), nullable=True),
+)
+
 audit_events_table = Table(
     "audit_events",
     _metadata,
@@ -904,6 +941,29 @@ class ImpactReportRecord:
 
 
 @dataclass(frozen=True)
+class VisualTestRunRecord:
+    id: str
+    project_id: str
+    owner_user_id: str
+    task_id: str | None
+    test_run_id: str | None
+    target_url: str
+    viewport: str
+    viewport_width: int
+    viewport_height: int
+    status: str
+    is_baseline: int
+    baseline_run_id: str | None
+    diff_ratio: float | None
+    threshold: float
+    capture_path: str | None
+    diff_path: str | None
+    error: str | None
+    created_at: str
+    finished_at: str | None
+
+
+@dataclass(frozen=True)
 class MemoryRecord:
     id: str
     project_id: str
@@ -1031,6 +1091,7 @@ _TABLES: dict[str, Table] = {
     "dependency_edges": dependency_edges_table,
     "architecture_jobs": architecture_jobs_table,
     "impact_reports": impact_reports_table,
+    "visual_test_runs": visual_test_runs_table,
     "audit_events": audit_events_table,
     "idempotency_keys": idempotency_keys_table,
 }
@@ -2391,6 +2452,101 @@ class TaskStore:
             "impact_reports", where, order_by="created_at", desc=True, limit=1
         )
         return _record(ImpactReportRecord, rows[0]) if rows else None
+
+    # -- visual test runs (Rev 2.0 Capability 6, T11) ---------------------
+
+    def create_visual_run(self, values: dict[str, Any]) -> VisualTestRunRecord:
+        return _record(VisualTestRunRecord, self._insert("visual_test_runs", values))
+
+    def get_visual_run(
+        self, owner_user_id: str, run_id: str
+    ) -> VisualTestRunRecord | None:
+        row = self._row(
+            "visual_test_runs", {"id": run_id, "owner_user_id": owner_user_id}
+        )
+        return _record(VisualTestRunRecord, row) if row else None
+
+    def list_visual_runs(
+        self,
+        owner_user_id: str,
+        project_id: str,
+        *,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[VisualTestRunRecord], int]:
+        where = {"owner_user_id": owner_user_id, "project_id": project_id}
+        total = self._count("visual_test_runs", where)
+        rows = self._rows(
+            "visual_test_runs",
+            where,
+            order_by="created_at",
+            desc=True,
+            limit=limit,
+            offset=offset,
+        )
+        return [_record(VisualTestRunRecord, r) for r in rows], total
+
+    def update_visual_run(
+        self, owner_user_id: str, run_id: str, values: dict[str, Any]
+    ) -> None:
+        self._update(
+            "visual_test_runs", {"id": run_id, "owner_user_id": owner_user_id}, values
+        )
+
+    def get_visual_baseline(
+        self,
+        owner_user_id: str,
+        project_id: str,
+        *,
+        target_url: str,
+        viewport: str,
+    ) -> VisualTestRunRecord | None:
+        rows = self._rows(
+            "visual_test_runs",
+            {
+                "owner_user_id": owner_user_id,
+                "project_id": project_id,
+                "target_url": target_url,
+                "viewport": viewport,
+                "is_baseline": 1,
+            },
+            order_by="created_at",
+            desc=True,
+            limit=1,
+        )
+        return _record(VisualTestRunRecord, rows[0]) if rows else None
+
+    def set_visual_baseline(
+        self, owner_user_id: str, run: VisualTestRunRecord
+    ) -> VisualTestRunRecord:
+        """Designate ``run`` as the baseline for its (project, target,
+        viewport): any previous baseline for that triple is cleared in
+        the same operation."""
+        siblings = self._rows(
+            "visual_test_runs",
+            {
+                "owner_user_id": owner_user_id,
+                "project_id": run.project_id,
+                "target_url": run.target_url,
+                "viewport": run.viewport,
+                "is_baseline": 1,
+            },
+        )
+        for sibling in siblings:
+            if sibling["id"] != run.id:
+                self._update(
+                    "visual_test_runs",
+                    {"id": sibling["id"], "owner_user_id": owner_user_id},
+                    {"is_baseline": 0},
+                )
+        self._update(
+            "visual_test_runs",
+            {"id": run.id, "owner_user_id": owner_user_id},
+            {"is_baseline": 1},
+        )
+        updated = self.get_visual_run(owner_user_id, run.id)
+        assert updated is not None
+        return updated
 
     def get_memory_record(
         self, owner_user_id: str, project_id: str, category: str

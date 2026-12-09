@@ -254,6 +254,10 @@
             <h3>Repository &amp; index status</h3>
             <div id="ws-repos"><p class="muted small">No project selected.</p></div>
           </div>
+          <div class="card">
+            <h3>Visual Testing</h3>
+            <div id="ws-visual"><p class="muted small">Select a project to run screenshot comparisons.</p></div>
+          </div>
         </section>
 
         <section id="tab-tasks" role="tabpanel" aria-labelledby="tabbtn-tasks" hidden>
@@ -582,6 +586,7 @@
       wsRenderRepos(body.data || []);
       wsLoadDna();
       wsLoadArchitecture();
+      wsLoadVisual();
     }).catch(function (e) { wsMsg(detailOf(e, "Could not load repositories."), "err"); });
   }
 
@@ -819,6 +824,120 @@
           ' <span class="muted">' + escapeHtml(sym.kind || "") + (where ? " · " + escapeHtml(where) : "") + "</span></div>";
       }).join("");
     }).catch(function (e) { out.innerHTML = '<p class="muted small">' + escapeHtml(detailOf(e, "Symbol search failed.")) + "</p>"; });
+  }
+
+  // ------------------------------------------------------------------
+  // Visual Testing (T11) — screenshot runs against a target URL,
+  // diffed against the designated baseline for target + viewport.
+  // Statuses are the API's honest ones: captured (no baseline yet),
+  // passed / failed (a real diff), unavailable (no browser on the
+  // host), error. Artifact images are fetched with the session JWT
+  // and shown via object URLs.
+  // ------------------------------------------------------------------
+  function wsVisualImg(runId, kind, img) {
+    fetch(API + "/v1/projects/" + wsState.projectId + "/visual-tests/" + runId + "/artifacts/" + kind, {
+      headers: { "Authorization": "Bearer " + token }
+    }).then(function (res) { return res.ok ? res.blob() : null; }).then(function (blob) {
+      if (blob) img.src = URL.createObjectURL(blob);
+    }).catch(function () { /* image stays empty; run row still stands */ });
+  }
+
+  function wsRenderVisual(runs) {
+    var node = el("ws-visual");
+    if (!node) return;
+    var html = '<div class="row" style="align-items:stretch">' +
+      '<input id="ws-visual-url" class="grow" type="url" placeholder="https://example.com" style="min-width:180px">' +
+      '<select id="ws-visual-viewport" style="min-width:130px">' +
+      '<option value="desktop">Desktop 1280×800</option>' +
+      '<option value="laptop">Laptop 1440×900</option>' +
+      '<option value="tablet">Tablet 768×1024</option>' +
+      '<option value="mobile">Mobile 390×844</option></select>' +
+      '<button class="btn" type="button" id="ws-visual-run">Run visual test</button></div>' +
+      '<div id="ws-visual-msg" class="msg" role="alert"></div>' +
+      '<div id="ws-visual-list" style="margin-top:8px">';
+    if (!runs.length) {
+      html += '<p class="muted small">No visual runs yet. The first run for a target becomes its reference once you set it as baseline; later runs diff against it.</p>';
+    }
+    runs.forEach(function (r) {
+      var pct = r.diff_ratio === null || r.diff_ratio === undefined ? "—" : (r.diff_ratio * 100).toFixed(2) + "%";
+      var badge = r.status === "passed" ? "b-ok" : r.status === "failed" ? "b-err" : "b-plan";
+      html += '<div class="mono" style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border)">' +
+        '<span class="badge ' + badge + '">' + escapeHtml(r.status) + "</span> " +
+        (r.is_baseline ? '<span class="badge b-ok">baseline</span> ' : "") +
+        escapeHtml(r.target_url) + ' <span class="muted">' + escapeHtml(r.viewport) +
+        " · diff " + pct + " · " + escapeHtml((r.created_at || "").slice(0, 19).replace("T", " ")) + "</span>" +
+        (r.error ? '<div class="muted">' + escapeHtml(r.error) + "</div>" : "") +
+        '<div style="margin-top:4px">' +
+        (r.has_capture ? '<button class="btn" type="button" data-ws-visual-view="' + r.id + '">View images</button> ' : "") +
+        (!r.is_baseline && r.has_capture ? '<button class="btn" type="button" data-ws-visual-baseline="' + r.id + '">Set as baseline</button>' : "") +
+        "</div>" +
+        '<div id="ws-visual-view-' + r.id + '"></div></div>';
+    });
+    html += "</div>";
+    node.innerHTML = html;
+    var runBtn = el("ws-visual-run");
+    if (runBtn) runBtn.addEventListener("click", wsRunVisual);
+    node.querySelectorAll("[data-ws-visual-baseline]").forEach(function (b) {
+      b.addEventListener("click", function () { wsVisualSetBaseline(b.getAttribute("data-ws-visual-baseline")); });
+    });
+    node.querySelectorAll("[data-ws-visual-view]").forEach(function (b) {
+      b.addEventListener("click", function () { wsVisualView(b.getAttribute("data-ws-visual-view"), runs); });
+    });
+  }
+
+  function wsVisualView(runId, runs) {
+    var box = el("ws-visual-view-" + runId);
+    if (!box) return;
+    var run = runs.filter(function (r) { return r.id === runId; })[0];
+    if (!run) return;
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    var kinds = [["capture", "Capture"]];
+    if (run.baseline_run_id || run.is_baseline) kinds.push(["baseline", "Baseline"]);
+    if (run.has_diff) kinds.push(["diff", "Diff (changes in red)"]);
+    box.innerHTML = kinds.map(function (k) {
+      return '<div style="margin-top:8px"><p class="muted small">' + k[1] + '</p>' +
+        '<img alt="' + k[1] + '" style="max-width:100%;border:1px solid var(--border);border-radius:6px" data-kind="' + k[0] + '"></div>';
+    }).join("");
+    box.querySelectorAll("img").forEach(function (img) {
+      wsVisualImg(runId, img.getAttribute("data-kind"), img);
+    });
+  }
+
+  function wsLoadVisual() {
+    var node = el("ws-visual");
+    if (!node || !wsState.projectId) return Promise.resolve();
+    return wsApi("/v1/projects/" + wsState.projectId + "/visual-tests?limit=20").then(function (body) {
+      wsRenderVisual(body.data || []);
+    }).catch(function () {
+      node.innerHTML = '<p class="muted small">Visual Testing is not available for this project yet.</p>';
+    });
+  }
+
+  function wsRunVisual() {
+    var url = el("ws-visual-url").value.trim();
+    var msg = el("ws-visual-msg");
+    if (!url) { msg.textContent = "Enter a target URL first."; msg.className = "msg err"; return; }
+    msg.textContent = "Capturing… (the browser run can take up to ~45s)";
+    msg.className = "msg";
+    wsApi("/v1/projects/" + wsState.projectId + "/visual-tests", {
+      method: "POST",
+      body: JSON.stringify({ target_url: url, viewport: el("ws-visual-viewport").value })
+    }).then(function (run) {
+      wsMsg("Visual run finished: " + run.status + ".", run.status === "failed" ? "err" : "ok");
+      wsLoadVisual();
+    }).catch(function (e) {
+      msg.textContent = detailOf(e, "Visual run failed.");
+      msg.className = "msg err";
+    });
+  }
+
+  function wsVisualSetBaseline(runId) {
+    wsApi("/v1/projects/" + wsState.projectId + "/visual-tests/" + runId + "/set-baseline", {
+      method: "POST", body: JSON.stringify({})
+    }).then(function () {
+      wsMsg("Baseline updated.", "ok");
+      wsLoadVisual();
+    }).catch(function (e) { wsMsg(detailOf(e, "Could not set the baseline."), "err"); });
   }
 
   function wsLoadArchitecture() {

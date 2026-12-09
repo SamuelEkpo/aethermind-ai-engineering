@@ -819,6 +819,190 @@ async def analyze_project_impact(
     return JSONResponse(status_code=201, content=_impact_view(record))
 
 
+class VisualTestCreate(BaseModel):
+    target_url: str = Field(..., min_length=8, max_length=2048)
+    viewport: str = Field(default="desktop", max_length=16)
+    width: int | None = Field(default=None, ge=320, le=3840)
+    height: int | None = Field(default=None, ge=240, le=2160)
+    threshold: float = Field(default=0.01, ge=0.0, le=1.0)
+    task_id: str | None = Field(default=None, max_length=64)
+    test_run_id: str | None = Field(default=None, max_length=64)
+    baseline_run_id: str | None = Field(default=None, max_length=64)
+
+
+def _visual_view(record: Any) -> dict[str, Any]:
+    return {
+        "id": record.id,
+        "project_id": record.project_id,
+        "task_id": record.task_id,
+        "test_run_id": record.test_run_id,
+        "target_url": record.target_url,
+        "viewport": record.viewport,
+        "viewport_width": record.viewport_width,
+        "viewport_height": record.viewport_height,
+        "status": record.status,
+        "is_baseline": bool(record.is_baseline),
+        "baseline_run_id": record.baseline_run_id,
+        "diff_ratio": record.diff_ratio,
+        "threshold": record.threshold,
+        "has_capture": record.capture_path is not None,
+        "has_diff": record.diff_path is not None,
+        "error": record.error,
+        "created_at": record.created_at,
+        "finished_at": record.finished_at,
+    }
+
+
+def _visual_run_or_404(request: Request, project_id: str, run_id: str) -> Any:
+    """Resolve (owner, store, run) or the error response to return."""
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    if store.get_project(owner.id, project_id) is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    run = store.get_visual_run(owner.id, run_id)
+    if run is None or run.project_id != project_id:
+        return tc.error(404, "visual_run_not_found", "Visual test run not found.")
+    return owner, store, run
+
+
+@router.post("/v1/projects/{project_id}/visual-tests", status_code=201)
+async def create_visual_test(
+    request: Request, project_id: str, body: VisualTestCreate
+) -> Any:
+    """Visual Testing Intelligence (Rev 2.0 Capability 6, T11): capture
+    a screenshot of a target URL for this project and, when a baseline
+    exists for the same target+viewport, diff against it. The capture
+    is synchronous and bounded by the browser harness timeout; a host
+    without a browser records an honest ``unavailable`` run."""
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    project = store.get_project(owner.id, project_id)
+    if project is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    if body.task_id is not None:
+        task = store.get_task(owner.id, body.task_id)
+        if task is None or task.project_id != project_id:
+            return tc.error(404, "task_not_found", "Task not found.")
+    if body.baseline_run_id is not None:
+        baseline = store.get_visual_run(owner.id, body.baseline_run_id)
+        if baseline is None or baseline.project_id != project_id:
+            return tc.error(404, "visual_run_not_found", "Baseline run not found.")
+    from apps.api.core import browser_harness, visual_service
+
+    if body.viewport not in visual_service.VIEWPORTS:
+        return tc.error(
+            422,
+            "visual_viewport_invalid",
+            f"viewport must be one of: {', '.join(sorted(visual_service.VIEWPORTS))}.",
+        )
+    width, height = visual_service.VIEWPORTS[body.viewport]
+    if body.width is not None:
+        width = body.width
+    if body.height is not None:
+        height = body.height
+    try:
+        record = visual_service.run_visual_test(
+            store,
+            owner_user_id=owner.id,
+            project_id=project_id,
+            target_url=body.target_url.strip(),
+            viewport=body.viewport,
+            width=width,
+            height=height,
+            threshold=body.threshold,
+            workspace_root=settings.customer_workspace_root,
+            task_id=body.task_id,
+            test_run_id=body.test_run_id,
+            baseline_run_id=body.baseline_run_id,
+        )
+    except browser_harness.VisualTargetError as exc:
+        return tc.error(422, "visual_target_blocked", str(exc))
+    return JSONResponse(status_code=201, content=_visual_view(record))
+
+
+@router.get("/v1/projects/{project_id}/visual-tests")
+async def list_visual_tests(request: Request, project_id: str) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    if store.get_project(owner.id, project_id) is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    limit, offset = tc.pagination(request)
+    runs, total = store.list_visual_runs(owner.id, project_id, limit=limit, offset=offset)
+    return tc.envelope([_visual_view(r) for r in runs], total, limit, offset)
+
+
+@router.get("/v1/projects/{project_id}/visual-tests/{run_id}")
+async def get_visual_test(request: Request, project_id: str, run_id: str) -> Any:
+    resolved = _visual_run_or_404(request, project_id, run_id)
+    if isinstance(resolved, JSONResponse):
+        return resolved
+    _owner, _store, run = resolved
+    return _visual_view(run)
+
+
+@router.post("/v1/projects/{project_id}/visual-tests/{run_id}/set-baseline")
+async def set_visual_baseline(request: Request, project_id: str, run_id: str) -> Any:
+    """Designate a captured run as the baseline for its
+    (project, target, viewport); later runs diff against it."""
+    resolved = _visual_run_or_404(request, project_id, run_id)
+    if isinstance(resolved, JSONResponse):
+        return resolved
+    owner, store, run = resolved
+    if run.capture_path is None:
+        return tc.error(
+            409,
+            "visual_run_not_captured",
+            "Only a run with a stored capture can become the baseline.",
+        )
+    updated = store.set_visual_baseline(owner.id, run)
+    return _visual_view(updated)
+
+
+@router.get("/v1/projects/{project_id}/visual-tests/{run_id}/artifacts/{kind}")
+async def get_visual_artifact(
+    request: Request, project_id: str, run_id: str, kind: str
+) -> Any:
+    """Serve a run's PNG artifacts (capture | diff | baseline) to the
+    run's owner only — ownership failure is a 404, as everywhere."""
+    resolved = _visual_run_or_404(request, project_id, run_id)
+    if isinstance(resolved, JSONResponse):
+        return resolved
+    owner, store, run = resolved
+    from fastapi.responses import FileResponse
+
+    from apps.api.core import visual_service
+
+    relative: str | None = None
+    if kind == "capture":
+        relative = run.capture_path
+    elif kind == "diff":
+        relative = run.diff_path
+    elif kind == "baseline":
+        if run.baseline_run_id:
+            baseline = store.get_visual_run(owner.id, run.baseline_run_id)
+            relative = baseline.capture_path if baseline else None
+        if relative is None and run.is_baseline:
+            relative = run.capture_path
+    if relative is None:
+        return tc.error(404, "visual_artifact_not_found", "Artifact not found.")
+    path = visual_service.artifact_path(settings.customer_workspace_root, relative)
+    if path is None or not path.is_file():
+        return tc.error(404, "visual_artifact_not_found", "Artifact not found.")
+    return FileResponse(path, media_type="image/png")
+
+
 @router.post("/v1/sessions", status_code=201)
 async def create_session(request: Request, body: SessionCreate) -> Any:
     owner = tc.resolve_owner(request)

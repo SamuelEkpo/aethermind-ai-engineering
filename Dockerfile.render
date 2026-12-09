@@ -23,8 +23,13 @@ WORKDIR /app
 
 # System deps needed by common ML/runtime libs (kept minimal for the API image;
 # the training image is separate and heavier — see training/ for GPU workflows).
+# `chromium` + `fonts-liberation` are for Visual Testing Intelligence
+# (T11): the browser harness drives the distro Chromium in one-shot
+# --screenshot mode. This adds roughly 350 MB to the image and some
+# build time; without it visual runs honestly record `unavailable`.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential curl git \
+       chromium fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml README.md ./
