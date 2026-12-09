@@ -286,6 +286,12 @@
               Debug tasks reproduce the error first — a fix is applied only if the error reproduces.</p>
             <label for="ws-task-desc" style="margin-top:10px">Task description</label>
             <textarea id="ws-task-desc" rows="3" maxlength="4000" placeholder="Describe the change you want planned…"></textarea>
+            <div class="row" style="margin-top:8px">
+              <button class="btn" id="ws-voice-record" type="button">● Record voice task</button>
+              <label class="btn" for="ws-voice-file" style="cursor:pointer">Upload audio</label>
+              <input id="ws-voice-file" type="file" accept="audio/*" hidden>
+              <small class="muted" id="ws-voice-status">Voice: checking availability…</small>
+            </div>
             <div class="row" style="margin-top:10px">
               <button class="btn btn-primary" id="ws-task-create" type="button">Create task &amp; generate plan</button>
               <small class="muted">Planning runs in the background — this view polls for the plan.</small>
@@ -1265,6 +1271,92 @@
       wsLoadPlugins();
     }).catch(function (e) { wsMsg(detailOf(e, "Delete failed."), "err"); });
   }
+
+  // ------------------------------------------------------------------
+  // Voice Engineering — record or upload audio; the transcript
+  // fills the task description for review before anything is
+  // created (voice enters the same controlled lifecycle as typing;
+  // it never creates or approves anything by itself). Availability
+  // is the server's honest status: without a configured
+  // transcription provider the controls explain that instead of
+  // pretending to listen.
+  // ------------------------------------------------------------------
+  var wsVoiceRecorder = null;
+  var wsVoiceChunks = [];
+
+  function wsVoiceSetStatus(text) {
+    var node = el("ws-voice-status");
+    if (node) node.textContent = text;
+  }
+
+  function wsLoadVoiceStatus() {
+    if (!el("ws-voice-status")) return;
+    wsApi("/v1/voice/status").then(function (s) {
+      if (s.available) {
+        wsVoiceSetStatus("Voice: available (" + s.provider + " · " + s.model + "). Record or upload, review the transcript, then create the task.");
+      } else {
+        wsVoiceSetStatus("Voice: not configured on this deployment yet — transcription activates when a provider key is set. Typing works as always.");
+      }
+    }).catch(function () { wsVoiceSetStatus("Voice: status unavailable."); });
+  }
+
+  function wsVoiceUpload(blob, filename) {
+    var fd = new FormData();
+    fd.append("file", blob, filename);
+    wsVoiceSetStatus("Transcribing…");
+    fetch(API + "/v1/voice/transcribe", {
+      method: "POST",
+      headers: { "X-API-Key": localStorage.getItem("am_active_key") || "" },
+      body: fd
+    }).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    }).then(function (r) {
+      if (!r.ok) {
+        wsVoiceSetStatus("Voice: " + ((r.data && (r.data.detail || r.data.message)) || "transcription failed."));
+        return;
+      }
+      el("ws-task-desc").value = r.data.text || "";
+      wsVoiceSetStatus("Voice: transcript ready — review it above, then create the task.");
+    }).catch(function () { wsVoiceSetStatus("Voice: transcription request failed."); });
+  }
+
+  (function () {
+    var recordBtn = el("ws-voice-record");
+    var fileInput = el("ws-voice-file");
+    if (fileInput) {
+      fileInput.addEventListener("change", function () {
+        if (fileInput.files && fileInput.files[0]) wsVoiceUpload(fileInput.files[0], fileInput.files[0].name);
+        fileInput.value = "";
+      });
+    }
+    if (recordBtn) {
+      recordBtn.addEventListener("click", function () {
+        if (wsVoiceRecorder && wsVoiceRecorder.state === "recording") {
+          wsVoiceRecorder.stop();
+          recordBtn.textContent = "● Record voice task";
+          return;
+        }
+        if (!navigator.mediaDevices || !window.MediaRecorder) {
+          wsVoiceSetStatus("Voice: this browser cannot record audio — use Upload audio instead.");
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+          wsVoiceChunks = [];
+          wsVoiceRecorder = new MediaRecorder(stream);
+          wsVoiceRecorder.addEventListener("dataavailable", function (e) { if (e.data.size) wsVoiceChunks.push(e.data); });
+          wsVoiceRecorder.addEventListener("stop", function () {
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            var blob = new Blob(wsVoiceChunks, { type: wsVoiceRecorder.mimeType || "audio/webm" });
+            wsVoiceUpload(blob, "voice-task.webm");
+          });
+          wsVoiceRecorder.start();
+          recordBtn.textContent = "■ Stop recording";
+          wsVoiceSetStatus("Voice: recording… click Stop when you finish speaking.");
+        }).catch(function () { wsVoiceSetStatus("Voice: microphone access was refused."); });
+      });
+    }
+    wsLoadVoiceStatus();
+  })();
 
   function wsLoadArchitecture() {
     var node = el("ws-arch");
