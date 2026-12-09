@@ -1,0 +1,282 @@
+"""Architecture scan service (Rev 2.0 Capability 1, T2/T3).
+
+Runs one architecture scan for a project's linked repository and
+persists it as a versioned snapshot: the pure analysis lives in
+:mod:`packages.code_intelligence.architecture`; this module is the
+bridge to the task store — it reconstructs the previous snapshot's
+per-file facts (so the scan can carry unchanged files over without
+re-parsing them), writes the new snapshot + symbol + edge rows as
+one atomic bundle, records the audit event, refreshes Project DNA
+(whose architecture section now reads the graph), and drives the
+DB-backed scan job row (``architecture_jobs``) through its states.
+
+Scans are P0 read-only analysis: they never modify the repository,
+never need an approval, and a failed scan marks the job failed with
+the error — it never fabricates a snapshot.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from typing import Any
+
+import structlog
+from apps.api.core.customer_repos import IngestedRepo
+from apps.api.core.task_store import (
+    ArchitectureSnapshotRecord,
+    ProjectRecord,
+    RepositoryLinkRecord,
+    TaskStore,
+)
+
+from packages.agent_engine import audit as audit_writer
+from packages.agent_engine import dna as dna_module
+from packages.code_intelligence.architecture import PreviousFile, scan_repository
+from packages.code_intelligence.parsers import FileFacts, ImportFact, SymbolFact
+
+log = structlog.get_logger(__name__)
+
+
+def _now_iso() -> str:
+    from datetime import UTC, datetime
+
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+
+
+def _previous_files(
+    store: TaskStore, snapshot: ArchitectureSnapshotRecord
+) -> dict[str, PreviousFile]:
+    """Rebuild path → PreviousFile from a stored snapshot.
+
+    Symbols come back from ``code_symbols``; imports and parse state
+    from the snapshot's per-file facts cache.
+    """
+    symbols, _total = store.list_code_symbols(
+        snapshot.owner_user_id, snapshot.id, limit=1_000_000
+    )
+    by_path: dict[str, list[SymbolFact]] = {}
+    for symbol in symbols:
+        by_path.setdefault(symbol.file_path, []).append(
+            SymbolFact(
+                name=symbol.name,
+                qualified_name=symbol.qualified_name,
+                kind=symbol.kind,
+                signature=symbol.signature,
+                start_line=symbol.start_line,
+                end_line=symbol.end_line,
+                parent_name=symbol.parent_name,
+            )
+        )
+    previous: dict[str, PreviousFile] = {}
+    for path, entry in snapshot.file_facts().items():
+        if not isinstance(entry, dict):
+            continue
+        digest = str(entry.get("hash") or "")
+        if entry.get("parse_status") == "unsupported" or not entry.get("language"):
+            previous[path] = PreviousFile(content_hash=digest, facts=None)
+            continue
+        imports = tuple(
+            ImportFact(
+                module=str(item.get("module") or ""),
+                names=tuple(str(n) for n in item.get("names") or ()),
+                level=int(item.get("level") or 0),
+            )
+            for item in entry.get("imports") or ()
+            if isinstance(item, dict)
+        )
+        previous[path] = PreviousFile(
+            content_hash=digest,
+            facts=FileFacts(
+                language=str(entry["language"]),
+                parse_status=str(entry.get("parse_status") or "ok"),
+                symbols=tuple(by_path.get(path, ())),
+                imports=imports,
+                has_main_guard=bool(entry.get("has_main_guard")),
+            ),
+        )
+    return previous
+
+
+def _file_facts_payload(outcome: Any) -> dict[str, Any]:
+    from packages.code_intelligence.parsers import language_for_path
+
+    payload: dict[str, Any] = {}
+    for path, record in outcome.files.items():
+        payload[path] = {
+            "hash": record.content_hash,
+            "language": language_for_path(path),
+            "parse_status": record.parse_status,
+            "has_main_guard": record.has_main_guard,
+            "imports": [
+                {"module": imp.module, "names": list(imp.names), "level": imp.level}
+                for imp in record.imports
+            ],
+        }
+    return payload
+
+
+def planner_architecture_summary(snapshot: ArchitectureSnapshotRecord) -> str:
+    """Compact structural summary for planner context (T3): the
+    graph facts a planner needs — modules, coupling, cycles, entry
+    points — without the full edge list."""
+    summary = snapshot.summary()
+    modules = summary.get("modules") or []
+    top_modules = sorted(
+        (m for m in modules if isinstance(m, dict)),
+        key=lambda m: -(int(m.get("fan_in", 0)) + int(m.get("fan_out", 0))),
+    )[:15]
+    compact = {
+        "snapshot_version": snapshot.version,
+        "languages": summary.get("languages"),
+        "frameworks": summary.get("frameworks"),
+        "entry_points": summary.get("entry_points"),
+        "file_count": summary.get("file_count"),
+        "symbol_count": summary.get("symbol_count"),
+        "modules": [
+            {
+                "name": m.get("name"),
+                "files": m.get("files"),
+                "fan_in": m.get("fan_in"),
+                "fan_out": m.get("fan_out"),
+            }
+            for m in top_modules
+        ],
+        "tightly_coupled_modules": summary.get("tightly_coupled_modules"),
+        "circular_dependencies": summary.get("circular_dependencies"),
+        "external_dependencies": summary.get("external_dependencies"),
+    }
+    return json.dumps(compact, sort_keys=True)
+
+
+def run_scan(
+    store: TaskStore,
+    *,
+    owner_user_id: str,
+    project: ProjectRecord,
+    link: RepositoryLinkRecord,
+    repo: IngestedRepo,
+    job_id: str,
+) -> ArchitectureSnapshotRecord | None:
+    """Execute one scan job end to end. Returns the snapshot, or
+    None after marking the job failed (the error is on the job row
+    and in the log — never a fabricated snapshot)."""
+    store.update_architecture_job(job_id, {"status": "running", "error": None})
+    try:
+        previous_snapshot = store.get_latest_architecture_snapshot(
+            owner_user_id, project.id, link.id
+        )
+        previous = (
+            _previous_files(store, previous_snapshot)
+            if previous_snapshot is not None
+            else None
+        )
+        outcome = scan_repository(repo.root, previous=previous)
+        now = _now_iso()
+        snapshot_id = str(uuid.uuid4())
+        snapshot_values: dict[str, Any] = {
+            "id": snapshot_id,
+            "project_id": project.id,
+            "link_id": link.id,
+            "owner_user_id": owner_user_id,
+            "repo_id": link.repo_id,
+            "version": store.next_snapshot_version(project.id, link.id),
+            "repo_state_hash": outcome.repo_state_hash,
+            "status": "ready",
+            "summary_json": json.dumps(outcome.summary, sort_keys=True),
+            "file_facts_json": json.dumps(
+                _file_facts_payload(outcome), sort_keys=True
+            ),
+            "file_count": len(outcome.files),
+            "symbol_count": sum(len(r.symbols) for r in outcome.files.values()),
+            "edge_count": len(outcome.edges),
+            "created_at": now,
+            "updated_at": now,
+        }
+        symbol_rows: list[dict[str, Any]] = []
+        for record in outcome.files.values():
+            for symbol in record.symbols:
+                symbol_rows.append(
+                    {
+                        "id": str(uuid.uuid4()),
+                        "snapshot_id": snapshot_id,
+                        "project_id": project.id,
+                        "owner_user_id": owner_user_id,
+                        "file_path": record.path,
+                        "name": symbol.name,
+                        "qualified_name": symbol.qualified_name,
+                        "kind": symbol.kind,
+                        "signature": symbol.signature,
+                        "start_line": symbol.start_line,
+                        "end_line": symbol.end_line,
+                        "parent_name": symbol.parent_name,
+                        "created_at": now,
+                    }
+                )
+        edge_rows: list[dict[str, Any]] = [
+            {
+                "id": str(uuid.uuid4()),
+                "snapshot_id": snapshot_id,
+                "project_id": project.id,
+                "owner_user_id": owner_user_id,
+                "source_path": edge.source_path,
+                "target_path": edge.target_path,
+                "kind": edge.kind,
+                "confidence": edge.confidence,
+                "is_external": 1 if edge.external else 0,
+                "created_at": now,
+            }
+            for edge in outcome.edges
+        ]
+        snapshot = store.create_architecture_snapshot_bundle(
+            snapshot=snapshot_values, symbols=symbol_rows, edges=edge_rows
+        )
+        audit_writer.record_event(
+            store,
+            owner_user_id=owner_user_id,
+            project_id=project.id,
+            event_type="architecture.scanned",
+            actor="system",
+            payload={
+                "snapshot_id": snapshot.id,
+                "version": snapshot.version,
+                "link_id": link.id,
+                "repo_id": link.repo_id,
+                "repo_state_hash": outcome.repo_state_hash,
+                "files_reparsed": outcome.files_reparsed,
+                "files_carried": outcome.files_carried,
+                "symbol_count": snapshot.symbol_count,
+                "edge_count": snapshot.edge_count,
+            },
+        )
+        store.update_architecture_job(
+            job_id, {"status": "completed", "snapshot_id": snapshot.id}
+        )
+        # Project DNA's architecture section reads the graph from the
+        # latest snapshot; refresh is best-effort by DNA's own design.
+        dna_module.refresh_project_dna(
+            store, owner_user_id=owner_user_id, project_id=project.id, repo=repo
+        )
+        log.info(
+            "architecture_scan_completed",
+            project_id=project.id,
+            snapshot_id=snapshot.id,
+            version=snapshot.version,
+            files_reparsed=outcome.files_reparsed,
+            files_carried=outcome.files_carried,
+        )
+        return snapshot
+    except Exception as exc:  # noqa: BLE001 - the job row carries the failure
+        log.warning(
+            "architecture_scan_failed",
+            project_id=project.id,
+            job_id=job_id,
+            error=repr(exc),
+        )
+        store.update_architecture_job(
+            job_id, {"status": "failed", "error": str(exc)[:500]}
+        )
+        return None
+
+
+__all__ = ["planner_architecture_summary", "run_scan"]

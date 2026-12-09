@@ -377,6 +377,20 @@ async def run_planning(
         )
         if dna_record is not None:
             dna_block = ctx.wrap_project_dna(dna_record.content)
+        # Architecture Intelligence (Rev 2.0 Capability 1): the
+        # latest dependency-graph summary rides along as delimited
+        # structural evidence, so plans can cite modules, coupling
+        # and cycles instead of rediscovering them from chunks.
+        architecture_block: str | None = None
+        snapshot_getter = getattr(store, "get_latest_architecture_snapshot", None)
+        if snapshot_getter is not None:
+            snapshot = snapshot_getter(task.owner_user_id, task.project_id)
+            if snapshot is not None:
+                from packages.agent_engine import architecture_service
+
+                architecture_block = ctx.wrap_architecture(
+                    architecture_service.planner_architecture_summary(snapshot)
+                )
         if task.kind == "debug":
             prompt = ctx.build_debug_prompt(
                 task_description=task.description,
@@ -384,6 +398,7 @@ async def run_planning(
                 file_blocks=file_blocks,
                 max_steps=max_steps,
                 dna_block=dna_block,
+                architecture_block=architecture_block,
             )
         else:
             prompt = ctx.build_planner_prompt(
@@ -393,6 +408,7 @@ async def run_planning(
                 max_steps=max_steps,
                 dna_block=dna_block,
                 failure_block=failure_block,
+                architecture_block=architecture_block,
             )
         reply = await complete(prompt)
         charge()

@@ -9,14 +9,17 @@ execution can find the snapshot under the caller's own isolation.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from typing import Any
 
 import structlog
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from packages.agent_engine import architecture_service
 from packages.agent_engine import audit as audit_writer
 from packages.agent_engine import dna as dna_module
+from packages.code_intelligence.architecture import module_of
 from pydantic import BaseModel, Field
 
 from apps.api.core import customer_repos
@@ -364,6 +367,394 @@ async def get_project_dna(request: Request, project_id: str) -> Any:
         "created_at": record.created_at,
         "updated_at": record.updated_at,
     }
+
+
+# ---------------------------------------------------------------------------
+# Architecture Intelligence (Rev 2.0 Capability 1, T3)
+#
+# Scans are P0 read-only analysis over the ingested snapshot: they
+# run as DB-backed jobs (architecture_jobs) executed by an
+# in-process worker, never blocking the request thread on a
+# full-repo parse, and never modify the repository.
+# ---------------------------------------------------------------------------
+
+
+class ScanRequest(BaseModel):
+    link_id: str | None = Field(default=None, max_length=64)
+
+
+def _job_view(record: Any) -> dict[str, Any]:
+    return {
+        "id": record.id,
+        "project_id": record.project_id,
+        "link_id": record.link_id,
+        "kind": record.kind,
+        "status": record.status,
+        "snapshot_id": record.snapshot_id,
+        "error": record.error,
+        "created_at": record.created_at,
+        "updated_at": record.updated_at,
+    }
+
+
+def _snapshot_view(record: Any) -> dict[str, Any]:
+    return {
+        "id": record.id,
+        "project_id": record.project_id,
+        "link_id": record.link_id,
+        "repo_id": record.repo_id,
+        "version": record.version,
+        "repo_state_hash": record.repo_state_hash,
+        "status": record.status,
+        "file_count": record.file_count,
+        "symbol_count": record.symbol_count,
+        "edge_count": record.edge_count,
+        "summary": record.summary(),
+        "created_at": record.created_at,
+        "updated_at": record.updated_at,
+    }
+
+
+async def _run_scan_job(
+    *,
+    store: Any,
+    owner_user_id: str,
+    project: Any,
+    link: Any,
+    repo: Any,
+    job_id: str,
+) -> None:
+    try:
+        await asyncio.to_thread(
+            architecture_service.run_scan,
+            store,
+            owner_user_id=owner_user_id,
+            project=project,
+            link=link,
+            repo=repo,
+            job_id=job_id,
+        )
+    except Exception as exc:  # noqa: BLE001 - run_scan marks the job itself
+        log.warning("architecture_scan_job_crashed", job_id=job_id, error=repr(exc))
+
+
+def _schedule_scan(
+    request: Request,
+    *,
+    store: Any,
+    owner_user_id: str,
+    project: Any,
+    link: Any,
+    repo: Any,
+    job_id: str,
+) -> None:
+    job = asyncio.get_running_loop().create_task(
+        _run_scan_job(
+            store=store,
+            owner_user_id=owner_user_id,
+            project=project,
+            link=link,
+            repo=repo,
+            job_id=job_id,
+        )
+    )
+    jobs = getattr(request.app.state, "architecture_jobs", None)
+    if jobs is None:
+        jobs = set()
+        request.app.state.architecture_jobs = jobs
+    jobs.add(job)
+    job.add_done_callback(jobs.discard)
+
+
+def _resolve_scan_link(
+    request: Request, *, owner_id: str, project_id: str, link_id: str | None
+) -> Any:
+    """The repository link a scan targets: the named link, else the
+    project's first link. Returns a record or a JSONResponse error."""
+    store = tc.require_task_store(request)
+    assert not isinstance(store, JSONResponse)
+    if link_id is not None:
+        link = store.get_link(owner_id, link_id)
+        if link is None or link.project_id != project_id:
+            return tc.error(
+                404, "repository_link_not_found", "Repository link not found."
+            )
+        return link
+    links, _total = store.list_links(owner_id, project_id, limit=1, offset=0)
+    if not links:
+        return tc.error(
+            404,
+            "repository_not_linked",
+            "Project has no linked repository to scan.",
+        )
+    return links[0]
+
+
+@router.post("/v1/projects/{project_id}/architecture/scan", status_code=202)
+async def scan_architecture(
+    request: Request, project_id: str, body: ScanRequest | None = None
+) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    project = store.get_project(owner.id, project_id)
+    if project is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    link = _resolve_scan_link(
+        request,
+        owner_id=owner.id,
+        project_id=project_id,
+        link_id=body.link_id if body else None,
+    )
+    if isinstance(link, JSONResponse):
+        return link
+    bucket = customer_repos.get_customer_store(request).get(link.customer_id, {})
+    repo = bucket.get(link.repo_id)
+    if repo is None:
+        return tc.error(
+            404, "repository_not_found", "Repository snapshot is not loaded."
+        )
+    now = tc.now_iso()
+    job = store.create_architecture_job(
+        {
+            "id": str(uuid.uuid4()),
+            "project_id": project_id,
+            "link_id": link.id,
+            "owner_user_id": owner.id,
+            "kind": "architecture_scan",
+            "status": "queued",
+            "snapshot_id": None,
+            "error": None,
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
+    _schedule_scan(
+        request,
+        store=store,
+        owner_user_id=owner.id,
+        project=project,
+        link=link,
+        repo=repo,
+        job_id=job.id,
+    )
+    return JSONResponse(status_code=202, content=_job_view(job))
+
+
+@router.get("/v1/projects/{project_id}/architecture/jobs/{job_id}")
+async def get_architecture_job(request: Request, project_id: str, job_id: str) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    if store.get_project(owner.id, project_id) is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    job = store.get_architecture_job(owner.id, job_id)
+    if job is None or job.project_id != project_id:
+        return tc.error(
+            404, "architecture_job_not_found", "Architecture job not found."
+        )
+    return _job_view(job)
+
+
+@router.get("/v1/projects/{project_id}/architecture")
+async def get_architecture(request: Request, project_id: str) -> Any:
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    if store.get_project(owner.id, project_id) is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    link_id = request.query_params.get("link_id")
+    snapshot = store.get_latest_architecture_snapshot(owner.id, project_id, link_id)
+    job = store.latest_architecture_job(owner.id, project_id)
+    if snapshot is None:
+        if job is not None:
+            return {"project_id": project_id, "snapshot": None, "job": _job_view(job)}
+        return tc.error(
+            404,
+            "architecture_not_found",
+            "No architecture scan has been run for this project yet.",
+        )
+    return {
+        "project_id": project_id,
+        "snapshot": _snapshot_view(snapshot),
+        "job": _job_view(job) if job is not None else None,
+    }
+
+
+@router.get("/v1/projects/{project_id}/dependencies")
+async def get_dependencies(request: Request, project_id: str) -> Any:
+    """The dependency graph for the latest snapshot.
+
+    Default level is the module rollup (sized for large graphs);
+    ``level=file`` returns file nodes with paginated edges.
+    Confirmed vs inferred is carried on every edge.
+    """
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    if store.get_project(owner.id, project_id) is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    link_id = request.query_params.get("link_id")
+    snapshot = store.get_latest_architecture_snapshot(owner.id, project_id, link_id)
+    if snapshot is None:
+        return tc.error(
+            404,
+            "architecture_not_found",
+            "No architecture scan has been run for this project yet.",
+        )
+    edges = store.list_dependency_edges(owner.id, snapshot.id)
+    level = request.query_params.get("level", "module")
+    limit, offset = tc.pagination(request)
+    summary = snapshot.summary()
+    if level == "file":
+        file_facts = snapshot.file_facts()
+        nodes = [
+            {
+                "id": path,
+                "name": path,
+                "module": module_of(path),
+                "external": False,
+            }
+            for path in sorted(file_facts)
+        ]
+        truncated = len(nodes) > 1000
+        nodes = nodes[:1000]
+        externals = sorted({e.target_path for e in edges if e.is_external})
+        nodes += [
+            {"id": name, "name": name, "module": None, "external": True}
+            for name in externals
+        ]
+        edge_views = [
+            {
+                "source": e.source_path,
+                "target": e.target_path,
+                "kind": e.kind,
+                "confidence": e.confidence,
+                "external": bool(e.is_external),
+            }
+            for e in edges
+        ]
+        return {
+            "project_id": project_id,
+            "snapshot_id": snapshot.id,
+            "version": snapshot.version,
+            "level": "file",
+            "nodes": nodes,
+            "nodes_truncated": truncated,
+            "edges": edge_views[offset : offset + limit],
+            "total_edges": len(edge_views),
+            "limit": limit,
+            "offset": offset,
+        }
+    # Module rollup: aggregate file edges between distinct modules.
+    aggregated: dict[tuple[str, str], dict[str, Any]] = {}
+    for edge in edges:
+        if edge.is_external:
+            source = module_of(edge.source_path)
+            target = edge.target_path
+        else:
+            source = module_of(edge.source_path)
+            target = module_of(edge.target_path)
+            if source == target:
+                continue
+        entry = aggregated.setdefault(
+            (source, target), {"weight": 0, "confidence": "confirmed", "external": bool(edge.is_external)}
+        )
+        entry["weight"] += 1
+        if edge.confidence == "inferred":
+            entry["confidence"] = "inferred"
+    nodes = [
+        {
+            "id": str(m.get("name")),
+            "name": m.get("name"),
+            "files": m.get("files"),
+            "symbols": m.get("symbols"),
+            "fan_in": m.get("fan_in"),
+            "fan_out": m.get("fan_out"),
+            "external": False,
+        }
+        for m in summary.get("modules") or []
+        if isinstance(m, dict)
+    ]
+    nodes += [
+        {"id": name, "name": name, "external": True}
+        for name in sorted({e.target_path for e in edges if e.is_external})
+    ]
+    edge_views = [
+        {
+            "source": source,
+            "target": target,
+            "kind": "imports",
+            "confidence": entry["confidence"],
+            "external": entry["external"],
+            "weight": entry["weight"],
+        }
+        for (source, target), entry in sorted(aggregated.items())
+    ]
+    return {
+        "project_id": project_id,
+        "snapshot_id": snapshot.id,
+        "version": snapshot.version,
+        "level": "module",
+        "nodes": nodes,
+        "edges": edge_views[offset : offset + limit],
+        "total_edges": len(edge_views),
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.get("/v1/projects/{project_id}/architecture/symbols")
+async def get_architecture_symbols(request: Request, project_id: str) -> Any:
+    """Symbol search over the latest snapshot — architecture
+    questions answered from indexed evidence (Rev 2.0 criterion)."""
+    owner = tc.resolve_owner(request)
+    if isinstance(owner, JSONResponse):
+        return owner
+    store = tc.require_task_store(request)
+    if isinstance(store, JSONResponse):
+        return store
+    if store.get_project(owner.id, project_id) is None:
+        return tc.error(404, "project_not_found", "Project not found.")
+    link_id = request.query_params.get("link_id")
+    snapshot = store.get_latest_architecture_snapshot(owner.id, project_id, link_id)
+    if snapshot is None:
+        return tc.error(
+            404,
+            "architecture_not_found",
+            "No architecture scan has been run for this project yet.",
+        )
+    limit, offset = tc.pagination(request)
+    query = request.query_params.get("q")
+    symbols, total = store.list_code_symbols(
+        owner.id, snapshot.id, query=query, limit=limit, offset=offset
+    )
+    views = [
+        {
+            "file_path": s.file_path,
+            "name": s.name,
+            "qualified_name": s.qualified_name,
+            "kind": s.kind,
+            "signature": s.signature,
+            "start_line": s.start_line,
+            "end_line": s.end_line,
+            "parent_name": s.parent_name,
+        }
+        for s in symbols
+    ]
+    return tc.envelope(views, total, limit, offset)
 
 
 @router.post("/v1/sessions", status_code=201)
