@@ -30,6 +30,9 @@ EXPECTED_TABLES = {
     "audit_events",
     # 0005 Phase 2
     "task_workspaces", "checkpoints",
+    # 0006 Architecture Intelligence (Rev 2.0 Capability 1)
+    "architecture_snapshots", "code_symbols", "dependency_edges",
+    "architecture_jobs",
 }
 
 

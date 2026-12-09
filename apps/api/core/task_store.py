@@ -401,6 +401,143 @@ checkpoints_table = Table(
     Column("restored_at", String(40), nullable=True),
 )
 
+architecture_snapshots_table = Table(
+    "architecture_snapshots",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column(
+        "link_id",
+        String(36),
+        ForeignKey("project_repositories.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    Column("repo_id", String(64), nullable=False),
+    # Monotonic per (project, link): version 1 is the first scan; a
+    # re-scan never mutates an earlier snapshot (Rev 2.0 §6 rule:
+    # architecture snapshots are versioned against repository state).
+    Column("version", Integer, nullable=False),
+    Column("repo_state_hash", String(64), nullable=False),
+    # building | ready | failed
+    Column("status", String(16), nullable=False, default="ready"),
+    # The scan summary (languages, frameworks, entry points, module
+    # rollup, coupling, cycles) as canonical JSON.
+    Column("summary_json", Text, nullable=False),
+    # Per-file incremental cache: {path: {hash, language,
+    # parse_status, has_main_guard, imports: [...]}} — lets the next
+    # scan carry unchanged files over without re-parsing them.
+    Column("file_facts_json", Text, nullable=False),
+    Column("file_count", Integer, nullable=False, default=0),
+    Column("symbol_count", Integer, nullable=False, default=0),
+    Column("edge_count", Integer, nullable=False, default=0),
+    Column("created_at", String(40), nullable=False),
+    Column("updated_at", String(40), nullable=False),
+    Index(
+        "uq_architecture_snapshots_version",
+        "project_id",
+        "link_id",
+        "version",
+        unique=True,
+    ),
+)
+
+code_symbols_table = Table(
+    "code_symbols",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "snapshot_id",
+        String(36),
+        ForeignKey("architecture_snapshots.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    Column("file_path", String(1024), nullable=False),
+    Column("name", String(255), nullable=False),
+    Column("qualified_name", String(1024), nullable=False),
+    Column("kind", String(24), nullable=False),
+    Column("signature", Text, nullable=True),
+    Column("start_line", Integer, nullable=False),
+    Column("end_line", Integer, nullable=False),
+    Column("parent_name", String(255), nullable=True),
+    Column("created_at", String(40), nullable=False),
+)
+
+dependency_edges_table = Table(
+    "dependency_edges",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "snapshot_id",
+        String(36),
+        ForeignKey("architecture_snapshots.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    Column("source_path", String(1024), nullable=False),
+    # A repo-relative file path, or "external:<module>" for a
+    # dependency that resolves outside the repository.
+    Column("target_path", String(1024), nullable=False),
+    Column("kind", String(24), nullable=False, default="imports"),
+    # confirmed | inferred — Rev 2.0 requires the distinction in
+    # storage, API and UI.
+    Column("confidence", String(16), nullable=False),
+    Column("is_external", Integer, nullable=False, default=0),
+    Column("created_at", String(40), nullable=False),
+    Index("ix_dependency_edges_snapshot_source", "snapshot_id", "source_path"),
+)
+
+architecture_jobs_table = Table(
+    "architecture_jobs",
+    _metadata,
+    Column("id", String(36), primary_key=True),
+    Column(
+        "project_id",
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column(
+        "link_id",
+        String(36),
+        ForeignKey("project_repositories.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("owner_user_id", String(36), ForeignKey("users.id"), nullable=False),
+    Column("kind", String(32), nullable=False, default="architecture_scan"),
+    # queued | running | completed | failed
+    Column("status", String(16), nullable=False, default="queued"),
+    Column("snapshot_id", String(36), nullable=True),
+    Column("error", Text, nullable=True),
+    Column("created_at", String(40), nullable=False),
+    Column("updated_at", String(40), nullable=False),
+)
+
 audit_events_table = Table(
     "audit_events",
     _metadata,
@@ -640,6 +777,78 @@ class CheckpointRecord:
 
 
 @dataclass(frozen=True)
+class ArchitectureSnapshotRecord:
+    id: str
+    project_id: str
+    link_id: str
+    owner_user_id: str
+    repo_id: str
+    version: int
+    repo_state_hash: str
+    status: str
+    summary_json: str
+    file_facts_json: str
+    file_count: int
+    symbol_count: int
+    edge_count: int
+    created_at: str
+    updated_at: str
+
+    def summary(self) -> dict[str, Any]:
+        data = json.loads(self.summary_json)
+        return data if isinstance(data, dict) else {}
+
+    def file_facts(self) -> dict[str, Any]:
+        data = json.loads(self.file_facts_json)
+        return data if isinstance(data, dict) else {}
+
+
+@dataclass(frozen=True)
+class CodeSymbolRecord:
+    id: str
+    snapshot_id: str
+    project_id: str
+    owner_user_id: str
+    file_path: str
+    name: str
+    qualified_name: str
+    kind: str
+    signature: str | None
+    start_line: int
+    end_line: int
+    parent_name: str | None
+    created_at: str
+
+
+@dataclass(frozen=True)
+class DependencyEdgeRecord:
+    id: str
+    snapshot_id: str
+    project_id: str
+    owner_user_id: str
+    source_path: str
+    target_path: str
+    kind: str
+    confidence: str
+    is_external: int
+    created_at: str
+
+
+@dataclass(frozen=True)
+class ArchitectureJobRecord:
+    id: str
+    project_id: str
+    link_id: str
+    owner_user_id: str
+    kind: str
+    status: str
+    snapshot_id: str | None
+    error: str | None
+    created_at: str
+    updated_at: str
+
+
+@dataclass(frozen=True)
 class MemoryRecord:
     id: str
     project_id: str
@@ -756,6 +965,10 @@ _TABLES: dict[str, Table] = {
     "memory_records": memory_records_table,
     "task_workspaces": task_workspaces_table,
     "checkpoints": checkpoints_table,
+    "architecture_snapshots": architecture_snapshots_table,
+    "code_symbols": code_symbols_table,
+    "dependency_edges": dependency_edges_table,
+    "architecture_jobs": architecture_jobs_table,
     "audit_events": audit_events_table,
     "idempotency_keys": idempotency_keys_table,
 }
@@ -1960,6 +2173,132 @@ class TaskStore:
 
     # -- memory records (Project DNA lives here, category project_dna) -------
 
+    # -- architecture intelligence (Rev 2.0 Capability 1) ------------
+
+    def create_architecture_job(
+        self, values: dict[str, Any]
+    ) -> ArchitectureJobRecord:
+        return _record(
+            ArchitectureJobRecord, self._insert("architecture_jobs", values)
+        )
+
+    def get_architecture_job(
+        self, owner_user_id: str, job_id: str
+    ) -> ArchitectureJobRecord | None:
+        row = self._row(
+            "architecture_jobs", {"id": job_id, "owner_user_id": owner_user_id}
+        )
+        return _record(ArchitectureJobRecord, row) if row else None
+
+    def latest_architecture_job(
+        self, owner_user_id: str, project_id: str
+    ) -> ArchitectureJobRecord | None:
+        rows = self._rows(
+            "architecture_jobs",
+            {"project_id": project_id, "owner_user_id": owner_user_id},
+            order_by="created_at",
+            desc=True,
+            limit=1,
+        )
+        return _record(ArchitectureJobRecord, rows[0]) if rows else None
+
+    def update_architecture_job(self, job_id: str, values: dict[str, Any]) -> None:
+        values = {**values, "updated_at": _now_iso()}
+        self._update("architecture_jobs", {"id": job_id}, values)
+
+    def next_snapshot_version(self, project_id: str, link_id: str) -> int:
+        rows = self._rows(
+            "architecture_snapshots",
+            {"project_id": project_id, "link_id": link_id},
+            order_by="version",
+            desc=True,
+            limit=1,
+        )
+        return int(rows[0]["version"]) + 1 if rows else 1
+
+    def create_architecture_snapshot_bundle(
+        self,
+        *,
+        snapshot: dict[str, Any],
+        symbols: list[dict[str, Any]],
+        edges: list[dict[str, Any]],
+    ) -> ArchitectureSnapshotRecord:
+        """Persist one scan atomically: snapshot row + its symbol and
+        edge rows land together or not at all."""
+        statements: list[_Statement] = [("insert", "architecture_snapshots", snapshot)]
+        statements += [("insert", "code_symbols", row) for row in symbols]
+        statements += [("insert", "dependency_edges", row) for row in edges]
+        self._apply(statements)
+        record = self.get_architecture_snapshot(
+            str(snapshot["owner_user_id"]), str(snapshot["id"])
+        )
+        assert record is not None
+        return record
+
+    def get_architecture_snapshot(
+        self, owner_user_id: str, snapshot_id: str
+    ) -> ArchitectureSnapshotRecord | None:
+        row = self._row(
+            "architecture_snapshots",
+            {"id": snapshot_id, "owner_user_id": owner_user_id},
+        )
+        return _record(ArchitectureSnapshotRecord, row) if row else None
+
+    def get_latest_architecture_snapshot(
+        self,
+        owner_user_id: str,
+        project_id: str,
+        link_id: str | None = None,
+    ) -> ArchitectureSnapshotRecord | None:
+        where: dict[str, Any] = {
+            "project_id": project_id,
+            "owner_user_id": owner_user_id,
+        }
+        if link_id is not None:
+            where["link_id"] = link_id
+        rows = self._rows(
+            "architecture_snapshots", where, order_by="version", desc=True, limit=1
+        )
+        return _record(ArchitectureSnapshotRecord, rows[0]) if rows else None
+
+    def list_code_symbols(
+        self,
+        owner_user_id: str,
+        snapshot_id: str,
+        *,
+        query: str | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> tuple[list[CodeSymbolRecord], int]:
+        rows = self._rows(
+            "code_symbols",
+            {"snapshot_id": snapshot_id, "owner_user_id": owner_user_id},
+            order_by="file_path",
+        )
+        if query:
+            needle = query.lower()
+            rows = [
+                r
+                for r in rows
+                if needle in str(r["name"]).lower()
+                or needle in str(r["qualified_name"]).lower()
+            ]
+        total = len(rows)
+        return (
+            [_record(CodeSymbolRecord, r) for r in rows[offset : offset + limit]],
+            total,
+        )
+
+    def list_dependency_edges(
+        self, owner_user_id: str, snapshot_id: str
+    ) -> list[DependencyEdgeRecord]:
+        rows = self._rows(
+            "dependency_edges",
+            {"snapshot_id": snapshot_id, "owner_user_id": owner_user_id},
+            order_by="source_path",
+        )
+        return [_record(DependencyEdgeRecord, r) for r in rows]
+
     def get_memory_record(
         self, owner_user_id: str, project_id: str, category: str
     ) -> MemoryRecord | None:
@@ -2152,7 +2491,11 @@ def get_task_store(request: Any) -> TaskStore:
 
 __all__ = [
     "ApprovalRecord",
+    "ArchitectureJobRecord",
+    "ArchitectureSnapshotRecord",
     "AuditEventRecord",
+    "CodeSymbolRecord",
+    "DependencyEdgeRecord",
     "CheckpointRecord",
     "ConflictError",
     "ExpiredError",
