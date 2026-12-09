@@ -127,9 +127,11 @@ PRICING (USD)
 - Trial: free — start with a trial workspace and explore.
 - Starter: $5/week · $14/month · $140/year · $499 lifetime
 - Pro: $15/week · $45/month · $450/year · $1,350 lifetime
-Monthly billing is handled by Paddle (merchant of record) from the
-dashboard after sign-in; weekly, yearly and lifetime checkout are
-being added. There are no discount codes — never invent one.
+BILLING IS NOT OPEN YET: AetherMind is currently free to use during
+this early-access period — no checkout is live and no payment is
+taken today. The prices above are what the plans will cost when
+billing opens later. Never say checkout or paid billing is live.
+There are no discount codes — never invent one.
 
 SAFETY AND PRIVACY
 - Builds and tests run in a sandbox on an isolated copy of the repo,

@@ -1273,7 +1273,21 @@
       var area = el("billing-actions");
       if (!r.ok) { area.innerHTML = '<p class="empty">Could not load payment options.</p>'; return; }
       var d = r.data;
-      if (d.paddle_configured && d.paddle) {
+      if (d.billing_open === false) {
+        // Billing master switch is closed (early-access period):
+        // prices stay visible, every upgrade action is disabled,
+        // and nothing can initialise a checkout.
+        el("billing-provider-note").innerHTML = "Billing is not open yet — " +
+          "AetherMind is <b>free to use</b> during this early-access period. " +
+          "The plan prices below show what each plan will cost when billing opens.";
+        area.innerHTML = d.plans.filter(function (p) { return p.plan !== "custom"; }).map(function (p) {
+          var price = "$" + (p.amount_minor / 100).toFixed(0);
+          var label = "Upgrade to " + p.plan.charAt(0).toUpperCase() + p.plan.slice(1) + " — " + price + "/mo";
+          return '<button class="btn primary" type="button" disabled title="Billing is not open yet" ' +
+            'style="margin-right:10px;opacity:.55;cursor:not-allowed">' + label + " (billing opens later)</button>";
+        }).join("") +
+          '<p class="empty" style="margin-top:10px">Checkout is disabled while billing is closed — no payment can be taken. Your current plan and usage above are unaffected.</p>';
+      } else if (d.paddle_configured && d.paddle) {
         el("billing-provider-note").innerHTML = "Payments are processed by <b>Paddle</b>, our " +
           "merchant of record — Paddle runs the checkout, manages your subscription and handles " +
           "taxes. Your card details never touch our servers, and your plan upgrades the moment " +

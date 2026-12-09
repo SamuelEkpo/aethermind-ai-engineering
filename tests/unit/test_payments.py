@@ -37,6 +37,9 @@ def _bearer(token: str) -> dict[str, str]:
 def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> TestClient:
     monkeypatch.setattr(settings, "api_key_hashes", HASHES)
     monkeypatch.setattr(settings, "customer_workspace_root", str(tmp_path / "ws"))
+    # Provider-behaviour tests run with billing OPEN; the closed
+    # default is covered in test_billing_closed.py.
+    monkeypatch.setattr(settings, "billing_open", True)
     return TestClient(create_app())
 
 

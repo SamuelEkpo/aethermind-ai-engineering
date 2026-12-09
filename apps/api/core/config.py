@@ -353,6 +353,15 @@ class Settings(BaseSettings):
     paystack_secret_key: str = Field(
         default="", validation_alias=AliasChoices("PAYSTACK_SECRET_KEY")
     )
+    # Billing master switch (Samuel, 2026-12-09): payments stay DOWN
+    # until AetherMind has an audience. Default closed — every
+    # checkout endpoint refuses with billing_not_open and the plans
+    # response reports nothing purchasable, whatever provider keys
+    # are configured. Opening billing later is this one flag (plus
+    # the provider configuration), no code change.
+    billing_open: bool = Field(
+        default=False, validation_alias=AliasChoices("AETHERMIND_BILLING_OPEN")
+    )
     paystack_base_url: str = Field(
         default="https://api.paystack.co", validation_alias=AliasChoices("PAYSTACK_BASE_URL")
     )

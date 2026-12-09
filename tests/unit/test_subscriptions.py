@@ -62,6 +62,9 @@ def _bearer(token: str) -> dict[str, str]:
 def app(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
     monkeypatch.setattr(settings, "api_key_hashes", HASHES)
     monkeypatch.setattr(settings, "customer_workspace_root", str(tmp_path / "ws"))
+    # Subscription-lifecycle tests run with billing OPEN; the closed
+    # default is covered in test_billing_closed.py.
+    monkeypatch.setattr(settings, "billing_open", True)
     monkeypatch.setattr(settings, "paddle_api_key", "pdl_sdbx_FAKE_API_KEY")
     monkeypatch.setattr(settings, "paddle_notification_secret", NOTIFICATION_SECRET)
     monkeypatch.setattr(settings, "paddle_client_token", "test_FAKE_CLIENT_TOKEN")

@@ -7,11 +7,17 @@ their HMAC signatures, and the Paystack **callback** by server-side
 verification with the secret key — a browser redirect cannot carry
 our JWT, and neither path trusts anything the browser claims.
 
-**Paddle is the active provider** (Samuel's 2026-12-04 switch): when
-Paddle is configured, the dashboard opens the Paddle.js overlay
-checkout from ``POST /paddle/checkout`` and fulfilment arrives by
-webhook. The Paystack redirect checkout below is dormant legacy —
-reachable only when Paddle is not configured.
+**Billing is CLOSED** (Samuel, 2026-12-09): payments stay down
+until AetherMind has an audience. ``settings.billing_open`` defaults
+to False; while closed, every checkout endpoint (Paddle, Paystack,
+Google Pay) refuses with 503 ``billing_not_open`` before touching a
+provider, and the plans response reports nothing purchasable and
+hands out no provider checkout configuration. All provider code —
+Paddle (the designated provider since Samuel's 2026-12-04 switch),
+the dormant Paystack legacy, Google Pay, the webhooks and the
+subscription tracking — stays in the codebase, inert, ready to be
+switched on by opening the flag; reads (plans, history, existing
+subscription state) keep working exactly as before.
 
 Behaviour when unconfigured is honest, following the Skyline
 pattern: with no provider configured the checkout endpoints return
@@ -81,6 +87,7 @@ class SubscriptionInfo(BaseModel):
 
 class PlansResponse(BaseModel):
     plans: list[PlanEntry]
+    billing_open: bool = False  # master switch; False = nothing purchasable
     provider: str | None = None  # active provider: "paddle" | "paystack" | None
     paddle_configured: bool = False
     paddle: PaddleInfo | None = None
@@ -156,32 +163,61 @@ def _google_pay_info() -> GooglePayInfo:
     )
 
 
+def _require_billing_open() -> None:
+    """The billing master switch: while closed, no checkout of any
+    provider may initialise — the refusal is the same honest shape
+    as the other billing errors (503 + machine-readable code)."""
+    if not settings.billing_open:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "billing_not_open",
+                "message": (
+                    "Billing is not open yet — AetherMind is free to use "
+                    "during this early-access period, and paid plans open "
+                    "later. No charge has been made."
+                ),
+            },
+        )
+
+
 @router.get("/plans", response_model=PlansResponse)
 def plans(request: Request) -> PlansResponse:
     user = auth.get_current_user(request)
     entries = [
-        PlanEntry(plan=name, amount_minor=amount, currency=currency, purchasable=True)
+        PlanEntry(
+            plan=name,
+            amount_minor=amount,
+            currency=currency,
+            purchasable=settings.billing_open,
+        )
         for name, (amount, currency) in payments.PLANS.items()
     ]
     entries.append(PlanEntry(plan="custom", amount_minor=0, currency="USD", purchasable=False))
     paddle_info = None
-    if settings.paddle_configured:
+    if settings.billing_open and settings.paddle_configured:
         paddle_info = PaddleInfo(
             environment=settings.paddle_environment,
             client_token=settings.paddle_client_token,
             price_starter=settings.paddle_price_starter,
             price_pro=settings.paddle_price_pro,
         )
+    google_pay_info = _google_pay_info()
+    if not settings.billing_open:
+        google_pay_info.available = False
     return PlansResponse(
         plans=entries,
+        billing_open=settings.billing_open,
         provider=settings.active_payment_provider,
-        paddle_configured=settings.paddle_configured,
+        paddle_configured=settings.billing_open and settings.paddle_configured,
         paddle=paddle_info,
-        paystack_configured=settings.paystack_configured,
+        paystack_configured=settings.billing_open and settings.paystack_configured,
         google_pay_via_paystack=(
-            settings.paystack_configured and settings.paystack_google_pay_channel
+            settings.billing_open
+            and settings.paystack_configured
+            and settings.paystack_google_pay_channel
         ),
-        google_pay=_google_pay_info(),
+        google_pay=google_pay_info,
         subscription=subscription_info_for(request, user),
     )
 
@@ -256,6 +292,7 @@ def checkout(request: Request, body: CheckoutRequest) -> CheckoutResponse:
     checkouts go through the Paddle.js overlay (``/paddle/checkout``).
     """
     user = auth.get_current_user(request)
+    _require_billing_open()
     payments.plan_info(body.plan)  # 400 for unknown / non-purchasable plans
     _guard_not_a_downgrade(user, body.plan)
     _guard_against_tracked_subscription(request, user, body.plan)
@@ -377,6 +414,7 @@ def paddle_checkout(request: Request, body: CheckoutRequest) -> PaddleCheckoutRe
     subscription back to this account in webhooks.
     """
     user = auth.get_current_user(request)
+    _require_billing_open()
     payments.plan_info(body.plan)  # 400 for unknown / non-purchasable plans
     _guard_not_a_downgrade(user, body.plan)
     _guard_against_tracked_subscription(request, user, body.plan)
@@ -468,6 +506,7 @@ def googlepay_charge(request: Request, body: GooglePayChargeRequest) -> dict[str
     through the same idempotent path as Paystack.
     """
     user = auth.get_current_user(request)
+    _require_billing_open()
     payments.plan_info(body.plan)
     _guard_not_a_downgrade(user, body.plan)
     if not settings.google_pay_available:
