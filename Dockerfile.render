@@ -28,7 +28,7 @@ WORKDIR /app
 # --screenshot mode. This adds roughly 350 MB to the image and some
 # build time; without it visual runs honestly record `unavailable`.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential curl git \
+    && apt-get install -y --no-install-recommends build-essential curl git ffmpeg \
        chromium fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 

@@ -11,7 +11,7 @@ WORKDIR /app
 # System deps needed by common ML/runtime libs (kept minimal for the API image;
 # the training image is separate and heavier — see training/ for GPU workflows).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential curl git \
+    && apt-get install -y --no-install-recommends build-essential curl git ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml README.md ./

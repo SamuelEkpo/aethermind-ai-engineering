@@ -6,9 +6,10 @@ env-gated on a transcription provider. Tests prove:
 
 - without a provider key the status is honestly unavailable and
   transcription answers 503 voice_not_configured (nothing faked);
-- the Groq provider speaks the real Whisper API shape (URL, auth
-  header, multipart model field) and surfaces provider failures
-  as domain errors;
+- the Gemini provider speaks the real generateContent shape (URL,
+  x-goog-api-key header, inline base64 audio), walks its model
+  fallback chain on 503, and surfaces provider failures as domain
+  errors;
 - with a provider present, an upload transcribes and a voice task
   is a real task whose description is the transcript, with a
   task.created_from_voice event — planning/approval proceed
@@ -25,7 +26,7 @@ import httpx
 import pytest
 from apps.api.core import voice_service
 from apps.api.core.config import settings
-from apps.api.core.voice_service import GroqTranscriptionProvider, VoiceError
+from apps.api.core.voice_service import GeminiTranscriptionProvider, VoiceError
 from apps.api.main import create_app
 from fastapi.testclient import TestClient
 
@@ -49,12 +50,12 @@ class _StubProvider:
 
 
 # ---------------------------------------------------------------------------
-# Provider gating + Groq provider shape
+# Provider gating + Gemini provider shape
 # ---------------------------------------------------------------------------
 
 
 def test_status_unconfigured_is_honest(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "groq_api_key", None)
+    monkeypatch.setattr(settings, "gemini_api_key", None)
     status = voice_service.voice_status(settings)
     assert status["available"] is False
     assert status["reason"] == "no_transcription_provider_configured"
@@ -66,39 +67,89 @@ def test_status_unconfigured_is_honest(monkeypatch: pytest.MonkeyPatch) -> None:
     assert excinfo.value.status_code == 503
 
 
-def test_groq_provider_request_shape(monkeypatch: pytest.MonkeyPatch) -> None:
+def _gemini_ok(text: str) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={"candidates": [{"content": {"parts": [{"text": text}]}}]},
+    )
+
+
+def test_gemini_provider_request_shape(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["url"] = str(request.url)
-        seen["auth"] = request.headers.get("authorization")
-        seen["body"] = request.content
-        return httpx.Response(200, json={"text": "  fix the login bug  "})
+        seen["key"] = request.headers.get("x-goog-api-key")
+        seen["json"] = json.loads(request.content)
+        return _gemini_ok("  fix the login bug  ")
 
     monkeypatch.setattr(
         httpx, "Client", lambda *a, **k: _REAL_CLIENT(transport=httpx.MockTransport(handler))
     )
-    provider = GroqTranscriptionProvider("gsk_test_key")
-    result = provider.transcribe(b"fake-audio", content_type="audio/webm", filename="a.webm")
+    monkeypatch.setattr(voice_service, "_gemini_working_model", None)
+    provider = GeminiTranscriptionProvider("gemini_test_key")
+    result = provider.transcribe(b"fake-audio", content_type="audio/wav", filename="a.wav")
     assert result["text"] == "fix the login bug"
-    assert seen["url"] == voice_service.GROQ_TRANSCRIPTION_URL
-    assert seen["auth"] == "Bearer gsk_test_key"
-    assert b"whisper-large-v3-turbo" in seen["body"]
+    assert result["provider"] == "gemini"
+    assert seen["url"].endswith("/models/gemini-3.8-flash:generateContent")
+    assert seen["key"] == "gemini_test_key"
+    parts = seen["json"]["contents"][0]["parts"]
+    assert parts[1]["inline_data"]["mime_type"] == "audio/wav"
+    assert parts[1]["inline_data"]["data"]  # base64 audio present
+    assert seen["json"]["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "low"
 
 
-def test_groq_provider_failures_are_domain_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gemini_provider_falls_back_on_503(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        if "gemini-3.8-flash" in str(request.url):
+            return httpx.Response(503, text="high demand")
+        return _gemini_ok("second model answered")
+
+    monkeypatch.setattr(
+        httpx, "Client", lambda *a, **k: _REAL_CLIENT(transport=httpx.MockTransport(handler))
+    )
+    monkeypatch.setattr(voice_service, "_gemini_working_model", None)
+    result = GeminiTranscriptionProvider("k").transcribe(
+        b"x", content_type="audio/mp3", filename="a.mp3"
+    )
+    assert result["text"] == "second model answered"
+    assert result["model"] == "gemini-flash-latest"
+    assert len(calls) == 2
+
+
+def test_gemini_provider_failures_are_domain_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         httpx,
         "Client",
         lambda *a, **k: _REAL_CLIENT(
-            transport=httpx.MockTransport(lambda r: httpx.Response(500, text="oops"))
+            transport=httpx.MockTransport(lambda r: httpx.Response(400, text="bad request"))
         ),
     )
+    monkeypatch.setattr(voice_service, "_gemini_working_model", None)
     with pytest.raises(VoiceError) as excinfo:
-        GroqTranscriptionProvider("k").transcribe(
+        GeminiTranscriptionProvider("k").transcribe(b"x", content_type="audio/wav", filename="a.wav")
+    assert excinfo.value.code == "transcription_failed"
+    assert excinfo.value.status_code == 502
+
+
+def test_webm_without_ffmpeg_is_clear_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(voice_service.shutil, "which", lambda name: None)
+    with pytest.raises(VoiceError) as excinfo:
+        GeminiTranscriptionProvider("k").transcribe(
             b"x", content_type="audio/webm", filename="a.webm"
         )
-    assert excinfo.value.code == "transcription_failed"
+    assert excinfo.value.code == "audio_type_not_supported"
+    assert excinfo.value.status_code == 415
+
+
+def test_status_configured_with_gemini_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "gemini_api_key", "gemini_test_key")
+    status = voice_service.voice_status(settings)
+    assert status["available"] is True
+    assert status["provider"] == "gemini"
 
 
 def test_upload_validation() -> None:
@@ -120,7 +171,7 @@ def api_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     from apps.api.core.security import hash_api_key
 
     monkeypatch.setattr(settings, "api_key_hashes", hash_api_key("am_env_key_for_tests"))
-    monkeypatch.setattr(settings, "groq_api_key", None)
+    monkeypatch.setattr(settings, "gemini_api_key", None)
     return TestClient(create_app())
 
 

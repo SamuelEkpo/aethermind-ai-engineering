@@ -1342,12 +1342,21 @@
         }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
           wsVoiceChunks = [];
-          wsVoiceRecorder = new MediaRecorder(stream);
+          // Prefer containers Gemini transcription accepts directly
+          // (ogg/mp4); webm still works — the API transcodes it.
+          var preferred = ["audio/ogg;codecs=opus", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+          var mime = "";
+          for (var i = 0; i < preferred.length; i++) {
+            if (window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(preferred[i])) { mime = preferred[i]; break; }
+          }
+          wsVoiceRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
           wsVoiceRecorder.addEventListener("dataavailable", function (e) { if (e.data.size) wsVoiceChunks.push(e.data); });
           wsVoiceRecorder.addEventListener("stop", function () {
             stream.getTracks().forEach(function (t) { t.stop(); });
-            var blob = new Blob(wsVoiceChunks, { type: wsVoiceRecorder.mimeType || "audio/webm" });
-            wsVoiceUpload(blob, "voice-task.webm");
+            var type = wsVoiceRecorder.mimeType || "audio/webm";
+            var blob = new Blob(wsVoiceChunks, { type: type });
+            var ext = type.indexOf("ogg") !== -1 ? "ogg" : type.indexOf("mp4") !== -1 ? "m4a" : "webm";
+            wsVoiceUpload(blob, "voice-task." + ext);
           });
           wsVoiceRecorder.start();
           recordBtn.textContent = "■ Stop recording";

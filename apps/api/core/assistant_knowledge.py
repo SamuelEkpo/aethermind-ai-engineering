@@ -144,8 +144,8 @@ IN DEVELOPMENT (exists in part, not finished)
 - Voice Engineering: the voice surface is built — workspace
   recording/upload controls, a status endpoint, transcription and
   a voice-task bridge that creates real tasks in the controlled
-  lifecycle. Transcription is provider-pluggable (Groq Whisper)
-  and activates when the provider key is configured on the
+  lifecycle. Transcription runs on Google Gemini and activates when
+  the Gemini key is configured on the
   deployment; until then the voice endpoints honestly report
   voice_not_configured. Do not present voice transcription as
   live today.
