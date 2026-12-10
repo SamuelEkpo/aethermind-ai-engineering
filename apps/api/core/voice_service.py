@@ -49,6 +49,10 @@ GEMINI_TRANSCRIPTION_MODELS: tuple[str, ...] = (
     "gemini-3.8-flash",
     "gemini-flash-latest",
     "gemini-3.7-flash",
+    # Proven fast on this deployment's key while 3.8-flash queues
+    # (config.py, 2026-12-09); last-resort when the chain above is
+    # saturated (429/503 across all three observed 2026-12-10).
+    "gemini-3.5-flash-lite",
 )
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # 10 MB upload cap
 ALLOWED_CONTENT_TYPES = {
