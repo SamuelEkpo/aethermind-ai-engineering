@@ -114,6 +114,11 @@ CAPABILITIES AVAILABLE TODAY (verified live)
   failing plugin fails only its own execution record. A Python
   SDK client, a reference plugin and the contract document ship
   in the repository (docs/sdk.md).
+- Voice Engineering: record in the workspace or upload audio; the
+  transcript (Google Gemini transcription, verified live
+  2026-12-10) fills the task description for review, and the
+  voice-task bridge creates real tasks in the same plan -> approve
+  -> execute -> verify lifecycle. Voice never bypasses an approval.
 - The original agent run (plan -> propose patch -> self-review ->
   sandboxed build) still exists; opening a pull request is opt-in
   only, always on a fresh branch — it never pushes to your default
@@ -141,14 +146,6 @@ separate research track and is not what powers the product today.
 
 IN DEVELOPMENT (exists in part, not finished)
 - Adaptive model routing and per-provider direct adapters
-- Voice Engineering: the voice surface is built — workspace
-  recording/upload controls, a status endpoint, transcription and
-  a voice-task bridge that creates real tasks in the controlled
-  lifecycle. Transcription runs on Google Gemini and activates when
-  the Gemini key is configured on the
-  deployment; until then the voice endpoints honestly report
-  voice_not_configured. Do not present voice transcription as
-  live today.
 
 PLANNED — NOT AVAILABLE, do not present as available
 - Team collaboration features
