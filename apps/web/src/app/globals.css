@@ -1,0 +1,50 @@
+/* AetherMind Global Styles — Locked Identity */
+
+:root {
+  --color-navy: #101B32;
+  --color-blue: #2563EB;
+  --color-cyan: #06B6D4;
+  --color-bg-light: #F8FAFC;
+  --color-bg-dark: #0f172a;
+  --color-text-primary: #1e293b;
+  --color-text-secondary: #64748b;
+  --color-border: #cbd5e1;
+}
+
+.dark {
+  --color-navy: #101B32;
+  --color-blue: #2563EB;
+  --color-cyan: #06B6D4;
+  --color-bg-dark: #0f172a;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-border: #334155;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background: var(--color-bg-light);
+  color: var(--color-text-primary);
+  transition: background 0.2s, color 0.2s;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: var(--color-bg-dark);
+    color: var(--color-text-primary);
+  }
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Space Grotesk", "Inter", system-ui, -apple-serif, sans-serif;
+}
+
+/* Monaco editor container */
+.monaco-editor {
+  height: 100%;
+  width: 100%;
+}

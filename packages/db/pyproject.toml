@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "aethermind-db"
+version = "0.1.0"
+description = "AetherMind database migrations and schemas"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+include = ["aethermind_db*"]
+
+[tool.pytest.settings]
+asyncio_mode = "auto"

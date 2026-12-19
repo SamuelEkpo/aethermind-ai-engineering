@@ -1,0 +1,26 @@
+{
+  "name": "aethermind",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "packages/*",
+      "apps/*"
+    ]
+  },
+  "scripts": {
+    "dev": "concurrently \"pnpm -w dev\"",
+    "build": "pnpm -w build",
+    "test": "pnpm -w test",
+    "lint": "pnpm -w lint"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.0",
+    "class-variance-authority": "^0.7.0",
+    "clsx": "^2.1.0",
+    "lucide-react": "^0.375.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "python": ">=3.11.0"
+  }
+}
