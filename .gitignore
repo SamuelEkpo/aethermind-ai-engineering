@@ -1,0 +1,24 @@
+# Python
+.venv/
+*.db
+*.sqlite3
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+
+# Node
+node_modules/
+pnpm-lock.yaml
+.yarn/cache/
+.next/
+/dist/
+/.build/
+
+# IDE
+.idea/
+.vscode/
+
+# Project-specific
+.audit/

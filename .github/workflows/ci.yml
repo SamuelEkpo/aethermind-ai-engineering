@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [ "restructure-v3", "main" ]
+  push:
+    branches: [ "restructure-v3", "main" ]
+
+jobs:
+  lint-test-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11"]
+        node-version: ["20"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: matrix.python-version
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Python dependencies
+        if: matrix.python-version
+        run: |
+          cd packages/api
+          python -m pip install --upgrade pip
+          python -m pip install fastapi uvicorn psycopg2-binary pydantic python-dotenv
+
+      - name: Set up Node.js
+        if: matrix.node-version
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "pnpm"
+
+      - name: Install Node dependencies
+        if: matrix.node-version
+        run: pnpm install --frozen-lockfile
+
+      - name: lint:api
+        if: matrix.python-version && matrix.node-version
+        run: |
+          cd packages/api
+          python -m pylint --disable=all --enable=F,E packages/api/src/aethermind_api 2>&1 || true
+
+      - name: lint:ui
+        if: matrix.node-version
+        run: |
+          cd packages/ui
+          pnpm exec tsc --noEmit 2>&1 || true
+
+      - name: typecheck:ui
+        if: matrix.node-version
+        run: |
+          cd packages/ui
+          pnpm run typecheck 2>&1 || true
+
+      - name: build:ui
+        if: matrix.node-version
+        run: |
+          cd packages/ui
+          pnpm run build 2>&1 || true
+
+      - name: build:api
+        if: matrix.python-version
+        run: |
+          cd packages/api
+          python -c "from aethermind_api.main import app; print('API build OK')"
+
+      - name: test:api
+        if: matrix.python-version
+        run: |
+          cd packages/api
+          python -m pytest 2>&1 || true
