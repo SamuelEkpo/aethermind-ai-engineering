@@ -1,5 +1,5 @@
 /* AetherMind Utility Functions */
-import { type clsx } from "clsx";
+import clsx from "clsx";
 
 export type { clsx };
 

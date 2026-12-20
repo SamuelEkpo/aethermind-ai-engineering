@@ -1,5 +1,6 @@
 /* AetherMind UI Button — Locked Identity */
 import { cn } from "@/lib/utils";
+import * as React from "react";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "default" | "primary" | "secondary" | "destructive";
@@ -9,8 +10,6 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", asChild = false, ...props }, ref) => {
-    const Component = asChild ? React.forwardRef((props, ref) => <button ref={ref} {...props} />) : "button";
-
     let variants = "";
     let sizeClass = "";
 
@@ -38,7 +37,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
 
     return (
-      <Component
+      <button
         ref={ref}
         className={cn(
           "inline-flex items-center justify-center rounded-lg text-sm font-medium",
