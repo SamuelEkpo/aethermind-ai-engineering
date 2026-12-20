@@ -4,7 +4,7 @@ from fastapi import FastAPI, Depends, HTTPException, status, Form, Body
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, Field
 from passlib.context import CryptContext
-from jose import JWTError, jwt
+import jwt
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import os
@@ -280,7 +280,7 @@ def _get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depe
         email: str = payload.get("sub")
         if email is None:
             raise HTTPException(status_code=401, detail="Authentication required")
-    except JWTError:
+    except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Authentication required")
     user = _get_user(db, email)
     if user is None:
