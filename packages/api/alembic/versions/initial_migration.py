@@ -24,7 +24,21 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("email"),
     )
+    op.create_table(
+        "user",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("email", sa.String(), nullable=False),
+        sa.Column("hashed_password", sa.String(), nullable=False),
+        sa.Column("is_active", sa.Boolean(), nullable=True, default=True),
+        sa.Column("is_superuser", sa.Boolean(), nullable=True, default=False),
+        sa.Column("is_verified", sa.Boolean(), nullable=True, default=False),
+        sa.Column("full_name", sa.String(), nullable=True),
+        sa.Column("disabled", sa.Boolean(), nullable=True, default=False),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("email"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_table("user")
     op.drop_table("account")
