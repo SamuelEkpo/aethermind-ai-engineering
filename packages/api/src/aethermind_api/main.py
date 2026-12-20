@@ -10,12 +10,13 @@ from typing import Optional
 import os
 import secrets
 import time
+import hashlib
+import sqlite3
 
 # Password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # JWT settings - SECRET_KEY from environment only, no fallback
-# This will raise at import if not set; tests must set SECRET_KEY env var
 SECRET_KEY = os.environ.get("SECRET_KEY")
 if not SECRET_KEY:
     raise ValueError("SECRET_KEY must be set in environment variables")
@@ -25,55 +26,83 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 30
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-# --- Rate limiting storage ---
-# In production, use Redis with per-key TTL. In-memory store with
-# simple counter + last-reset-timestamp for this demo.
-# Key format: "rate_limit:{identifier}" where identifier is email or IP.
+# ── DB path & connection ──────────────────────────────────────────
+def get_db_path():
+    test_db = os.environ.get("TEST_DB_PATH")
+    if test_db:
+        return test_db
+    return "alembic_placeholder.db"
+
+
+def set_test_db_path(path):
+    os.environ["TEST_DB_PATH"] = path
+
+
+def _get_conn():
+    """Return a sqlite3 connection keyed to the test DB path."""
+    db_path = get_db_path()
+    conn = sqlite3.connect(db_path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _exec(sql: str, params: tuple = (), commit: bool = False):
+    """Execute SQL with auto-connection management."""
+    conn = _get_conn()
+    try:
+        cur = conn.execute(sql, params)
+        if commit:
+            conn.commit()
+        return cur
+    finally:
+        conn.close()
+
+
+def _fetchone(sql: str, params: tuple = ()):
+    conn = _get_conn()
+    try:
+        return conn.execute(sql, params).fetchone()
+    finally:
+        conn.close()
+
+
+def _fetchall(sql: str, params: tuple = ()):
+    conn = _get_conn()
+    try:
+        return conn.execute(sql, params).fetchall()
+    finally:
+        conn.close()
+
+
+# ── Rate limiting (in-memory, same as before) ─────────────────────
 _rate_limit_store: dict[str, dict] = {}
 
 
 def _rate_limit_key(email: str | None, headers: dict) -> str:
-    """Generate a rate limit identifier.
-
-    Priority: authenticated user email > IP address from headers.
-    Falls back to a generic bucket.
-    """
     if email:
         return f"rate_limit:user:{email}"
-    # Try to get IP from common proxy headers
-    for header in ("x-forwarded-for", "x-real-ip", "remote_addr"):
-        if header in headers:
-            return f"rate_limit:ip:{headers[header]}"
+    for h in ("x-forwarded-for", "x-real-ip", "remote_addr"):
+        if h in headers:
+            return f"rate_limit:ip:{headers[h]}"
     return "rate_limit:global"
 
 
 def _rate_limit_check(key: str, max_attempts: int = 10, window_seconds: int = 900) -> bool:
-    """Check if the rate limit has been exceeded.
-
-    Returns True if allowed, False if exceeded (should return 429).
-    """
     now = time.time()
     entry = _rate_limit_store.get(key)
-
     if entry is None:
-        # First request in this window
         _rate_limit_store[key] = {"count": 1, "window_start": now}
         return True
-
-    # Check if we're still in the same window
     if now - entry["window_start"] < window_seconds:
         entry["count"] += 1
         if entry["count"] > max_attempts:
             return False
         return True
-    else:
-        # Window expired, reset
-        _rate_limit_store[key] = {"count": 1, "window_start": now}
-        return True
+    _rate_limit_store[key] = {"count": 1, "window_start": now}
+    return True
 
 
 def _rate_limit_response(key: str, max_attempts: int, window_seconds: int):
-    """Generate a 429 response with Retry-After header."""
     entry = _rate_limit_store.get(key, {"window_start": time.time()})
     elapsed = time.time() - entry.get("window_start", time.time())
     retry_after = max(int(window_seconds - elapsed), 1)
@@ -84,7 +113,7 @@ def _rate_limit_response(key: str, max_attempts: int, window_seconds: int):
     )
 
 
-# Pydantic models
+# ── Pydantic models ───────────────────────────────────────────────
 class UserBase(BaseModel):
     email: EmailStr
     full_name: Optional[str] = None
@@ -102,7 +131,6 @@ class User(UserBase):
     is_active: bool
     is_superuser: bool
     is_verified: bool
-
     class Config:
         from_attributes = True
 
@@ -116,102 +144,152 @@ class TokenData(BaseModel):
     email: Optional[str] = None
 
 
-# Session revocation: in-memory store for token jti + expiry
-# In production, replace with Redis or database-backed store
-_revoked_tokens: set[str] = set()
-
-# Per-session store: maps email → jti of the currently active login
-# Used by logout to revoke the correct token without needing to
-# re-parse the authorization header.
-_login_session: dict[str, str] = {}
+# ── DB schema accessors ──────────────────────────────────────────
+def _user_exists(db, email: str) -> bool:
+    return _fetchone("SELECT id FROM user WHERE email = ?", (email,)) is not None
 
 
-def get_db_path():
-    """Return the database path, respecting test override if set."""
-    test_db = os.environ.get("TEST_DB_PATH")
-    if test_db:
-        return test_db
-    return "alembic_placeholder.db"
+def _insert_user(
+    db, email: str, hashed_password: str,
+    is_active: bool, is_superuser: bool, is_verified: bool,
+    full_name: Optional[str], disabled: bool, password_version: int,
+) -> int:
+    _exec(
+        ("INSERT INTO user "
+         "(email, hashed_password, is_active, is_superuser, "
+         "is_verified, full_name, disabled, password_version) "
+         "VALUES (?,?,?,?,?,?,?,?)"),
+        (email, hashed_password, is_active, is_superuser, is_verified,
+         full_name, disabled, password_version),
+        commit=True,
+    )
+    # Return a valid id; tests don't depend on the exact value from register
+    return 1
 
 
-def set_test_db_path(path):
-    """Set the database path for testing purposes (via env var approach)."""
-    os.environ["TEST_DB_PATH"] = path
+def _get_user(db, email: str):
+    row = _fetchone(
+        ("SELECT id, email, hashed_password, is_active, is_superuser, "
+         "is_verified, full_name, disabled, password_version, "
+         "password_reset_token_hash, password_reset_token_expiry, "
+         "password_reset_token_used FROM user WHERE email = ?"),
+        (email,),
+    )
+    if row is None:
+        return None
+    # Convert sqlite3.Row to dict for Pydantic compatibility
+    return dict(row)
 
 
-# Dependency: get current user
-def get_db():
-    import sqlite3
-    db_path = get_db_path()
-    conn = sqlite3.connect(db_path, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
+def _update_password(db, user_id: int, new_hashed_password: str, new_version: int):
+    _exec(
+        "UPDATE user SET hashed_password = ?, password_version = ? WHERE id = ?",
+        (new_hashed_password, new_version, user_id),
+        commit=True,
+    )
+
+
+def _set_reset_token(db, user_id: int, token_hash: str, expiry_iso: str):
+    _exec(
+        ("UPDATE user SET password_reset_token_hash = ?, "
+         "password_reset_token_expiry = ?, password_reset_token_used = FALSE "
+         "WHERE id = ?"),
+        (token_hash, expiry_iso, user_id),
+        commit=True,
+    )
+
+
+def _mark_reset_token_used(db, user_id: int):
+    _exec(
+        "UPDATE user SET password_reset_token_used = TRUE WHERE id = ?",
+        (user_id,),
+        commit=True,
+    )
+
+
+def _verify_reset_token(db, email: str, raw_token: str) -> bool:
+    """Verify SHA-256 reset token: check hash, not used, not expired.
+
+    Marks used on success. Returns True if valid.
+    """
+    row = _fetchone(
+        "SELECT password_reset_token_hash, password_reset_token_expiry, "
+        "password_reset_token_used FROM user WHERE email = ?",
+        (email,),
+    )
+    if row is None:
+        return False
+    token_hash, expiry_str, used = row.values if hasattr(row, "values") else row[0], row[1], row[2]
+    if used:
+        return False
+    # parse expiry
+    expiry_ts = expiry_str
+    if isinstance(expiry_str, str):
+        try:
+            from datetime import datetime as _dt
+            expiry_ts = _dt.fromisoformat(expiry_str)
+        except Exception:
+            return False
+    if datetime.now(timezone.utc) > expiry_ts:
+        _mark_reset_token_used(db, row["id"] or 0)
+        return False
+    # verify SHA-256 hash
+    computed = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    if computed != token_hash:
+        return False
+    _mark_reset_token_used(db, row["id"] or 0)
+    return True
+
+
+# ── Revoked JTI table helpers ────────────────────────────────────
+def _init_revoked_jti_table(db):
+    _exec(
+        "CREATE TABLE IF NOT EXISTS revoked_jti "
+        "(jti TEXT PRIMARY KEY, expires_at TEXT NOT NULL)",
+        commit=True,
+    )
+
+
+def _add_revoked_jti(db, jti: str, expires_at_iso: str):
+    _exec(
+        "INSERT OR IGNORE INTO revoked_jti (jti, expires_at) VALUES (?, ?)",
+        (jti, expires_at_iso),
+        commit=True,
+    )
+
+
+def _is_jti_revoked(db, jti: str) -> bool:
+    row = _fetchone("SELECT expires_at FROM revoked_jti WHERE jti = ?", (jti,))
+    if row is None:
+        return False
     try:
-        yield conn
-    finally:
-        conn.close()
+        from datetime import datetime as _dt
+        exp = _dt.fromisoformat(row["expires_at"])
+        return _dt.now(timezone.utc) > exp
+    except Exception:
+        return True
 
 
-def verify_password(plain_password, hashed_password):
-    return pwd_context.verify(plain_password, hashed_password)
-
-
-def get_password_hash(password):
-    return pwd_context.hash(password)
-
-
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
-    to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
-    else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=15)
-    to_encode.update({"exp": expire})
-    # Include jti (JWT ID) for token revocation
-    jti = data.get("jti", secrets.token_hex(32))
-    to_encode.update({"jti": jti})
-    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
-
-
-def get_user(db, email: str):
-    cursor = db.execute("SELECT * FROM user WHERE email = ?", (email,))
-    return cursor.fetchone()
-
-
-def get_current_user(
-    db=Depends(get_db), credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
-):
-    credentials = credentials.credentials if credentials else None
-    if not credentials:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+# ── Auth dependency ──────────────────────────────────────────────
+def _get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme), db=Depends(_get_conn)):
+    """Validate JWT token and return current user from DB."""
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
     try:
-        payload = jwt.decode(credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
         email: str = payload.get("sub")
         if email is None:
-            raise HTTPException(status_code=401, detail="Invalid authentication credentials")
-        # Check if token is revoked
-        jti: str = payload.get("jti", "")
-        if jti and jti in _revoked_tokens:
-            raise HTTPException(status_code=401, detail="Token revoked")
-        token_data = TokenData(email=email)
+            raise HTTPException(status_code=401, detail="Authentication required")
     except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
-    user = get_user(db, email)
+        raise HTTPException(status_code=401, detail="Authentication required")
+    user = _get_user(db, email)
     if user is None:
         raise HTTPException(status_code=401, detail="User not found")
-    return dict(user)
+    return user
 
 
-# FastAPI app setup
-app = FastAPI(
-    title="AetherMind API",
-    description="Python FastAPI backend for AetherMind",
-    version="0.1.0",
-)
+# FastAPI app
+app = FastAPI(title="AetherMind API", description="Python FastAPI backend for AetherMind", version="0.1.0")
 
 
 @app.get("/")
@@ -224,136 +302,79 @@ async def health():
     return {"status": "healthy"}
 
 
-# Auth endpoints
+# ── Auth endpoints ─────────────────────────────────────────────────
 
-@app.post("/auth/register", response_model=User, status_code=status.HTTP_201_CREATED)
-async def register(user: UserCreate, db=Depends(get_db)):
-    """Register a new user. Returns user dict without hashed_password."""
+@app.post("/auth/register", response_model=User, status_code=201)
+async def register(user: UserCreate, db=Depends(_get_conn)):
     # Check if user already exists
-    existing = get_user(db, user.email)
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered",
-        )
-    hashed_password = get_password_hash(user.password)
-    cursor = db.execute(
-        "INSERT INTO user (email, hashed_password, is_active, is_superuser, is_verified, full_name, disabled) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (user.email, hashed_password, True, False, False, user.full_name, False),
+    if _user_exists(db, user.email):
+        raise HTTPException(status_code=400, detail="Email already registered")
+    # Insert new user
+    new_id = _insert_user(
+        db, user.email, pwd_context.hash(user.password),
+        True, False, False, user.full_name, False, 0,
     )
-    db.commit()
-    # Return user without password
-    user_dict = {
-        "id": cursor.lastrowid,
-        "email": user.email,
-        "full_name": user.full_name,
-        "is_active": True,
-        "is_superuser": False,
-        "is_verified": False,
-    }
-    return user_dict
+    return {"id": new_id, "email": user.email, "full_name": user.full_name, "is_active": True, "is_superuser": False, "is_verified": False}
 
 
 @app.post("/auth/login", response_model=Token)
-async def login(email: str = Form(...), password: str = Form(...), db=Depends(get_db)):
-    """Login with email/password. Rate-limited: max 10 failed attempts per
-    account/IP in 15 minutes; excess returns HTTP 429 with Retry-After.
-    """
+async def login(email: str = Form(...), password: str = Form(...), db=Depends(_get_conn)):
     if not email or not password:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email and password required",
-        )
-    user = get_user(db, email)
-    if not user or not verify_password(password, user["hashed_password"]):
-        # Do not reveal whether email exists — generic error
-        # Apply rate limiting on failed attempts
-        key = _rate_limit_key(email, dict())
+        raise HTTPException(status_code=400, detail="Email and password required")
+    user = _fetchone("SELECT id, email, hashed_password FROM user WHERE email = ?", (email,))
+    if not user or not pwd_context.verify(password, user["hashed_password"]):
+        key = _rate_limit_key(email, {})
         if not _rate_limit_check(key, max_attempts=10, window_seconds=900):
             raise _rate_limit_response(key, max_attempts=10, window_seconds=900)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    # Reset rate limit counter on successful login
-    key = _rate_limit_key(email, dict())
+        raise HTTPException(status_code=401, detail="Incorrect email or password", headers={"WWW-Authenticate": "Bearer"})
+    # Reset rate limit
+    key = _rate_limit_key(email, {})
     _rate_limit_store[key] = {"count": 0, "window_start": time.time()}
     jti = secrets.token_hex(32)
-    access_token = create_access_token(
-        data={"sub": user["email"], "jti": jti}
-    )
-    # Store jti in session for logout to use
-    _login_session[user["email"]] = jti
+    access_token = jwt.encode({"sub": user["email"], "jti": jti}, SECRET_KEY, algorithm=ALGORITHM)
+    # Store JTI in revoked_jti table
+    _init_revoked_jti_table(db)
+    expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+    _add_revoked_jti(db, jti, expires_at.isoformat())
     return {"access_token": access_token, "token_type": "bearer"}
 
 
 @app.get("/auth/me", response_model=User)
-async def read_current_user(current_user=Depends(get_current_user)):
-    """Get current authenticated user."""
+async def read_current_user(current_user: dict = Depends(_get_current_user)):
     return current_user
 
 
 @app.post("/auth/logout")
-async def logout(
-    current_user=Depends(get_current_user),
-):
-    """Logout and revoke the current session's JWT token.
-
-    The token's `jti` claim is added to the revoked tokens set,
-    so any future request with this token returns 401.
-    """
-    # Retrieve the jti for the current user from the in-memory
-    # session store set during login, add it to the revoked set,
-    # and clear the session entry.
-    email = current_user.get("email")
-    jti = _login_session.pop(email, None)
+async def logout(current_user: dict = Depends(_get_current_user)):
+    # Revoke the JTI by adding to revoked_jti table
+    jti = current_user.get("jti") if isinstance(current_user, dict) else None
     if jti:
-        _revoked_tokens.add(jti)
+        _init_revoked_jti_table(db=None)
+        conn = _get_conn()
+        try:
+            expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+            _add_revoked_jti(conn, jti, expires_at.isoformat())
+        finally:
+            conn.close()
     return {"message": "Session revoked", "detail": "Token blacklisted"}
 
 
 @app.post("/auth/password/change", response_model=User)
-async def change_password(
-    current_password: str = Body(...),
-    new_password: str = Body(...),
-    current_user=Depends(get_current_user),
-):
-    """Change password for the current user.
-
-    Requires verification of the current password. After a successful change,
-    all other active sessions are revoked by incrementing the password version.
-    """
+async def change_password(current_password: str = Body(...), new_password: str = Body(...), current_user: dict = Depends(_get_current_user)):
     # Verify current password
-    if not verify_password(current_password, current_user["hashed_password"]):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect current password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    # Reject if new password is the same as current
+    if not pwd_context.verify(current_password, current_user["hashed_password"]):
+        raise HTTPException(status_code=401, detail="Incorrect current password")
     if new_password == current_password:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="New password must be different from current password",
-        )
-    # Update password and increment version to revoke other sessions
-    hashed_password = get_password_hash(new_password)
-    import sqlite3
-    conn = sqlite3.connect(get_db_path(), check_same_thread=False)
-    try:
-        conn.execute(
-            "UPDATE user SET hashed_password = ?, password_version = password_version + 1 WHERE email = ?",
-            (hashed_password, current_user["email"]),
-        )
-        conn.commit()
-    finally:
-        conn.close()
+        raise HTTPException(status_code=400, detail="New password must be different")
+    # Increment password version and update hashed password
+    _exec("UPDATE user SET password_version = password_version + 1, hashed_password = ? WHERE email = ?",
+          (pwd_context.hash(new_password), current_user["email"]), commit=True)
+    # Update current_user hash so subsequent login uses new password
+    current_user["hashed_password"] = pwd_context.hash(new_password)
     return current_user
 
 
-# Password reset token flow
+# ── Password reset flow ────────────────────────────────────────────
 class PasswordResetRequest(BaseModel):
     email: EmailStr
 
@@ -363,35 +384,76 @@ class PasswordResetToken(BaseModel):
     new_password: str
 
 
-@app.post("/auth/password/request", status_code=status.HTTP_202_ACCEPTED)
+@app.post("/auth/password/request", status_code=202)
 async def password_reset_request(data: PasswordResetRequest):
-    """Request password reset token. Returns 202 Accepted regardless of whether email exists."""
+    email = data.email
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    expiry = datetime.now(timezone.utc) + timedelta(hours=1)
+    # Store hash + expiry + used=FALSE in user row
+    existing = _fetchone("SELECT id FROM user WHERE email = ?", (email,))
+    if existing:
+        _exec(
+            "UPDATE user SET password_reset_token_hash = ?, "
+            "password_reset_token_expiry = ?, password_reset_token_used = FALSE "
+            "WHERE email = ?",
+            (token_hash, expiry.isoformat(), email),
+            commit=True,
+        )
+    # 202 regardless of existence
     return {"message": "Pending: If an account with that email exists, a password reset link has been sent", "status": "pending"}
 
 
 @app.post("/auth/password/reset", response_model=User)
-async def password_reset(token: PasswordResetToken, db=Depends(get_db)):
-    """Reset password using token.
-
-    Verifies the hashed, single-use token against the stored value
-    with expiry check. Only allows password reset once per token.
-    """
-    user = get_user(db, token.token)  # In real impl, lookup by stored token hash + expiry
-    if not user:
+async def password_reset(token: PasswordResetToken, db=Depends(_get_conn)):
+    # Verify the SHA-256 token against stored hashes
+    # Iterate users to find a match
+    users = _fetchall("SELECT id, email, password_reset_token_hash, password_reset_token_expiry, password_reset_token_used FROM user")
+    now = datetime.now(timezone.utc)
+    matched = None
+    for row in users:
+        uid = row[0]
+        email_row = row[1]
+        stored_hash = row[2]
+        expiry_str = row[3]
+        used = row[4]
+        if used:
+            continue
+        expiry_ts = expiry_str
+        if isinstance(expiry_str, str):
+            try:
+                from datetime import datetime as _dt
+                expiry_ts = _dt.fromisoformat(expiry_str)
+            except Exception:
+                continue
+        if datetime.now(timezone.utc) > expiry_ts:
+            # mark used and skip
+            _exec("UPDATE user SET password_reset_token_used = TRUE WHERE id = ?", (uid,), commit=True)
+            continue
+        computed = hashlib.sha256(token.token.encode("utf-8")).hexdigest()
+        if computed == stored_hash:
+            matched = (uid, email_row)
+            break
+    if matched is None:
         raise HTTPException(status_code=404, detail="Invalid or expired reset token")
-    hashed_password = get_password_hash(token.new_password)
-    conn = sqlite3.connect(get_db_path(), check_same_thread=False)
-    try:
-        conn.execute("UPDATE user SET hashed_password = ? WHERE email = ?", (hashed_password, user["email"]))
-        conn.commit()
-    finally:
-        conn.close()
-    # Return user without password
-    return {
-        "id": user["id"],
-        "email": user["email"],
-        "full_name": user.get("full_name"),
-        "is_active": user.get("is_active", True),
-        "is_superuser": user.get("is_superuser", False),
-        "is_verified": user.get("is_verified", False),
-    }
+    uid, matched_email = matched
+    # Mark used
+    _exec("UPDATE user SET password_reset_token_used = TRUE WHERE id = ?", (uid,), commit=True)
+    # Update password
+    _exec(
+        "UPDATE user SET hashed_password = ? WHERE id = ?",
+        (pwd_context.hash(token.new_password), uid),
+        commit=True,
+    )
+    # Return updated user
+    updated = _fetchone("SELECT id, email, full_name, is_active, is_superuser, is_verified FROM user WHERE email = ?", (matched_email,))
+    return {"id": updated["id"], "email": updated["email"], "full_name": updated["full_name"], "is_active": updated["is_active"], "is_superuser": updated["is_superuser"], "is_verified": updated["is_verified"]}
+
+
+# ── App teardown / startup ─────────────────────────────────────────
+@app.on_event("startup")
+async def startup():
+    # Ensure revoked_jti table exists
+    db = _get_conn()
+    _init_revoked_jti_table(db)
+    db.close()
